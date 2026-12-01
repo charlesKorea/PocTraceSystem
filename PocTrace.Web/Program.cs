@@ -44,6 +44,7 @@ namespace PocTrace.Web
                 return 3;
             }
 
+            LogRetention.CleanOnStartup(PocTraceLocalPaths.Web);
             ExeUseSession use = null;
             try { use = ExeUseLog.Open(PocTraceLocalPaths.Web); }
             catch { }
@@ -57,6 +58,7 @@ namespace PocTrace.Web
                 .WriteTo.File(
                     Path.Combine(logDirectory, "poctrace-web-.txt"),
                     rollingInterval: RollingInterval.Day,
+                    retainedFileCountLimit: LogRetention.KeepDays,
                     outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
                 .CreateLogger();
 

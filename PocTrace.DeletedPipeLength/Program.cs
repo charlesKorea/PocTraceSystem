@@ -43,6 +43,7 @@ namespace PocTrace.DeletedPipeLength
 
         static int RunCore()
         {
+            LogRetention.CleanOnStartup(PocTraceLocalPaths.DeletedPipeLength);
             ExeUseSession use = null;
             try
             {
@@ -65,6 +66,7 @@ namespace PocTrace.DeletedPipeLength
                         Path.Combine(logDirectory, "deleted-pipe-.txt"),
                         outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}",
                         rollingInterval: RollingInterval.Day,
+                        retainedFileCountLimit: LogRetention.KeepDays,
                         flushToDiskInterval: TimeSpan.FromSeconds(1),
                         shared: true)
                     .CreateLogger();
@@ -121,7 +123,7 @@ namespace PocTrace.DeletedPipeLength
                 catch
                 {
                 }
-                ExeBootFile.Fail(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "log", "DeletedPipeLength-startup.log"), ex);
+                ExeBootFile.Fail(ExeBootFile.PathFor(PocTraceLocalPaths.DeletedPipeLength), ex);
                 MessageBox.Show(ex.ToString(), "PocTrace.DeletedPipeLength", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return 1;
             }

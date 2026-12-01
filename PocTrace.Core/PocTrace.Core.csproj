@@ -171,6 +171,7 @@
     <Compile Include="Utils\Util.cs" />
     <Compile Include="Licensing\PocTraceLicense.cs" />
     <Compile Include="Infrastructure\ExeUseLog.cs" />
+    <Compile Include="Infrastructure\LogRetention.cs" />
     <Compile Include="Infrastructure\SecretConfigStore.cs" />
   </ItemGroup>
   <ItemGroup>

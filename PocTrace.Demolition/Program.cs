@@ -38,6 +38,7 @@ namespace PocTrace.Demolition
 
     static int RunCore()
     {
+      LogRetention.CleanOnStartup(PocTraceLocalPaths.Demolition);
       ExeUseSession use = null;
       try { use = ExeUseLog.Open(PocTraceLocalPaths.Demolition); }
       catch { }
@@ -53,7 +54,8 @@ namespace PocTrace.Demolition
         .WriteTo.File(
           Path.Combine(logDirectory, "demolition-.txt"),
           outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}",
-          rollingInterval: RollingInterval.Day)
+          rollingInterval: RollingInterval.Day,
+          retainedFileCountLimit: LogRetention.KeepDays)
         .CreateLogger();
 
       try

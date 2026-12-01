@@ -50,7 +50,7 @@ namespace PocTrace.Core.Infrastructure
 
             string root = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "log");
             Directory.CreateDirectory(root);
-            _logPath = Path.Combine(root, Safe(_appName) + ".log");
+            _logPath = Path.Combine(root, Safe(_appName) + "-" + LogRetention.DayStamp() + ".log");
             string openDir = Path.Combine(root, "open");
             Directory.CreateDirectory(openDir);
             _markerPath = Path.Combine(openDir, Safe(_appName) + "-" + Safe(_machine) + "-p" + _pid + ".txt");

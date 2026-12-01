@@ -38,6 +38,7 @@ namespace PocTrace.NozzleTrace
 
     static int RunCore()
     {
+      LogRetention.CleanOnStartup(PocTraceLocalPaths.NozzleTrace);
       ExeUseSession use = null;
       try { use = ExeUseLog.Open(PocTraceLocalPaths.NozzleTrace); }
       catch { }
@@ -53,7 +54,8 @@ namespace PocTrace.NozzleTrace
         .WriteTo.File(
           System.IO.Path.Combine(logDirectory, "nozzletrace-.txt"),
           outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}",
-          rollingInterval: RollingInterval.Day)
+          rollingInterval: RollingInterval.Day,
+          retainedFileCountLimit: LogRetention.KeepDays)
         .CreateLogger();
 
       try

@@ -39,6 +39,7 @@ namespace PocTrace.Admin
         static int RunCore()
         {
             AdminLog.DeleteStartupRecords();
+            PocTrace.Core.Infrastructure.LogRetention.CleanOnStartup("Admin");
             string logDirectory = AdminLog.DirectoryPath();
             MemoryLoadLog.Initialize(logDirectory);
             string logPath = Path.Combine(logDirectory, "admin-.txt");
@@ -54,7 +55,10 @@ namespace PocTrace.Admin
                     return text != null
                            && text.IndexOf("Batch acquisition of 0 triggers", StringComparison.OrdinalIgnoreCase) >= 0;
                 })
-                .WriteTo.File(logPath, rollingInterval: RollingInterval.Day)
+                .WriteTo.File(
+                    logPath,
+                    rollingInterval: RollingInterval.Day,
+                    retainedFileCountLimit: PocTrace.Core.Infrastructure.LogRetention.KeepDays)
                 .CreateLogger();
 
             try

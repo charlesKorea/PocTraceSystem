@@ -43,6 +43,7 @@ namespace PocTrace
 
     static int RunCore()
     {
+      LogRetention.CleanOnStartup(PocTraceLocalPaths.Viewer);
       ExeUseSession use = null;
       try { use = ExeUseLog.Open(PocTraceLocalPaths.Viewer); }
       catch { }
@@ -51,7 +52,6 @@ namespace PocTrace
       Application.SetCompatibleTextRenderingDefault(false);
 
       string logDirectory = PocTraceLocalPaths.LogsDirectory(PocTraceLocalPaths.Viewer);
-      CleanUpOldLogs(logDirectory);
       MemoryLoadLog.Initialize(logDirectory);
 
       Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
@@ -65,7 +65,8 @@ namespace PocTrace
         .WriteTo.File(Path.Combine(logDirectory, "poctrace-.txt"),
           outputTemplate:
           "[{Timestamp:HH:mm:ss} {Level:u3}] [Thread-{ThreadId}] {Message:lj}{NewLine}{Exception}",
-          rollingInterval: RollingInterval.Day)
+          rollingInterval: RollingInterval.Day,
+          retainedFileCountLimit: LogRetention.KeepDays)
         .CreateLogger();
 
       try
@@ -171,26 +172,6 @@ namespace PocTrace
       try { Log.Fatal(e.Exception, "Unobserved task exception"); }
       catch { }
       e.SetObserved();
-    }
-
-    static void CleanUpOldLogs(string logPath)
-    {
-      try
-      {
-        if (!Directory.Exists(logPath))
-          return;
-
-        var cutoff = DateTime.Now.AddDays(-14);
-        foreach (var file in Directory.GetFiles(logPath, "*.txt"))
-        {
-          if (File.GetLastWriteTime(file) < cutoff)
-            File.Delete(file);
-        }
-      }
-      catch (Exception ex)
-      {
-        Console.WriteLine($"로그 파일 삭제 중 오류 발생 (무시됨): {ex.Message}");
-      }
     }
   }
 }

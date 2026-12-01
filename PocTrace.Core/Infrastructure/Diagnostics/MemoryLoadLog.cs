@@ -41,7 +41,7 @@ namespace PocTrace.Core.Infrastructure.Diagnostics
                         logDirectory = PocTraceLocalPaths.LogsDirectory("App");
 
                     Directory.CreateDirectory(logDirectory);
-                    _path = Path.Combine(logDirectory, "memory-load.log");
+                    _path = Path.Combine(logDirectory, "memory-load-" + LogRetention.DayStamp() + ".log");
                     RotateIfHuge(_path);
                     _builder = new StringBuilder(4096);
                     _stream = OpenStream(_path);
@@ -146,7 +146,7 @@ namespace PocTrace.Core.Infrastructure.Diagnostics
                 return;
 
             string dir = PocTraceLocalPaths.LogsDirectory("App");
-            _path = Path.Combine(dir, "memory-load.log");
+            _path = Path.Combine(dir, "memory-load-" + LogRetention.DayStamp() + ".log");
             _builder = _builder ?? new StringBuilder(4096);
             _stream = OpenStream(_path);
         }

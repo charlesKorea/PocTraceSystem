@@ -19,8 +19,15 @@ namespace PocTrace.Admin
         public static void DeleteStartupRecords()
         {
             string dir = DirectoryPath();
-            TryDelete(Path.Combine(dir, "Admin-startup.log"));
             TryDelete(Path.Combine(dir, "Admin.log"));
+            try
+            {
+                foreach (string file in Directory.GetFiles(dir, "Admin-*.log"))
+                    TryDelete(file);
+            }
+            catch
+            {
+            }
             string open = Path.Combine(dir, "open");
             if (!Directory.Exists(open))
                 return;

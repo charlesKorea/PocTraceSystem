@@ -48,3 +48,15 @@ exe와 Core.dll의 빌드가 다르면 `메서드를 찾을 수 없습니다`가
 exe.config에 비밀번호가 남아 있으면 실행이 `config\db.secret`에 암호화해서 넣고, 그 다음 exe.config의 비밀번호 문자열을 지운다. 암호 파일이 이미 있어도 exe.config의 비밀번호가 다르면 그 값으로 암호 파일을 갱신한 뒤 평문을 지운다. 다른 사용자가 exe.config를 열어 둔 채면 지우기가 실패할 수 있다. 그때는 다음 실행이 다시 지운다.
 
 `C:\ProgramData\PocTrace\config\secrets.config`가 남아 있으면 암호 파일에 없는 항목만 한 번 가져온 뒤 그 ProgramData 파일은 지운다. 비밀번호를 바꿀 때는 ProgramData가 아니라 exe.config에 새 값을 넣고 한 번 실행한다.
+
+## 로그
+
+로그는 날짜별 파일로 쓰고, 각 exe가 시작할 때 `LogRetention.CleanOnStartup`이 최근 10일보다 오래된 파일을 지운다. 마지막 수정 시각으로 판단하고, `*.log`, `*.txt`, `*.old`만 본다.
+
+| 위치 | 파일 |
+|---|---|
+| exe 폴더 `log` (공유 폴더면 SVDI, Admin은 `D:\PocAdmin\log`) | `{app}-yyyyMMdd.log` 실행 기록, `{app}-startup-yyyyMMdd.log` 시작 실패, `open\` 실행 중 표시, Admin `admin-yyyyMMdd.txt` |
+| `%LocalAppData%\PocTrace\{app}\logs` | Serilog 일별 파일, `memory-load-yyyyMMdd.log` |
+| `%LocalAppData%\PocTrace\App\logs` | 폴더를 받지 못한 `memory-load` |
+
+Serilog 일별 파일은 `retainedFileCountLimit`도 10이다. 캐시, Web 검수 이력(`*.jsonl`), `config`, 결과 Excel은 지우지 않는다. 다른 사용자가 쓰는 중인 파일은 건너뛰고 다음 실행에서 지운다.

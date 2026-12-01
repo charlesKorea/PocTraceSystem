@@ -49,10 +49,14 @@ namespace PocTrace.Startup
             }
         }
 
-        private static string PathFor(string appName)
+        /// <summary>날짜별 파일로 남긴다. 10일이 지난 파일은 Core의 LogRetention이 실행 시 지운다.</summary>
+        public static string PathFor(string appName)
         {
             string name = string.IsNullOrWhiteSpace(appName) ? "startup" : appName.Trim();
-            return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "log", name + "-startup.log");
+            return Path.Combine(
+                AppDomain.CurrentDomain.BaseDirectory,
+                "log",
+                name + "-startup-" + DateTime.Now.ToString("yyyyMMdd") + ".log");
         }
 
         private static string Line(string stage)
