@@ -40,7 +40,8 @@ namespace PocTrace.Core.Engine.Reporting
             IGraphCache cache,
             bool includeSketch = false,
             IList<EqCodeSheet.BatchUploadRow> upload = null,
-            bool writePipeSheet = false)
+            bool writePipeSheet = false,
+            bool writeBomSheet = true)
         {
             ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
             details = BatchPlacement.ReportRows(details);
@@ -239,129 +240,13 @@ namespace PocTrace.Core.Engine.Reporting
                 var wsDet = package.Workbook.Worksheets.Add("Poc");
                 TraceResultExcelExporter.WriteDetailSheet(
                     wsDet, details, styleIssueColumns: false, headerBackground: Color.LightGray);
+                ExcelLook.Table(wsDet, 1, 1, details.Count + 1, TraceResultExcelExporter.DetailHeaders.Length);
 
-                // =========================================================
-                // 🛠️ Sheet 3: Path Analytics (BOM 및 배관 길이 집계) - 신규
-                // =========================================================
-                var wsPath = package.Workbook.Worksheets.Add("BOM");
-
-                // 1. 설비 Tag, UT group별 Fitting 사용 횟수
-                wsPath.Cells["A1"].Value = "Fitting Usage by Equipment and UT Group";
-                wsPath.Cells["A1:E1"].Merge = true;
-                wsPath.Cells["A1"].Style.Font.Bold = true;
-
-                string[] fittingHeaders = { "EQ Tag", "UT Group", "Fitting Name", "QCode", "Usage Count" };
-                for (int i = 0; i < fittingHeaders.Length; i++)
-                {
-                    wsPath.Cells[2, i + 1].Value = fittingHeaders[i];
-                    wsPath.Cells[2, i + 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
-                    wsPath.Cells[2, i + 1].Style.Fill.BackgroundColor.SetColor(Color.LightGray);
-                    wsPath.Cells[2, i + 1].Style.Font.Bold = true;
-                }
-
-                var fittingStats = details
-                    .Where(d => d != null && d.Steps != null)
-                    .SelectMany(d => d.Steps
-                        .Where(s => s.NodeType == "Fitting" && !string.IsNullOrEmpty(s.NodeName))
-                        .Select(s => new
-                        {
-                            Tag = EquipmentKey(d),
-                            Group = d.StartPocUtilityGroup ?? "",
-                            s.NodeName,
-                            s.QCode
-                        }))
-                    .GroupBy(s => new { s.Tag, s.Group, s.NodeName, s.QCode })
-                    .Select(g => new
-                    {
-                        g.Key.Tag,
-                        Group = g.Key.Group,
-                        Name = g.Key.NodeName,
-                        QCode = g.Key.QCode,
-                        Count = g.Count()
-                    })
-                    .OrderBy(x => x.Tag)
-                    .ThenBy(x => x.Group)
-                    .ThenByDescending(x => x.Count)
-                    .ToList();
-
-                int pathRow = 3;
-                foreach (var f in fittingStats)
-                {
-                    wsPath.Cells[pathRow, 1].Value = f.Tag;
-                    wsPath.Cells[pathRow, 2].Value = f.Group;
-                    wsPath.Cells[pathRow, 3].Value = f.Name;
-                    wsPath.Cells[pathRow, 4].Value = f.QCode;
-                    wsPath.Cells[pathRow, 5].Value = f.Count;
-                    pathRow++;
-                }
-
-                // 2. 배관 길이. 설비 Tag, UT group 다음에 길이를 둔다.
-                wsPath.Cells["G1"].Value = "Pipe Length Summary";
-                wsPath.Cells["G1:I1"].Merge = true;
-                wsPath.Cells["G1"].Style.Font.Bold = true;
-
-                string[] pipeHeaders = { "EQ Tag", "UT Group", "Total Length (m)" };
-                for (int i = 0; i < pipeHeaders.Length; i++)
-                {
-                    wsPath.Cells[2, i + 7].Value = pipeHeaders[i];
-                    wsPath.Cells[2, i + 7].Style.Fill.PatternType = ExcelFillStyle.Solid;
-                    wsPath.Cells[2, i + 7].Style.Fill.BackgroundColor.SetColor(Color.LightGray);
-                    wsPath.Cells[2, i + 7].Style.Font.Bold = true;
-                }
-
-                var pipeStats = details
-                    .Where(d => d != null && d.Steps != null)
-                    .SelectMany(d => d.Steps
-                        .Where(s => s.NodeType != null && s.NodeType.Contains("Pipe"))
-                        .Select(s => new
-                        {
-                            Tag = EquipmentKey(d),
-                            Group = PipeUt(cache, d, s),
-                            s.Length
-                        }))
-                    .GroupBy(s => new { s.Tag, s.Group })
-                    .Select(g => new
-                    {
-                        g.Key.Tag,
-                        Group = g.Key.Group,
-                        TotalLen = g.Sum(x => x.Length)
-                    })
-                    .OrderBy(x => x.Tag)
-                    .ThenBy(x => x.Group)
-                    .ThenByDescending(x => x.TotalLen)
-                    .ToList();
-
-                int pipeRow = 3;
-                foreach (var p in pipeStats)
-                {
-                    wsPath.Cells[pipeRow, 7].Value = p.Tag;
-                    wsPath.Cells[pipeRow, 8].Value = p.Group;
-                    wsPath.Cells[pipeRow, 9].Value = Math.Round(p.TotalLen / EquipmentSummaryBuilder.MillimetersPerMeter, 1);
-                    wsPath.Cells[pipeRow, 9].Style.Numberformat.Format = "0.0";
-                    pipeRow++;
-                }
-                wsPath.Cells.AutoFitColumns();
+                if (writeBomSheet)
+                    WriteBomSheet(package.Workbook.Worksheets.Add("BOM"), details, cache);
 
                 if (IncludePipeSheet(cache, lineName, writePipeSheet))
-                {
-                    var wsTrace = package.Workbook.Worksheets.Add("Pipe");
-                    for (int c = 0; c < DdwTraceSheet.Headers.Length; c++)
-                    {
-                        wsTrace.Cells[1, c + 1].Value = DdwTraceSheet.Headers[c];
-                        wsTrace.Cells[1, c + 1].Style.Font.Bold = true;
-                        wsTrace.Cells[1, c + 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
-                        wsTrace.Cells[1, c + 1].Style.Fill.BackgroundColor.SetColor(Color.LightGray);
-                    }
-                    var traceRows = DdwTraceSheet.Build(cache, details);
-                    for (int i = 0; i < traceRows.Count; i++)
-                    {
-                        var line = traceRows[i];
-                        for (int c = 0; c < line.Length; c++)
-                            wsTrace.Cells[i + 2, c + 1].Value = line[c];
-                    }
-                    wsTrace.View.FreezePanes(2, 1);
-                    wsTrace.Cells.AutoFitColumns();
-                }
+                    WritePipeSheet(package.Workbook.Worksheets.Add("Pipe"), cache, details);
 
                 /*
                 // Hookup_Validation, 5D_Update_Upload. 위 참조 블록과 함께 연다.
@@ -396,6 +281,157 @@ namespace PocTrace.Core.Engine.Reporting
                 package.Save();
                 _logger.Information("🎉 [Excel Export] 엑셀 파일이 성공적으로 생성되었습니다.");
             }
+        }
+
+        /// <summary>설비 Tag·UT group별 Fitting 수량과 배관 길이. 배관 길이는 m가 긴 순이다.</summary>
+        private static void WriteBomSheet(ExcelWorksheet wsPath, List<TraceResult> details, IGraphCache cache)
+        {
+            // 1. 설비 Tag, UT group별 Fitting 사용 횟수
+            wsPath.Cells["A1"].Value = "Fitting Usage by Equipment and UT Group";
+            wsPath.Cells["A1:E1"].Merge = true;
+            wsPath.Cells["A1"].Style.Font.Bold = true;
+
+            string[] fittingHeaders = { "EQ Tag", "UT Group", "Fitting Name", "QCode", "Usage Count" };
+            for (int i = 0; i < fittingHeaders.Length; i++)
+            {
+                wsPath.Cells[2, i + 1].Value = fittingHeaders[i];
+                wsPath.Cells[2, i + 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                wsPath.Cells[2, i + 1].Style.Fill.BackgroundColor.SetColor(Color.LightGray);
+                wsPath.Cells[2, i + 1].Style.Font.Bold = true;
+            }
+
+            var fittingStats = details
+                .Where(d => d != null && d.Steps != null)
+                .SelectMany(d => d.Steps
+                    .Where(s => s.NodeType == "Fitting" && !string.IsNullOrEmpty(s.NodeName))
+                    .Select(s => new
+                    {
+                        Tag = EquipmentKey(d),
+                        Group = d.StartPocUtilityGroup ?? "",
+                        s.NodeName,
+                        s.QCode
+                    }))
+                .GroupBy(s => new { s.Tag, s.Group, s.NodeName, s.QCode })
+                .Select(g => new
+                {
+                    g.Key.Tag,
+                    Group = g.Key.Group,
+                    Name = g.Key.NodeName,
+                    QCode = g.Key.QCode,
+                    Count = g.Count()
+                })
+                .OrderBy(x => x.Tag)
+                .ThenBy(x => x.Group)
+                .ThenByDescending(x => x.Count)
+                .ToList();
+
+            int pathRow = 3;
+            foreach (var f in fittingStats)
+            {
+                wsPath.Cells[pathRow, 1].Value = f.Tag;
+                wsPath.Cells[pathRow, 2].Value = f.Group;
+                wsPath.Cells[pathRow, 3].Value = f.Name;
+                wsPath.Cells[pathRow, 4].Value = f.QCode;
+                wsPath.Cells[pathRow, 5].Value = f.Count;
+                pathRow++;
+            }
+
+            // 2. 배관 길이. 설비 Tag, UT group 다음에 길이를 둔다.
+            wsPath.Cells["G1"].Value = "Pipe Length Summary";
+            wsPath.Cells["G1:I1"].Merge = true;
+            wsPath.Cells["G1"].Style.Font.Bold = true;
+
+            string[] pipeHeaders = { "EQ Tag", "UT Group", "Total Length (m)" };
+            for (int i = 0; i < pipeHeaders.Length; i++)
+            {
+                wsPath.Cells[2, i + 7].Value = pipeHeaders[i];
+                wsPath.Cells[2, i + 7].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                wsPath.Cells[2, i + 7].Style.Fill.BackgroundColor.SetColor(Color.LightGray);
+                wsPath.Cells[2, i + 7].Style.Font.Bold = true;
+            }
+
+            var pipeStats = details
+                .Where(d => d != null && d.Steps != null)
+                .SelectMany(d => d.Steps
+                    .Where(s => s.NodeType != null && s.NodeType.Contains("Pipe"))
+                    .Select(s => new
+                    {
+                        Tag = EquipmentKey(d),
+                        Group = PipeUt(cache, d, s),
+                        s.Length
+                    }))
+                .GroupBy(s => new { s.Tag, s.Group })
+                .Select(g => new
+                {
+                    g.Key.Tag,
+                    Group = g.Key.Group,
+                    TotalLen = g.Sum(x => x.Length)
+                })
+                .OrderByDescending(x => x.TotalLen)
+                .ThenBy(x => x.Tag)
+                .ThenBy(x => x.Group)
+                .ToList();
+
+            int pipeRow = 3;
+            foreach (var p in pipeStats)
+            {
+                wsPath.Cells[pipeRow, 7].Value = p.Tag;
+                wsPath.Cells[pipeRow, 8].Value = p.Group;
+                wsPath.Cells[pipeRow, 9].Value = Math.Round(p.TotalLen / EquipmentSummaryBuilder.MillimetersPerMeter, 1);
+                pipeRow++;
+            }
+
+            ExcelLook.Border(wsPath.Cells[1, 1, 1, 5]);
+            ExcelLook.Table(wsPath, 2, 1, pathRow - 1, 5);
+            ExcelLook.Border(wsPath.Cells[1, 7, 1, 9]);
+            ExcelLook.Table(wsPath, 2, 7, pipeRow - 1, 9);
+            wsPath.Cells.AutoFitColumns();
+        }
+
+        /// <summary>한 추적의 마지막 Num은 살구색 굵은 글씨로 끝을 보인다. Num은 추적마다 1부터 다시 센다.</summary>
+        private static void WritePipeSheet(ExcelWorksheet wsTrace, IGraphCache cache, List<TraceResult> details)
+        {
+            int headerCount = DdwTraceSheet.Headers.Length;
+            int numCol = Array.IndexOf(DdwTraceSheet.Headers, "Num") + 1;
+            for (int c = 0; c < headerCount; c++)
+            {
+                wsTrace.Cells[1, c + 1].Value = DdwTraceSheet.Headers[c];
+                wsTrace.Cells[1, c + 1].Style.Font.Bold = true;
+                wsTrace.Cells[1, c + 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                wsTrace.Cells[1, c + 1].Style.Fill.BackgroundColor.SetColor(Color.LightGray);
+            }
+            var traceRows = DdwTraceSheet.Build(cache, details);
+            for (int i = 0; i < traceRows.Count; i++)
+            {
+                var line = traceRows[i];
+                for (int c = 0; c < line.Length; c++)
+                    wsTrace.Cells[i + 2, c + 1].Value = line[c];
+                if (numCol > 0 && IsLastNum(traceRows, i, numCol - 1))
+                {
+                    var numCell = wsTrace.Cells[i + 2, numCol];
+                    numCell.Style.Font.Bold = true;
+                    numCell.Style.Font.Color.SetColor(ExcelLook.Apricot);
+                }
+            }
+            ExcelLook.Table(wsTrace, 1, 1, traceRows.Count + 1, headerCount);
+            wsTrace.View.FreezePanes(2, 1);
+            wsTrace.Cells.AutoFitColumns();
+        }
+
+        private static bool IsLastNum(List<object[]> rows, int index, int numIndex)
+        {
+            if (index + 1 >= rows.Count)
+                return true;
+            int current = NumOf(rows[index], numIndex);
+            int next = NumOf(rows[index + 1], numIndex);
+            return next <= current;
+        }
+
+        private static int NumOf(object[] row, int numIndex)
+        {
+            if (row == null || numIndex < 0 || numIndex >= row.Length || !(row[numIndex] is int))
+                return 0;
+            return (int)row[numIndex];
         }
 
         /// <summary>
@@ -528,9 +564,7 @@ namespace PocTrace.Core.Engine.Reporting
                 Put(s.TotalPocCount);
                 Put(s.DerivedBranchCount);
                 Put(s.TotalHopCount);
-                ws.Cells[row, col].Value = Math.Round(s.TotalLength, 1);
-                ws.Cells[row, col].Style.Numberformat.Format = "0.0";
-                col++;
+                Put(Math.Round(s.TotalLength, 1));
                 Put(s.LatestOpTime);
                 Put(s.LatestUserName);
                 Put(s.LatestCompanyName);
@@ -547,6 +581,7 @@ namespace PocTrace.Core.Engine.Reporting
                     ws.Cells[row, c].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
                 row++;
             }
+            ExcelLook.Table(ws, startRow, 1, row - 1, headers.Length);
             return row;
         }
 
@@ -579,12 +614,15 @@ namespace PocTrace.Core.Engine.Reporting
                     ws.Cells[row, firstCol + 4].Value = part.PocCount;
                     ws.Cells[row, firstCol + 5].Value = part.ErrorPocCount;
                     ws.Cells[row, firstCol + 6].Value = part.LengthM;
-                    ws.Cells[row, firstCol + 6].Style.Numberformat.Format = "0.0";
                     for (int c = 0; c < NameHeaders.Length; c++)
                         ws.Cells[row, firstCol + c].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                    ws.Cells[row, firstCol].Style.HorizontalAlignment = ExcelHorizontalAlignment.Left;
+                    ws.Cells[row, firstCol, row, firstCol + NameHeaders.Length - 1].Style.Font.Color.SetColor(
+                        part.ErrorPocCount == 0 ? ExcelLook.OkGreen : ExcelLook.ErrorRed);
                     row++;
                 }
             }
+            ExcelLook.Table(ws, startRow, firstCol, row - 1, firstCol + NameHeaders.Length - 1);
             return row;
         }
 

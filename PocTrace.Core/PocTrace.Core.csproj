@@ -71,6 +71,7 @@
     <Compile Include="Engine\Interfaces\ITraceEngine.cs" />
     <Compile Include="Engine\Logic\TraceExecutionReport.cs" />
     <Compile Include="Engine\Reporting\DdwTraceSheet.cs" />
+    <Compile Include="Engine\Reporting\ExcelLook.cs" />
     <Compile Include="Engine\Reporting\EquipmentSummaryBuilder.cs" />
     <Compile Include="Engine\Reporting\TraceExcelReportService.cs" />
     <Compile Include="Engine\Reporting\TraceSketch.cs" />

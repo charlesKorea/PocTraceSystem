@@ -624,6 +624,7 @@ namespace PocTrace.UI
         private MetroFramework.Controls.MetroCheckBox chkHtmlReport;
         private MetroFramework.Controls.MetroCheckBox chkDetailLog;
         private MetroFramework.Controls.MetroCheckBox chkPipeSheet;
+        private MetroFramework.Controls.MetroCheckBox chkBomSheet;
 
         private void AddReportOptions()
         {
@@ -650,6 +651,15 @@ namespace PocTrace.UI
             chkPipeSheet.AutoSize = true;
             chkPipeSheet.TabIndex = 13;
             panelStatus.Controls.Add(chkPipeSheet);
+
+            chkBomSheet = new MetroFramework.Controls.MetroCheckBox();
+            chkBomSheet.Name = "chkBomSheet";
+            chkBomSheet.Text = "BOM 시트";
+            chkBomSheet.Location = new System.Drawing.Point(660, 16);
+            chkBomSheet.AutoSize = true;
+            chkBomSheet.Checked = true;
+            chkBomSheet.TabIndex = 14;
+            panelStatus.Controls.Add(chkBomSheet);
         }
 
         private void ApplyReportOptions()
@@ -657,6 +667,7 @@ namespace PocTrace.UI
             _viewModel.WriteHtmlReport = chkHtmlReport != null && chkHtmlReport.Checked;
             _viewModel.WriteDetailLog = chkDetailLog != null && chkDetailLog.Checked;
             _viewModel.WritePipeSheet = chkPipeSheet != null && chkPipeSheet.Checked;
+            _viewModel.WriteBomSheet = chkBomSheet == null || chkBomSheet.Checked;
         }
 
         private async void btnExport_Click(object sender, EventArgs e)
@@ -873,6 +884,8 @@ namespace PocTrace.UI
                     chkDetailLog.Checked = _userSettings.WriteDetailLog ?? GlobalConfig.EnableDetailedDebug;
                 if (chkPipeSheet != null)
                     chkPipeSheet.Checked = _userSettings.WritePipeSheet ?? GlobalConfig.WritePipeSheet;
+                if (chkBomSheet != null)
+                    chkBomSheet.Checked = _userSettings.WriteBomSheet ?? GlobalConfig.WriteBomSheet;
                 ApplyReportOptions();
 
                 if (_userSettings.RecentSearches != null && _userSettings.RecentSearches.Count > 0)
@@ -952,6 +965,8 @@ namespace PocTrace.UI
                     _userSettings.WriteDetailLog = chkDetailLog.Checked;
                 if (chkPipeSheet != null)
                     _userSettings.WritePipeSheet = chkPipeSheet.Checked;
+                if (chkBomSheet != null)
+                    _userSettings.WriteBomSheet = chkBomSheet.Checked;
 
                 // 폼 크기 및 위치 (최대화 상태가 아닐 때만 저장)
                 if (this.WindowState != FormWindowState.Maximized)

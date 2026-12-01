@@ -217,8 +217,17 @@ namespace PocTrace.Core.Engine.Cache
             _dynamicProperties = new Dictionary<Guid, DynamicPropertiesData>(dynCapacity);
             foreach (var dp in dynList)
             {
-                if (!_dynamicProperties.ContainsKey(dp.PointID))
+                DynamicPropertiesData first;
+                if (!_dynamicProperties.TryGetValue(dp.PointID, out first))
+                {
                     _dynamicProperties[dp.PointID] = dp;
+                    continue;
+                }
+                // S5D 속성 로그는 한 OWNERID에 여러 행이 있고, 앞 행에 HookupNumber가 비어 있을 수 있다.
+                if (string.IsNullOrWhiteSpace(first.HookupNumber)) first.HookupNumber = dp.HookupNumber;
+                if (string.IsNullOrWhiteSpace(first.PipeNumber)) first.PipeNumber = dp.PipeNumber;
+                if (string.IsNullOrWhiteSpace(first.PocNo)) first.PocNo = dp.PocNo;
+                if (string.IsNullOrWhiteSpace(first.ConnectorUse)) first.ConnectorUse = dp.ConnectorUse;
             }
             Log.Information("   -> Dynamic Properties Loaded: {Count:N0}", _dynamicProperties.Count);
 

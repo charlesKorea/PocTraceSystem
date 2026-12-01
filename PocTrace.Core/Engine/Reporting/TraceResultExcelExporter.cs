@@ -365,10 +365,10 @@ namespace PocTrace.Core.Engine.Reporting
             ws.View.FreezePanes(2, 1);
         }
 
-        /// <summary>S:GUID가 바뀔 때마다 행 배경을 흰색과 옅은 회색으로 바꾼다.</summary>
+        /// <summary>S:GUID(설비)가 바뀔 때마다 행 배경을 흰색과 중간 연한 회색으로 바꾼다.</summary>
         private static void BandByStartGuid(ExcelWorksheet ws, IList<TraceResult> data)
         {
-            var light = Color.FromArgb(0xF2, 0xF2, 0xF2);
+            var light = ExcelLook.BandGray;
             bool gray = false;
             string previous = null;
             for (int i = 0; i < data.Count; i++)

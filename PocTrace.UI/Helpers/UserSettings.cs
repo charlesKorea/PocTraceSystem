@@ -25,6 +25,8 @@ namespace PocTrace.UI.Helpers
         public bool? WriteDetailLog { get; set; }
         /// <summary>null이면 exe.config의 WritePipeSheet를 쓴다. x1, x2만 적용된다.</summary>
         public bool? WritePipeSheet { get; set; }
+        /// <summary>null이면 exe.config의 WriteBomSheet를 쓴다.</summary>
+        public bool? WriteBomSheet { get; set; }
         public List<string> RecentSearches { get; set; } = new List<string>();
         public int FormWidth { get; set; } = 1200;
         public int FormHeight { get; set; } = 800;

@@ -349,7 +349,7 @@ namespace PocTrace.Web
             return job.Id;
         }
 
-        public string StartTrace(string db, string tag, bool writeHtml, bool writePipe)
+        public string StartTrace(string db, string tag, bool writeHtml, bool writePipe, bool writeBom = true)
         {
             db = RequireDb(db);
             tag = (tag ?? "").Trim();
@@ -361,11 +361,12 @@ namespace PocTrace.Web
             JobRecord job = BeginJob("trace", db, tag);
             job.WriteHtml = writeHtml;
             job.WritePipe = writePipe;
+            job.WriteBom = writeBom;
             Task.Run(() => RunSingle(job, tag));
             return job.Id;
         }
 
-        public string StartBatch(string db, string text, bool writeHtml, bool writePipe, JToken rows = null)
+        public string StartBatch(string db, string text, bool writeHtml, bool writePipe, JToken rows = null, bool writeBom = true)
         {
             db = RequireDb(db);
             var tags = SplitTags(text);
@@ -379,6 +380,7 @@ namespace PocTrace.Web
             JobRecord job = BeginJob("batch", db, tags.Count + " tags");
             job.WriteHtml = writeHtml;
             job.WritePipe = writePipe;
+            job.WriteBom = writeBom;
             job.UploadRows = ReadUploadRows(rows);
             Task.Run(() => RunBatch(job, tags));
             return job.Id;
@@ -463,7 +465,7 @@ namespace PocTrace.Web
                 AppendIssues(results, issues, ref truncated);
                 string path = Path.Combine(JobDirectory(job), TraceExcelFileName(job.Db, tag));
                 _services.ExcelReport.SaveSingleFileReport(
-                    path, results, _services.CacheManager, job.WriteHtml, null, job.WritePipe);
+                    path, results, _services.CacheManager, job.WriteHtml, null, job.WritePipe, job.WriteBom);
 
                 lock (_gate)
                 {
@@ -555,7 +557,8 @@ namespace PocTrace.Web
                                     _services.CacheManager,
                                     job.WriteHtml,
                                     job.UploadRows,
-                                    job.WritePipe);
+                                    job.WritePipe,
+                                    job.WriteBom);
                                 savedFiles++;
                             }
                         }
@@ -1702,6 +1705,7 @@ namespace PocTrace.Web
         public string HtmlPath { get; set; }
         public bool WriteHtml { get; set; }
         public bool WritePipe { get; set; }
+        public bool WriteBom { get; set; } = true;
         public List<EqCodeSheet.BatchUploadRow> UploadRows { get; set; }
         public string OutputDirectory { get; set; }
         public DateTime CreatedUtc { get; set; }

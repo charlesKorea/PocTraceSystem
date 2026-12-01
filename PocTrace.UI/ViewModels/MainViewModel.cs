@@ -41,6 +41,8 @@ namespace PocTrace.UI.ViewModels
         public bool WriteDetailLog { get; set; }
         /// <summary>x1, x2 Pipe 시트. x2_m은 엑셀 쪽이 항상 쓴다.</summary>
         public bool WritePipeSheet { get; set; }
+        /// <summary>BOM 시트. 기본은 쓴다.</summary>
+        public bool WriteBomSheet { get; set; } = true;
         private readonly IDialogService _dialog;
 
         private IGraphCache CurrentCache => _cacheManager;
@@ -444,7 +446,7 @@ namespace PocTrace.UI.ViewModels
                             {
                                 string fileName = SelectedDb + "_" + tag + "_" + firstSum.EquipmentCount + "_" + firstSum.TotalPocCount + ".xlsx";
                                 string fullPath = Path.Combine(outputDir, fileName);
-                                _excelReport.SaveSingleFileReport(fullPath, results, CurrentCache, WriteHtmlReport, _batchUpload, WritePipeSheet);
+                                _excelReport.SaveSingleFileReport(fullPath, results, CurrentCache, WriteHtmlReport, _batchUpload, WritePipeSheet, WriteBomSheet);
                             }
 
                             foreach (var r in results) tempAllResults.Add(r);
@@ -572,7 +574,7 @@ namespace PocTrace.UI.ViewModels
                     var currentDetails = _allTraceResults;
 
                     // 2. Core 리포팅 서비스 호출
-                    _excelReport.SaveSingleFileReport(filePath, currentDetails, CurrentCache, WriteHtmlReport, _batchUpload, WritePipeSheet);
+                    _excelReport.SaveSingleFileReport(filePath, currentDetails, CurrentCache, WriteHtmlReport, _batchUpload, WritePipeSheet, WriteBomSheet);
                 });
 
                 StatusMessage = "Export Complete.";

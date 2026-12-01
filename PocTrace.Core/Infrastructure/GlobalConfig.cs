@@ -22,6 +22,10 @@ namespace PocTrace.Core.Infrastructure
     public static bool WritePipeSheet =>
       GetBoolAppSetting("WritePipeSheet", false);
 
+    /// <summary>설비 엑셀에 BOM 시트를 넣을지. 기본은 넣는다.</summary>
+    public static bool WriteBomSheet =>
+      GetBoolAppSetting("WriteBomSheet", true);
+
     public static double CacheStaleHours =>
       GetDoubleAppSetting("CacheStaleHours", CacheConstants.DefaultStaleHours);
 

@@ -78,7 +78,7 @@ namespace PocTrace.Core.Engine.Reporting
                         Utility(cache, endPocId, cur, endPipe),
                         PipeSize(cache, cur, endPipe),
                         endPipe ? PipeLength(cache, cur.NodeId) : 0d,
-                        Prop(cache, attributeOwner, false),
+                        HookupText(cache, cur, attributeOwner, endPipe),
                         PocName(cache, endPocId, cur),
                         EndModelName(cache, cur, endPipe),
                         EndType(cache, cur, endPipe, ddw),
@@ -377,6 +377,39 @@ namespace PocTrace.Core.Engine.Reporting
             PocData poc;
             if (pocId != Guid.Empty && cache.TryGetPoc(pocId, out poc) && poc != null)
                 return poc.ReferenceTag ?? "";
+            return "";
+        }
+
+        /// <summary>
+        /// 속성 주인의 dynamic property가 먼저다. 비어 있으면 추적이 스텝에 담은 hookup(검수 로직과 같은 값)을 쓰고,
+        /// 배관이면 배관 id와 양 끝 POC id의 dynamic property를 차례로 본다.
+        /// </summary>
+        private static string HookupText(IGraphCache cache, TraceStep step, Guid attributeOwner, bool endPipe)
+        {
+            string value = Prop(cache, attributeOwner, false);
+            if (!string.IsNullOrWhiteSpace(value))
+                return value;
+            if (step == null)
+                return "";
+            if (!string.IsNullOrWhiteSpace(step.HookupNumber))
+                return step.HookupNumber;
+            if (!endPipe)
+                return "";
+            value = Prop(cache, step.NodeId, false);
+            if (!string.IsNullOrWhiteSpace(value))
+                return value;
+            PipeData pipe;
+            if (!cache.TryGetPipe(step.NodeId, out pipe) || pipe.Endpoints == null)
+                return "";
+            for (int i = 0; i < pipe.Endpoints.Count; i++)
+            {
+                var ep = pipe.Endpoints[i];
+                if (ep == null || ep.PocInstanceId == Guid.Empty)
+                    continue;
+                value = Prop(cache, ep.PocInstanceId, false);
+                if (!string.IsNullOrWhiteSpace(value))
+                    return value;
+            }
             return "";
         }
 
