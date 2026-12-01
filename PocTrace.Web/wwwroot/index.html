@@ -105,13 +105,18 @@
     </section>
 
     <section class="grid-2 panel locked" id="panel-trace" role="tabpanel" aria-labelledby="tab-trace" data-panel="trace">
-      <div class="option-panel">
-        <span data-i18n="htmlOpt">HTML 생성 (Summary, Drawing)</span>
-        <input type="checkbox" id="htmlOpt" />
-      </div>
-      <div class="option-panel">
-        <span data-i18n="pipeOpt">Pipe 시트 (x1, x2, x2_2, 기본 끔)</span>
-        <input type="checkbox" id="pipeOpt" />
+      <div class="option-panel" role="group" aria-labelledby="optionTitle">
+        <div class="option-title" id="optionTitle" data-i18n="optionTitle">Option</div>
+        <div class="option-list">
+          <label class="option-item" for="htmlOpt">
+            <span data-i18n="htmlOpt">HTML 생성 (Summary, Drawing)</span>
+            <input type="checkbox" id="htmlOpt" />
+          </label>
+          <label class="option-item" for="pipeOpt">
+            <span data-i18n="pipeOpt">Pipe 추적 (x1, x2, x2_2, 기본 끔)</span>
+            <input type="checkbox" id="pipeOpt" />
+          </label>
+        </div>
       </div>
       <article class="card">
         <p class="eyebrow" data-i18n="stepTag">2 · Tag</p>
@@ -332,8 +337,9 @@
         batchPh: "줄바꿈, 쉼표, 공백으로 구분",
         batchBtn: "배치 Trace",
         excel: "Excel 받기",
+        optionTitle: "Option",
         htmlOpt: "HTML 생성 (Summary, Drawing)",
-        pipeOpt: "Pipe 시트 (x1, x2, x2_2, 기본 끔)",
+        pipeOpt: "Pipe 추적 (x1, x2, x2_2, 기본 끔)",
         htmlTrace: "HTML 받기",
         excelZip: "전체 ZIP 받기 (개별 + Summary)",
         hEq: "설비",
@@ -471,8 +477,9 @@
         batchPh: "可用换行、逗号或空格分隔",
         batchBtn: "Batch Trace",
         excel: "下载 Excel",
+        optionTitle: "Option",
         htmlOpt: "生成 HTML（Summary、Drawing）",
-        pipeOpt: "Pipe 表（x1、x2、x2_2，默认关）",
+        pipeOpt: "Pipe Trace（x1、x2、x2_2，默认关）",
         htmlTrace: "下载 HTML",
         excelZip: "下载全部 ZIP（单独 + Summary）",
         hEq: "设备",

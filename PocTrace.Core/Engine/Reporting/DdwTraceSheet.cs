@@ -56,10 +56,20 @@ namespace PocTrace.Core.Engine.Reporting
                         LogPipeNumberLookup(cache, result, i, cur, endPocId, attributeOwner, Prop(cache, attributeOwner, true));
                     Guid ownerId;
                     string ownerName;
-                    StartOwner(cache, startPocId, prev, out ownerId, out ownerName);
+                    if (!ddw && endPipe)
+                    {
+                        // S5D의 날배관은 POC owner를 따라가면 앞 Fitting 행처럼 보인다.
+                        // PipeInstance 자체를 S로 써서 elbow 사이 Pipe가 독립 행이 되게 한다.
+                        ownerId = cur.NodeId;
+                        ownerName = "pipe";
+                    }
+                    else
+                    {
+                        StartOwner(cache, startPocId, prev, out ownerId, out ownerName);
+                    }
                     rows.Add(new object[]
                     {
-                        IdText(cache, ownerId, ddw),
+                        StartIdText(cache, ownerId, ddw, endPipe),
                         ownerName,
                         PocName(cache, startPocId, prev),
                         IdText(cache, startPocId, ddw),
@@ -211,6 +221,13 @@ namespace PocTrace.Core.Engine.Reporting
             if (cache.TryGetNode(id, out node) && node != null && node.InstanceNumericId != 0)
                 return TraceResultExcelExporter.FormatInstanceIdText(node.InstanceNumericId);
             return id.ToString("D").ToUpperInvariant();
+        }
+
+        private static string StartIdText(IGraphCache cache, Guid id, bool ddw, bool pipe)
+        {
+            if (!ddw && pipe && id != Guid.Empty)
+                return id.ToString("D").ToUpperInvariant();
+            return IdText(cache, id, ddw);
         }
 
         private static string PocName(IGraphCache cache, Guid pocId, TraceStep fallback)

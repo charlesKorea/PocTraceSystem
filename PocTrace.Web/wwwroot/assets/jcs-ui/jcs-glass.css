@@ -293,21 +293,43 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bor
 input:disabled, select:disabled, textarea:disabled { opacity: 0.55; }
 .option-panel {
   grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
   margin: 0;
-  padding: 10px 14px;
+  padding: 14px;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 16px;
   box-shadow: var(--shadow);
+}
+.option-title {
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 760;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.option-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+.option-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--input);
+  border: 1px solid var(--line);
+  border-radius: 12px;
   font-size: 14px;
   font-weight: 600;
+  cursor: pointer;
 }
-.option-panel span { min-width: 0; }
-.option-panel input[type="checkbox"] {
+.option-item span { min-width: 0; }
+.option-item input[type="checkbox"] {
   width: 18px;
   height: 18px;
   min-height: 0;

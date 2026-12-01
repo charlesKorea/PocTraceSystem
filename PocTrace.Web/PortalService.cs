@@ -461,7 +461,7 @@ namespace PocTrace.Web
                 var issues = new List<TraceIssueView>();
                 bool truncated = false;
                 AppendIssues(results, issues, ref truncated);
-                string path = Path.Combine(JobDirectory(job), SafeFile(job.Db + "_" + tag) + ".xlsx");
+                string path = Path.Combine(JobDirectory(job), TraceExcelFileName(job.Db, tag));
                 _services.ExcelReport.SaveSingleFileReport(
                     path, results, _services.CacheManager, job.WriteHtml, null, job.WritePipe);
 
@@ -478,9 +478,12 @@ namespace PocTrace.Web
                     job.ResultCount = results.Count;
                     job.Percent = 100;
                     job.State = "done";
+                    bool noResult = summaries.Count == 0 && results.Count == 0;
                     job.Message = Msg(
-                        "완료. 설비 " + summaries.Count + "건, 결과 " + results.Count + "행",
-                        "完成。设备 " + summaries.Count + " 台，结果 " + results.Count + " 行");
+                        "완료. 설비 " + summaries.Count + "건, 결과 " + results.Count + "행"
+                            + (noResult ? "\n혹시 건설코드에 delete 표기가 있는 설비 아닌가요?" : ""),
+                        "完成。设备 " + summaries.Count + " 台，结果 " + results.Count + " 行"
+                            + (noResult ? "\n请确认该设备的建设代码中是否标有 delete。" : ""));
                 }
                 RememberInspection("trace", job.Db, new[] { tag });
             }
@@ -543,12 +546,11 @@ namespace PocTrace.Web
                                 sketchRows.AddRange(results);
                             if (BatchPlacement.KeepsIndividualExcel(results))
                             {
-                                var first = part.FirstOrDefault();
-                                string name = SafeFile(job.Db + "_" + tag
-                                    + "_" + (first == null ? 0 : first.EquipmentCount)
-                                    + "_" + (first == null ? 0 : first.TotalPocCount));
                                 _services.ExcelReport.SaveSingleFileReport(
-                                    Path.Combine(outputDir, UniqueFileName(outputDir, name, ".xlsx")),
+                                    Path.Combine(outputDir, UniqueFileName(
+                                        outputDir,
+                                        Path.GetFileNameWithoutExtension(TraceExcelFileName(job.Db, tag)),
+                                        ".xlsx")),
                                     results,
                                     _services.CacheManager,
                                     job.WriteHtml,
@@ -1632,6 +1634,39 @@ namespace PocTrace.Web
             if (name.Length > 80)
                 name = name.Substring(0, 80);
             return name;
+        }
+
+        private string TraceExcelFileName(string db, string tag)
+        {
+            string prefix;
+            if (string.Equals(db, "x1", StringComparison.OrdinalIgnoreCase))
+                prefix = "S5D_X1";
+            else if (string.Equals(db, "x2", StringComparison.OrdinalIgnoreCase))
+                prefix = "S5D_X2_PH1";
+            else if (string.Equals(db, "x2_2", StringComparison.OrdinalIgnoreCase))
+                prefix = "S5D_X2_PH2";
+            else
+                prefix = db ?? "";
+
+            string user = CurrentUser();
+            if (string.IsNullOrWhiteSpace(user))
+                user = "USER";
+            string stamp = DateTime.Now.ToString("yyMMdd_HHmmss");
+            return prefix
+                + "_" + SafeFilePart(tag, 24)
+                + "_" + SafeFilePart(user, 20)
+                + "_" + stamp
+                + ".xlsx";
+        }
+
+        private static string SafeFilePart(string value, int maxLength)
+        {
+            string text = (value ?? "").Trim();
+            foreach (char c in Path.GetInvalidFileNameChars())
+                text = text.Replace(c, '_');
+            if (text.Length > maxLength)
+                text = text.Substring(0, maxLength);
+            return text.Length == 0 ? "-" : text;
         }
     }
 
