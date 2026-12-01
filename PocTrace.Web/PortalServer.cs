@@ -455,9 +455,21 @@ namespace PocTrace.Web
             context.Response.ContentType = contentType;
             context.Response.ContentLength64 = bytes.Length;
             if (!string.IsNullOrEmpty(downloadName))
-                context.Response.AddHeader("Content-Disposition", "attachment; filename=\"" + downloadName + "\"");
+                context.Response.AddHeader("Content-Disposition", ContentDisposition(downloadName));
             context.Response.OutputStream.Write(bytes, 0, bytes.Length);
             context.Response.OutputStream.Close();
+        }
+
+        /// <summary>
+        /// .NET Framework 헤더 검사는 문자를 하위 1바이트로 잘라 본다. 한글·중문 이름이 제어 문자로 걸리므로
+        /// 헤더에는 ASCII만 넣고 원래 이름은 RFC 5987 filename*로 보낸다.
+        /// </summary>
+        private static string ContentDisposition(string downloadName)
+        {
+            var ascii = new StringBuilder(downloadName.Length);
+            foreach (char c in downloadName)
+                ascii.Append(c >= 0x20 && c < 0x7F && c != '"' && c != '\\' ? c : '_');
+            return "attachment; filename=\"" + ascii + "\"; filename*=UTF-8''" + Uri.EscapeDataString(downloadName);
         }
 
         private static object Err(string korean, string chinese)
@@ -688,7 +700,7 @@ namespace PocTrace.Web
             context.Response.ContentType = contentType;
             context.Response.ContentLength64 = bytes.Length;
             if (!string.IsNullOrEmpty(downloadName))
-                context.Response.AddHeader("Content-Disposition", "attachment; filename=\"" + downloadName + "\"");
+                context.Response.AddHeader("Content-Disposition", ContentDisposition(downloadName));
             context.Response.OutputStream.Write(bytes, 0, bytes.Length);
             context.Response.OutputStream.Close();
         }
