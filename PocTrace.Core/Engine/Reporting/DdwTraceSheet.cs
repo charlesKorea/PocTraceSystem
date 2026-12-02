@@ -20,6 +20,7 @@ namespace PocTrace.Core.Engine.Reporting
 
         public static readonly string[] Headers =
         {
+            "Very First Start Poc InstanceId",
             "S: Instance Id", "S: Model Name", "S: Poc Name", "S: Poc Instance Id",
             "Num", "Pipe UT Group", "P: UT", "P: Size", "P: Length", "P: Hookup Number",
             "T: Poc", "T: Model Name", "T: Type", "T: Division", "T: Subdivision1", "T: Subdivision2",
@@ -32,6 +33,8 @@ namespace PocTrace.Core.Engine.Reporting
             if (cache == null || results == null)
                 return rows;
             bool ddw = DdwLine.IsCacheKey(cache.DbName);
+            int s5dPipeRows = 0;
+            int s5dHookupRows = 0;
 
             for (int r = 0; r < results.Count; r++)
             {
@@ -67,8 +70,16 @@ namespace PocTrace.Core.Engine.Reporting
                     {
                         StartOwner(cache, startPocId, prev, out ownerId, out ownerName);
                     }
+                    string hookupNumber = HookupText(cache, cur, attributeOwner, startPocId, endPocId, endPipe);
+                    if (!ddw && endPipe)
+                    {
+                        s5dPipeRows++;
+                        if (!string.IsNullOrWhiteSpace(hookupNumber))
+                            s5dHookupRows++;
+                    }
                     rows.Add(new object[]
                     {
+                        IdText(cache, result.StartPocId, ddw),
                         StartIdText(cache, ownerId, ddw, endPipe),
                         ownerName,
                         PocName(cache, startPocId, prev),
@@ -78,7 +89,7 @@ namespace PocTrace.Core.Engine.Reporting
                         Utility(cache, endPocId, cur, endPipe),
                         PipeSize(cache, cur, endPipe),
                         endPipe ? PipeLength(cache, cur.NodeId) : 0d,
-                        HookupText(cache, cur, attributeOwner, endPipe),
+                        hookupNumber,
                         PocName(cache, endPocId, cur),
                         EndModelName(cache, cur, endPipe),
                         EndType(cache, cur, endPipe, ddw),
@@ -90,6 +101,13 @@ namespace PocTrace.Core.Engine.Reporting
                     });
                 }
             }
+            if (!ddw)
+                Log.Information(
+                    "[S5D Pipe sheet hookup] line={Line} pipeRows={PipeRows} hookupFilled={Filled} blank={Blank}",
+                    cache.DbName ?? "",
+                    s5dPipeRows,
+                    s5dHookupRows,
+                    s5dPipeRows - s5dHookupRows);
             return rows;
         }
 
@@ -384,7 +402,13 @@ namespace PocTrace.Core.Engine.Reporting
         /// 속성 주인의 dynamic property가 먼저다. 비어 있으면 추적이 스텝에 담은 hookup(검수 로직과 같은 값)을 쓰고,
         /// 배관이면 배관 id와 양 끝 POC id의 dynamic property를 차례로 본다.
         /// </summary>
-        private static string HookupText(IGraphCache cache, TraceStep step, Guid attributeOwner, bool endPipe)
+        private static string HookupText(
+            IGraphCache cache,
+            TraceStep step,
+            Guid attributeOwner,
+            Guid startPocId,
+            Guid endPocId,
+            bool endPipe)
         {
             string value = Prop(cache, attributeOwner, false);
             if (!string.IsNullOrWhiteSpace(value))
@@ -398,19 +422,45 @@ namespace PocTrace.Core.Engine.Reporting
             value = Prop(cache, step.NodeId, false);
             if (!string.IsNullOrWhiteSpace(value))
                 return value;
+            value = PocHookup(cache, startPocId);
+            if (!string.IsNullOrWhiteSpace(value))
+                return value;
+            value = PocHookup(cache, endPocId);
+            if (!string.IsNullOrWhiteSpace(value))
+                return value;
             PipeData pipe;
             if (!cache.TryGetPipe(step.NodeId, out pipe) || pipe.Endpoints == null)
                 return "";
             for (int i = 0; i < pipe.Endpoints.Count; i++)
             {
                 var ep = pipe.Endpoints[i];
-                if (ep == null || ep.PocInstanceId == Guid.Empty)
+                if (ep == null)
                     continue;
-                value = Prop(cache, ep.PocInstanceId, false);
+                Guid pocId = ep.PocInstanceId;
+                if (pocId == Guid.Empty && ep.NormalizedTarget.HasValue)
+                    pocId = ep.NormalizedTarget.Value;
+                value = PocHookup(cache, pocId);
                 if (!string.IsNullOrWhiteSpace(value))
                     return value;
             }
             return "";
+        }
+
+        /// <summary>
+        /// S5D HookupNumber/PocNo의 OWNERID는 ConnectionPointInstanceLog.InstanceID가 아니라 PocID(PointID)다.
+        /// ConnectorUse 호환을 위해 InstanceID도 먼저 보고, 그 다음 PointID를 본다.
+        /// </summary>
+        private static string PocHookup(IGraphCache cache, Guid pocInstanceId)
+        {
+            if (pocInstanceId == Guid.Empty)
+                return "";
+            string value = Prop(cache, pocInstanceId, false);
+            if (!string.IsNullOrWhiteSpace(value))
+                return value;
+            PocData poc;
+            if (!cache.TryGetPoc(pocInstanceId, out poc) || poc == null || poc.PointID == Guid.Empty)
+                return "";
+            return Prop(cache, poc.PointID, false);
         }
 
         private static string Prop(IGraphCache cache, Guid ownerId, bool pipeNumber)

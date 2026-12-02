@@ -388,7 +388,7 @@ namespace PocTrace.Core.Engine.Reporting
             wsPath.Cells.AutoFitColumns();
         }
 
-        /// <summary>한 추적의 마지막 Num은 살구색 굵은 글씨로 끝을 보인다. Num은 추적마다 1부터 다시 센다.</summary>
+        /// <summary>한 추적의 마지막 행 전체를 살구색 굵은 글씨로 끝을 보인다. Num은 추적마다 1부터 다시 센다.</summary>
         private static void WritePipeSheet(ExcelWorksheet wsTrace, IGraphCache cache, List<TraceResult> details)
         {
             int headerCount = DdwTraceSheet.Headers.Length;
@@ -408,9 +408,9 @@ namespace PocTrace.Core.Engine.Reporting
                     wsTrace.Cells[i + 2, c + 1].Value = line[c];
                 if (numCol > 0 && IsLastNum(traceRows, i, numCol - 1))
                 {
-                    var numCell = wsTrace.Cells[i + 2, numCol];
-                    numCell.Style.Font.Bold = true;
-                    numCell.Style.Font.Color.SetColor(ExcelLook.Apricot);
+                    var endRow = wsTrace.Cells[i + 2, 1, i + 2, headerCount];
+                    endRow.Style.Font.Bold = true;
+                    endRow.Style.Font.Color.SetColor(ExcelLook.Apricot);
                 }
             }
             ExcelLook.Table(wsTrace, 1, 1, traceRows.Count + 1, headerCount);

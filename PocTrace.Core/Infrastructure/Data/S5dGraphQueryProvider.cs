@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
 using Dapper;
 using PocTrace.Core.Infrastructure;
 using PocTrace.Core.Models;
+using Serilog;
 
 namespace PocTrace.Core.Infrastructure.Data
 {
@@ -36,6 +38,7 @@ namespace PocTrace.Core.Infrastructure.Data
 
             progress?.Report("   - Fetching HookupNumbers...");
             var dyn = (await connection.QueryAsync<DynamicPropertiesData>(SqlQueries.GetDynamicPropertiesQuery(dbName)).ConfigureAwait(false)).ToList();
+            LogHookupAudit(dbName, nodes, pocs, pipes, dyn);
 
             return new GraphLoadBundle
             {
@@ -45,6 +48,47 @@ namespace PocTrace.Core.Infrastructure.Data
                 Takeoffs = takeoffs,
                 HookupNumbers = dyn
             };
+        }
+
+        /// <summary>
+        /// 값 전문은 남기지 않고 OWNERID가 어느 S5D id 종류와 맞는지만 집계한다.
+        /// hookupOwners=0이면 원본 view 결과가 실제 공백이고, pocPointOwner가 있으면 Pipe 시트가 PointID로 읽어야 한다.
+        /// </summary>
+        private static void LogHookupAudit(
+            string dbName,
+            IList<NodeInfo> nodes,
+            IList<PocData> pocs,
+            IList<PipeData> pipes,
+            IList<DynamicPropertiesData> dyn)
+        {
+            var hookupOwners = new HashSet<Guid>(
+                (dyn ?? new List<DynamicPropertiesData>())
+                    .Where(x => x != null && x.PointID != Guid.Empty && !string.IsNullOrWhiteSpace(x.HookupNumber))
+                    .Select(x => x.PointID));
+            var pipeIds = new HashSet<Guid>((pipes ?? new List<PipeData>()).Where(x => x != null).Select(x => x.PipeId));
+            var pocPointIds = new HashSet<Guid>((pocs ?? new List<PocData>()).Where(x => x != null).Select(x => x.PointID));
+            var pocInstanceIds = new HashSet<Guid>((pocs ?? new List<PocData>()).Where(x => x != null).Select(x => x.InstanceId));
+            var nodeIds = new HashSet<Guid>((nodes ?? new List<NodeInfo>()).Where(x => x != null).Select(x => x.InstanceId));
+
+            int pipeOwner = hookupOwners.Count(pipeIds.Contains);
+            int pocPointOwner = hookupOwners.Count(pocPointIds.Contains);
+            int pocInstanceOwner = hookupOwners.Count(pocInstanceIds.Contains);
+            int nodeOwner = hookupOwners.Count(nodeIds.Contains);
+            int unmatched = hookupOwners.Count(id =>
+                !pipeIds.Contains(id) && !pocPointIds.Contains(id) && !pocInstanceIds.Contains(id) && !nodeIds.Contains(id));
+
+            Log.Information(
+                "[S5D hookup audit] db={Db} dynRows={DynRows} hookupOwners={HookupOwners} " +
+                "pipeOwner={PipeOwner} pocPointOwner={PocPointOwner} pocInstanceOwner={PocInstanceOwner} " +
+                "nodeOwner={NodeOwner} unmatched={Unmatched}",
+                dbName ?? "",
+                dyn == null ? 0 : dyn.Count,
+                hookupOwners.Count,
+                pipeOwner,
+                pocPointOwner,
+                pocInstanceOwner,
+                nodeOwner,
+                unmatched);
         }
     }
 }
