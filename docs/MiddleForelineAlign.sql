@@ -24,6 +24,10 @@
 -- middle foreline: Subdivision1 = 기타, Subdivision2 = middle foreline, 객체명에 foreline
 -- live 는 version_sequence < 1000000000 이다.
 -- 연결 서버나 카탈로그가 다르면 remote_monami.monami 를 바꾼다.
+-- 이 DDW SSMS 는 TRY_CONVERT/TRY_CAST 를 지원하지 않는다.
+-- INSTANCE_ID/OWNER_ID 는 varbinary(16)이므로 CONVERT(uniqueidentifier, ...)가 안전하다.
+-- 템플릿 Subdivision ID는 문자 열에 공백/비정상 값이 있으므로 GUID로 변환하지 않고,
+-- 유효한 tb_division.division_id 쪽을 문자열로 바꿔 비교한다.
 
 SET NOCOUNT ON;
 SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
@@ -55,7 +59,7 @@ INSERT INTO #model (
     instance_id, instance_nm, sub1, sub2, pos_x, pos_y, pos_z, key_x, key_y
 )
 SELECT
-    TRY_CONVERT(uniqueidentifier, mi.INSTANCE_ID),
+    CONVERT(uniqueidentifier, mi.INSTANCE_ID),
     COALESCE(NULLIF(CONVERT(nvarchar(512), mi.INSTANCE_NM), N''), CONVERT(nvarchar(512), mt.DISPLAY_NM)),
     LOWER(CONVERT(nvarchar(256), div1.DIVISION_VALUE)),
     LOWER(CONVERT(nvarchar(256), div2.DIVISION_VALUE)),
@@ -69,13 +73,14 @@ LEFT JOIN remote_monami.monami.dbo.tb_modeltemplates AS mt WITH (NOLOCK)
     ON mt.MODEL_TEMPLATE_ID = mi.MODEL_TEMPLATE_ID
    AND mt.version_sequence < 1000000000
 LEFT JOIN remote_monami.monami.dbo.tb_division AS div1 WITH (NOLOCK)
-    ON div1.DIVISION_ID = TRY_CONVERT(uniqueidentifier, mt.SUBDIVISION_1_ID)
+    ON LOWER(CONVERT(nvarchar(128), div1.DIVISION_ID))
+       = LOWER(LTRIM(RTRIM(CONVERT(nvarchar(128), mt.SUBDIVISION_1_ID))))
    AND div1.version_sequence < 1000000000
 LEFT JOIN remote_monami.monami.dbo.tb_division AS div2 WITH (NOLOCK)
-    ON div2.DIVISION_ID = TRY_CONVERT(uniqueidentifier, mt.SUBDIVISION_2_ID)
+    ON LOWER(CONVERT(nvarchar(128), div2.DIVISION_ID))
+       = LOWER(LTRIM(RTRIM(CONVERT(nvarchar(128), mt.SUBDIVISION_2_ID))))
    AND div2.version_sequence < 1000000000
 WHERE mi.version_sequence < 1000000000
-  AND TRY_CONVERT(uniqueidentifier, mi.INSTANCE_ID) IS NOT NULL
   AND (
         (
             LOWER(CONVERT(nvarchar(256), div1.DIVISION_VALUE)) = N'4-pcs'
@@ -115,7 +120,7 @@ CREATE TABLE #attr_named (
 
 INSERT INTO #attr_named (owner_id, attribute_nm, attribute_val)
 SELECT
-    TRY_CONVERT(uniqueidentifier, a.OWNER_ID),
+    CONVERT(uniqueidentifier, a.OWNER_ID),
     CONVERT(nvarchar(256), a.ATTRIBUTE_NM),
     LTRIM(RTRIM(CONVERT(nvarchar(512), a.ATTRIBUTE_VAL)))
 FROM remote_monami.monami.dbo.tb_attributes AS a WITH (NOLOCK)
@@ -175,7 +180,7 @@ SELECT
     pump.pos_x,
     pump.pos_y,
     pump.pos_z,
-    TRY_CONVERT(uniqueidentifier, p.INSTANCE_ID),
+    CONVERT(uniqueidentifier, p.INSTANCE_ID),
     CONVERT(nvarchar(512), pt.POC_TEMPLATE_NM),
     CONVERT(float, ROUND(p.POSX, 2)),
     CONVERT(float, ROUND(p.POSY, 2)),
@@ -186,9 +191,9 @@ FROM #pump AS pump
 LEFT JOIN #pump_attr AS attr
     ON attr.owner_id = pump.instance_id
 INNER JOIN remote_monami.monami.dbo.tb_pocinstances AS p WITH (NOLOCK)
-    ON TRY_CONVERT(uniqueidentifier, p.OWNER_INSTANCE_ID) = pump.instance_id
+    ON CONVERT(uniqueidentifier, p.OWNER_INSTANCE_ID) = pump.instance_id
    AND p.version_sequence < 1000000000
-   AND ISNULL(TRY_CAST(p.OWNER_TYPE AS int), 0) = 768
+   AND LTRIM(RTRIM(CONVERT(nvarchar(32), p.OWNER_TYPE))) = N'768'
 INNER JOIN remote_monami.monami.dbo.tb_poctemplates AS pt WITH (NOLOCK)
     ON pt.POC_TEMPLATE_ID = p.POC_TEMPLATE_ID
    AND pt.version_sequence < 1000000000
