@@ -1,6 +1,6 @@
 -- pump fore-line POC 와 middle foreline 피팅의 X, Y 1:1 일치 목록.
--- docs/MiddleForelineAlign.sql 과 같은 모수·제외 조건·1mm 반올림 기준이다.
--- 한 정수 X,Y에 진공 POC 1개와 middle foreline 1개만 있을 때만 출력한다.
+-- docs/MiddleForelineAlign.sql 과 같은 모수·제외 조건·소수 2자리 정확 일치 기준이다.
+-- 같은 decimal(19,2) X,Y에 진공 POC 1개와 middle foreline 1개만 있을 때만 출력한다.
 -- Pump와 Middle Foreline의 이름, Instance ID, 원좌표와 차이를 함께 보여 준다.
 --
 -- 이 카탈로그는 monami TbStar 다.
@@ -37,11 +37,11 @@ CREATE TABLE #model (
     instance_nm nvarchar(512) NULL,
     sub1 nvarchar(256) NULL,
     sub2 nvarchar(256) NULL,
-    pos_x float NULL,
-    pos_y float NULL,
-    pos_z float NULL,
-    key_x int NULL,
-    key_y int NULL
+    pos_x decimal(19,2) NULL,
+    pos_y decimal(19,2) NULL,
+    pos_z decimal(19,2) NULL,
+    key_x decimal(19,2) NULL,
+    key_y decimal(19,2) NULL
 );
 
 INSERT INTO #model (
@@ -56,11 +56,11 @@ SELECT
     ),
     LOWER(CONVERT(nvarchar(256), div1.DIVISION_VALUE)),
     LOWER(CONVERT(nvarchar(256), div2.DIVISION_VALUE)),
-    CONVERT(float, ROUND(mi.POSX, 2)),
-    CONVERT(float, ROUND(mi.POSY, 2)),
-    CONVERT(float, ROUND(mi.POSZ, 2)),
-    CONVERT(int, ROUND(mi.POSX, 0)),
-    CONVERT(int, ROUND(mi.POSY, 0))
+    CONVERT(decimal(19,2), mi.POSX),
+    CONVERT(decimal(19,2), mi.POSY),
+    CONVERT(decimal(19,2), mi.POSZ),
+    CONVERT(decimal(19,2), mi.POSX),
+    CONVERT(decimal(19,2), mi.POSY)
 FROM remote_monami.monami.dbo.tb_modelinstances AS mi WITH (NOLOCK)
 LEFT JOIN remote_monami.monami.dbo.tb_modeltemplates AS mt WITH (NOLOCK)
     ON mt.MODEL_TEMPLATE_ID = mi.MODEL_TEMPLATE_ID
@@ -90,9 +90,9 @@ CREATE CLUSTERED INDEX ix_model ON #model(instance_id);
 CREATE TABLE #pump (
     instance_id uniqueidentifier NOT NULL,
     instance_nm nvarchar(512) NULL,
-    pos_x float NULL,
-    pos_y float NULL,
-    pos_z float NULL
+    pos_x decimal(19,2) NULL,
+    pos_y decimal(19,2) NULL,
+    pos_z decimal(19,2) NULL
 );
 
 INSERT INTO #pump (instance_id, instance_nm, pos_x, pos_y, pos_z)
@@ -107,16 +107,16 @@ CREATE CLUSTERED INDEX ix_pump ON #pump(instance_id);
 CREATE TABLE #vac (
     pump_id uniqueidentifier NOT NULL,
     pump_name nvarchar(512) NULL,
-    pump_x float NULL,
-    pump_y float NULL,
-    pump_z float NULL,
+    pump_x decimal(19,2) NULL,
+    pump_y decimal(19,2) NULL,
+    pump_z decimal(19,2) NULL,
     poc_id uniqueidentifier NOT NULL,
     poc_name nvarchar(512) NULL,
-    poc_x float NULL,
-    poc_y float NULL,
-    poc_z float NULL,
-    key_x int NULL,
-    key_y int NULL
+    poc_x decimal(19,2) NULL,
+    poc_y decimal(19,2) NULL,
+    poc_z decimal(19,2) NULL,
+    key_x decimal(19,2) NULL,
+    key_y decimal(19,2) NULL
 );
 
 INSERT INTO #vac (
@@ -131,11 +131,11 @@ SELECT
     pump.pos_z,
     CONVERT(uniqueidentifier, p.INSTANCE_ID),
     CONVERT(nvarchar(512), pt.POC_TEMPLATE_NM),
-    CONVERT(float, ROUND(p.POSX, 2)),
-    CONVERT(float, ROUND(p.POSY, 2)),
-    CONVERT(float, ROUND(p.POSZ, 2)),
-    CONVERT(int, ROUND(p.POSX, 0)),
-    CONVERT(int, ROUND(p.POSY, 0))
+    CONVERT(decimal(19,2), p.POSX),
+    CONVERT(decimal(19,2), p.POSY),
+    CONVERT(decimal(19,2), p.POSZ),
+    CONVERT(decimal(19,2), p.POSX),
+    CONVERT(decimal(19,2), p.POSY)
 FROM #pump AS pump
 INNER JOIN remote_monami.monami.dbo.tb_pocinstances AS p WITH (NOLOCK)
     ON CONVERT(uniqueidentifier, p.OWNER_INSTANCE_ID) = pump.instance_id
@@ -153,11 +153,11 @@ CREATE CLUSTERED INDEX ix_vac_key ON #vac(key_x, key_y);
 CREATE TABLE #mid (
     middle_id uniqueidentifier NOT NULL,
     middle_name nvarchar(512) NULL,
-    pos_x float NULL,
-    pos_y float NULL,
-    pos_z float NULL,
-    key_x int NOT NULL,
-    key_y int NOT NULL
+    pos_x decimal(19,2) NULL,
+    pos_y decimal(19,2) NULL,
+    pos_z decimal(19,2) NULL,
+    key_x decimal(19,2) NOT NULL,
+    key_y decimal(19,2) NOT NULL
 );
 
 INSERT INTO #mid (
@@ -180,8 +180,8 @@ WHERE sub1 = N'기타'
 CREATE CLUSTERED INDEX ix_mid_key ON #mid(key_x, key_y);
 
 CREATE TABLE #fit_at (
-    key_x int NOT NULL,
-    key_y int NOT NULL,
+    key_x decimal(19,2) NOT NULL,
+    key_y decimal(19,2) NOT NULL,
     fit_count int NOT NULL
 );
 
@@ -193,8 +193,8 @@ GROUP BY key_x, key_y;
 CREATE UNIQUE CLUSTERED INDEX ix_fit_at ON #fit_at(key_x, key_y);
 
 CREATE TABLE #poc_at (
-    key_x int NOT NULL,
-    key_y int NOT NULL,
+    key_x decimal(19,2) NOT NULL,
+    key_y decimal(19,2) NOT NULL,
     poc_count int NOT NULL
 );
 
@@ -228,10 +228,10 @@ SELECT
     m.pos_y AS middle_foreline_y,
     m.pos_z AS middle_foreline_z,
 
-    v.key_x AS matched_x_1mm,
-    v.key_y AS matched_y_1mm,
-    CONVERT(float, ROUND(m.pos_x - v.poc_x, 2)) AS delta_x,
-    CONVERT(float, ROUND(m.pos_y - v.poc_y, 2)) AS delta_y
+    v.key_x AS matched_x_2dp,
+    v.key_y AS matched_y_2dp,
+    CONVERT(decimal(19,2), m.pos_x - v.poc_x) AS delta_x,
+    CONVERT(decimal(19,2), m.pos_y - v.poc_y) AS delta_y
 FROM #vac AS v
 INNER JOIN #poc_at AS pa
     ON pa.key_x = v.key_x

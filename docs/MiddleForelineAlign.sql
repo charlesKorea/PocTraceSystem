@@ -7,11 +7,10 @@
 -- 건설코드는 tb_attributes.attribute_nm = 'Construction-code' 이다.
 -- 좌표는 tb_modelinstances, tb_pocinstances 의 POSX, POSY, POSZ 다.
 --
--- POC 와 middle foreline 을 같은 기준으로 반올림한다. ROUND(좌표, 0), 즉 1mm 단위다.
--- 77629.95 와 77630 은 둘 다 77630 이다.
--- 소수 1자리는 77629.95 를 77629.9 로 떨어뜨릴 수 있어 쓰지 않는다.
--- 같은 정수 키에 진공 POC 1개와 middle foreline 1개만 있으면 일치다.
--- 주변 1mm 를 범위로 찾지 않는다. 그 조인이 시간을 늘렸다.
+-- DDW가 표시·관리하는 소수점 2자리를 decimal(19,2)로 고정해 정확히 비교한다.
+-- float를 직접 비교하지 않고, 정수 반올림도 하지 않는다. 47279.11은 양쪽 모두 47279.11이어야 일치다.
+-- 같은 소수 2자리 X,Y 키에 진공 POC 1개와 middle foreline 1개만 있으면 일치다.
+-- 허용 오차 범위 조인은 하지 않는다. 서로 다른 좌표를 일치시키는 오탐을 막는다.
 --
 -- 연결 서버 SELECT 를 파생 테이블로 감싸 별칭을 다시 읽지 않는다.
 -- 임시 테이블은 CREATE TABLE 로 열을 먼저 선언한다.
@@ -48,11 +47,11 @@ CREATE TABLE #model (
     instance_nm nvarchar(512) NULL,
     sub1 nvarchar(256) NULL,
     sub2 nvarchar(256) NULL,
-    pos_x float NULL,
-    pos_y float NULL,
-    pos_z float NULL,
-    key_x int NULL,
-    key_y int NULL
+    pos_x decimal(19,2) NULL,
+    pos_y decimal(19,2) NULL,
+    pos_z decimal(19,2) NULL,
+    key_x decimal(19,2) NULL,
+    key_y decimal(19,2) NULL
 );
 
 INSERT INTO #model (
@@ -63,11 +62,11 @@ SELECT
     COALESCE(NULLIF(CONVERT(nvarchar(512), mi.INSTANCE_NM), N''), CONVERT(nvarchar(512), mt.DISPLAY_NM)),
     LOWER(CONVERT(nvarchar(256), div1.DIVISION_VALUE)),
     LOWER(CONVERT(nvarchar(256), div2.DIVISION_VALUE)),
-    CONVERT(float, ROUND(mi.POSX, 2)),
-    CONVERT(float, ROUND(mi.POSY, 2)),
-    CONVERT(float, ROUND(mi.POSZ, 2)),
-    CONVERT(int, ROUND(mi.POSX, 0)),
-    CONVERT(int, ROUND(mi.POSY, 0))
+    CONVERT(decimal(19,2), mi.POSX),
+    CONVERT(decimal(19,2), mi.POSY),
+    CONVERT(decimal(19,2), mi.POSZ),
+    CONVERT(decimal(19,2), mi.POSX),
+    CONVERT(decimal(19,2), mi.POSY)
 FROM remote_monami.monami.dbo.tb_modelinstances AS mi WITH (NOLOCK)
 LEFT JOIN remote_monami.monami.dbo.tb_modeltemplates AS mt WITH (NOLOCK)
     ON mt.MODEL_TEMPLATE_ID = mi.MODEL_TEMPLATE_ID
@@ -97,9 +96,9 @@ CREATE CLUSTERED INDEX ix_model ON #model(instance_id);
 CREATE TABLE #pump (
     instance_id uniqueidentifier NOT NULL,
     instance_nm nvarchar(512) NULL,
-    pos_x float NULL,
-    pos_y float NULL,
-    pos_z float NULL
+    pos_x decimal(19,2) NULL,
+    pos_y decimal(19,2) NULL,
+    pos_z decimal(19,2) NULL
 );
 
 INSERT INTO #pump (instance_id, instance_nm, pos_x, pos_y, pos_z)
@@ -154,16 +153,16 @@ CREATE TABLE #vac (
     pump_tag nvarchar(512) NULL,
     pump_name nvarchar(512) NULL,
     pump_construction_code nvarchar(512) NULL,
-    pump_x float NULL,
-    pump_y float NULL,
-    pump_z float NULL,
+    pump_x decimal(19,2) NULL,
+    pump_y decimal(19,2) NULL,
+    pump_z decimal(19,2) NULL,
     poc_id uniqueidentifier NULL,
     poc_name nvarchar(512) NULL,
-    pos_x float NULL,
-    pos_y float NULL,
-    pos_z float NULL,
-    key_x int NULL,
-    key_y int NULL
+    pos_x decimal(19,2) NULL,
+    pos_y decimal(19,2) NULL,
+    pos_z decimal(19,2) NULL,
+    key_x decimal(19,2) NULL,
+    key_y decimal(19,2) NULL
 );
 
 INSERT INTO #vac (
@@ -181,11 +180,11 @@ SELECT
     pump.pos_z,
     CONVERT(uniqueidentifier, p.INSTANCE_ID),
     CONVERT(nvarchar(512), pt.POC_TEMPLATE_NM),
-    CONVERT(float, ROUND(p.POSX, 2)),
-    CONVERT(float, ROUND(p.POSY, 2)),
-    CONVERT(float, ROUND(p.POSZ, 2)),
-    CONVERT(int, ROUND(p.POSX, 0)),
-    CONVERT(int, ROUND(p.POSY, 0))
+    CONVERT(decimal(19,2), p.POSX),
+    CONVERT(decimal(19,2), p.POSY),
+    CONVERT(decimal(19,2), p.POSZ),
+    CONVERT(decimal(19,2), p.POSX),
+    CONVERT(decimal(19,2), p.POSY)
 FROM #pump AS pump
 LEFT JOIN #pump_attr AS attr
     ON attr.owner_id = pump.instance_id
@@ -203,8 +202,8 @@ WHERE REPLACE(REPLACE(LOWER(CONVERT(nvarchar(512), pt.POC_TEMPLATE_NM)), N'-', N
 CREATE CLUSTERED INDEX ix_vac_key ON #vac(key_x, key_y);
 
 CREATE TABLE #mid (
-    key_x int NOT NULL,
-    key_y int NOT NULL
+    key_x decimal(19,2) NOT NULL,
+    key_y decimal(19,2) NOT NULL
 );
 
 INSERT INTO #mid (key_x, key_y)
@@ -218,8 +217,8 @@ WHERE sub1 = N'기타'
 CREATE CLUSTERED INDEX ix_mid_key ON #mid(key_x, key_y);
 
 CREATE TABLE #fit_at (
-    key_x int NOT NULL,
-    key_y int NOT NULL,
+    key_x decimal(19,2) NOT NULL,
+    key_y decimal(19,2) NOT NULL,
     fit_count int NOT NULL
 );
 
@@ -231,8 +230,8 @@ GROUP BY key_x, key_y;
 CREATE UNIQUE CLUSTERED INDEX ix_fit_at ON #fit_at(key_x, key_y);
 
 CREATE TABLE #poc_at (
-    key_x int NOT NULL,
-    key_y int NOT NULL,
+    key_x decimal(19,2) NOT NULL,
+    key_y decimal(19,2) NOT NULL,
     poc_count int NOT NULL
 );
 
@@ -250,14 +249,14 @@ CREATE TABLE #judged (
     pump_tag nvarchar(512) NULL,
     pump_name nvarchar(512) NULL,
     pump_construction_code nvarchar(512) NULL,
-    pump_x float NULL,
-    pump_y float NULL,
-    pump_z float NULL,
+    pump_x decimal(19,2) NULL,
+    pump_y decimal(19,2) NULL,
+    pump_z decimal(19,2) NULL,
     poc_id uniqueidentifier NULL,
     poc_name nvarchar(512) NULL,
-    poc_x float NULL,
-    poc_y float NULL,
-    poc_z float NULL,
+    poc_x decimal(19,2) NULL,
+    poc_y decimal(19,2) NULL,
+    poc_z decimal(19,2) NULL,
     fitting_count_at_xy int NOT NULL,
     poc_count_at_xy int NOT NULL,
     align_result nvarchar(50) NOT NULL
