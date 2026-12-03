@@ -10,6 +10,7 @@ DDW 고객 SSMS에서는 `TRY_CONVERT`가 `not a recognized built-in function na
 - 쿼리를 요청받거나 `.sql` 파일을 작성할 때 `TRY_CONVERT`, `TRY_CAST`를 넣지 않는다.
 - `TRY_CONVERT`를 무조건 `CONVERT`로 바꾸지 않는다. 문자 열에 공백·비정상 값이 있으면 `Conversion failed when converting from a character string to uniqueidentifier`가 난다.
 - `TB_MODELINSTANCES.INSTANCE_ID`, `TB_POCINSTANCES.INSTANCE_ID`·`OWNER_INSTANCE_ID`, `TB_ATTRIBUTES.OWNER_ID`처럼 저장소 분석에서 `varbinary(16)`으로 확인된 ID만 `CONVERT(uniqueidentifier, 열)`로 바꾼다.
-- `TB_MODELTEMPLATES.DIVISION_ID`, `SUBDIVISION_1_ID`, `SUBDIVISION_2_ID`처럼 문자이며 비정상 값이 있을 수 있는 열은 GUID로 변환하지 않는다. 유효한 `TB_DIVISION.DIVISION_ID`를 `nvarchar(128)`로 변환하고 `LOWER(LTRIM(RTRIM(...)))`로 문자 비교한다.
+- `TB_MODELTEMPLATES.DIVISION_ID`, `SUBDIVISION_1_ID`, `SUBDIVISION_2_ID`처럼 문자이며 비정상 값이 있을 수 있는 열은 GUID로 변환하지 않는다.
+- `TB_DIVISION.DIVISION_ID`는 binary ID다. 바로 `nvarchar`로 바꾸면 사람이 읽는 GUID 문자열이 아니라 바이트 문자열이 되어 조인이 0건이 된다. `CONVERT(nvarchar(36), CONVERT(uniqueidentifier, TB_DIVISION.DIVISION_ID))` 순서로 정상 GUID 문자열을 만든 뒤 템플릿의 문자 ID와 `LOWER(LTRIM(RTRIM(...)))` 비교한다.
 - 숫자 여부가 불확실한 문자 열도 숫자로 변환해 필터하지 않는다. 비교할 상수를 문자열로 만들고 공백을 제거해 비교한다. 예: `LTRIM(RTRIM(CONVERT(nvarchar(32), OWNER_TYPE))) = N'768'`.
 - DDW ID 형식이 확인되지 않은 새 테이블은 먼저 `INFORMATION_SCHEMA.COLUMNS` 또는 값 길이·형식만 조회한다. 안전성이 확인되기 전에는 변환을 추측하지 않는다.
