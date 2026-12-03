@@ -1,4 +1,4 @@
--- pump fore-line POC 와 middle foreline 피팅의 X, Y 1:1.
+-- 모든 pump fore-line POC를 기준으로 middle foreline X, Y 일치·불일치를 한 결과에 출력한다.
 -- 높이 posz 는 비교하지 않는다. 명칭은 대소문자를 무시한다.
 --
 -- 이 카탈로그는 monami TbStar 다.
@@ -10,6 +10,7 @@
 -- DDW가 표시·관리하는 소수점 2자리를 decimal(19,2)로 고정해 정확히 비교한다.
 -- float를 직접 비교하지 않고, 정수 반올림도 하지 않는다. 47279.11은 양쪽 모두 47279.11이어야 일치다.
 -- 같은 소수 2자리 X,Y 키에 진공 POC 1개와 middle foreline 1개만 있으면 일치다.
+-- 결과는 POC당 정확히 한 행이다. 정확 일치 Middle과 가장 가까운 Middle의 이름·ID·좌표를 함께 보여 준다.
 -- 허용 오차 범위 조인은 하지 않는다. 서로 다른 좌표를 일치시키는 오탐을 막는다.
 --
 -- 연결 서버 SELECT 를 파생 테이블로 감싸 별칭을 다시 읽지 않는다.
@@ -39,7 +40,6 @@ IF OBJECT_ID('tempdb..#vac') IS NOT NULL DROP TABLE #vac;
 IF OBJECT_ID('tempdb..#mid') IS NOT NULL DROP TABLE #mid;
 IF OBJECT_ID('tempdb..#fit_at') IS NOT NULL DROP TABLE #fit_at;
 IF OBJECT_ID('tempdb..#poc_at') IS NOT NULL DROP TABLE #poc_at;
-IF OBJECT_ID('tempdb..#judged') IS NOT NULL DROP TABLE #judged;
 GO
 
 CREATE TABLE #model (
@@ -202,12 +202,19 @@ WHERE REPLACE(REPLACE(LOWER(CONVERT(nvarchar(512), pt.POC_TEMPLATE_NM)), N'-', N
 CREATE CLUSTERED INDEX ix_vac_key ON #vac(key_x, key_y);
 
 CREATE TABLE #mid (
+    middle_id uniqueidentifier NOT NULL,
+    middle_name nvarchar(512) NULL,
+    pos_x decimal(19,2) NULL,
+    pos_y decimal(19,2) NULL,
+    pos_z decimal(19,2) NULL,
     key_x decimal(19,2) NOT NULL,
     key_y decimal(19,2) NOT NULL
 );
 
-INSERT INTO #mid (key_x, key_y)
-SELECT key_x, key_y
+INSERT INTO #mid (
+    middle_id, middle_name, pos_x, pos_y, pos_z, key_x, key_y
+)
+SELECT instance_id, instance_nm, pos_x, pos_y, pos_z, key_x, key_y
 FROM #model
 WHERE sub1 = N'기타'
   AND sub2 = N'middle foreline'
@@ -244,31 +251,15 @@ GROUP BY key_x, key_y;
 
 CREATE UNIQUE CLUSTERED INDEX ix_poc_at ON #poc_at(key_x, key_y);
 
-CREATE TABLE #judged (
-    pump_id uniqueidentifier NOT NULL,
-    pump_tag nvarchar(512) NULL,
-    pump_name nvarchar(512) NULL,
-    pump_construction_code nvarchar(512) NULL,
-    pump_x decimal(19,2) NULL,
-    pump_y decimal(19,2) NULL,
-    pump_z decimal(19,2) NULL,
-    poc_id uniqueidentifier NULL,
-    poc_name nvarchar(512) NULL,
-    poc_x decimal(19,2) NULL,
-    poc_y decimal(19,2) NULL,
-    poc_z decimal(19,2) NULL,
-    fitting_count_at_xy int NOT NULL,
-    poc_count_at_xy int NOT NULL,
-    align_result nvarchar(50) NOT NULL
-);
-
-INSERT INTO #judged (
-    pump_id, pump_tag, pump_name, pump_construction_code,
-    pump_x, pump_y, pump_z,
-    poc_id, poc_name, poc_x, poc_y, poc_z,
-    fitting_count_at_xy, poc_count_at_xy, align_result
-)
 SELECT
+    CASE
+        WHEN v.key_x IS NULL OR v.key_y IS NULL THEN N'좌표없음'
+        WHEN ISNULL(f.fit_count, 0) = 0 THEN N'middle foreline 없음'
+        WHEN f.fit_count > 1 THEN N'middle foreline 여러개'
+        WHEN ISNULL(pa.poc_count, 0) > 1 THEN N'진공POC 여러개'
+        ELSE N'일치'
+    END AS align_result,
+
     v.pump_id,
     v.pump_tag,
     v.pump_name,
@@ -278,41 +269,76 @@ SELECT
     v.pump_z,
     v.poc_id,
     v.poc_name,
-    v.pos_x,
-    v.pos_y,
-    v.pos_z,
-    ISNULL(f.fit_count, 0),
-    ISNULL(pa.poc_count, 0),
-    CASE
-        WHEN v.key_x IS NULL OR v.key_y IS NULL THEN N'좌표없음'
-        WHEN ISNULL(f.fit_count, 0) = 0 THEN N'middle foreline 없음'
-        WHEN f.fit_count > 1 THEN N'middle foreline 여러개'
-        WHEN ISNULL(pa.poc_count, 0) > 1 THEN N'진공POC 여러개'
-        ELSE N'일치'
-    END
+    v.pos_x AS poc_x,
+    v.pos_y AS poc_y,
+    v.pos_z AS poc_z,
+    v.key_x AS poc_key_x_2dp,
+    v.key_y AS poc_key_y_2dp,
+
+    ISNULL(f.fit_count, 0) AS middle_count_at_xy,
+    ISNULL(pa.poc_count, 0) AS poc_count_at_xy,
+
+    exact_mid.middle_id AS exact_middle_instance_id,
+    exact_mid.middle_name AS exact_middle_name,
+    exact_mid.pos_x AS exact_middle_x,
+    exact_mid.pos_y AS exact_middle_y,
+    exact_mid.pos_z AS exact_middle_z,
+
+    nearest_mid.middle_id AS nearest_middle_instance_id,
+    nearest_mid.middle_name AS nearest_middle_name,
+    nearest_mid.pos_x AS nearest_middle_x,
+    nearest_mid.pos_y AS nearest_middle_y,
+    nearest_mid.pos_z AS nearest_middle_z,
+    CONVERT(decimal(19,2), nearest_mid.pos_x - v.pos_x) AS nearest_delta_x,
+    CONVERT(decimal(19,2), nearest_mid.pos_y - v.pos_y) AS nearest_delta_y,
+    CONVERT(
+        decimal(19,2),
+        ABS(nearest_mid.pos_x - v.pos_x) + ABS(nearest_mid.pos_y - v.pos_y)
+    ) AS nearest_xy_manhattan_distance
 FROM #vac AS v
 LEFT JOIN #fit_at AS f
     ON f.key_x = v.key_x
    AND f.key_y = v.key_y
 LEFT JOIN #poc_at AS pa
     ON pa.key_x = v.key_x
-   AND pa.key_y = v.key_y;
-
-SELECT
-    align_result,
-    pump_name,
-    pump_tag,
-    pump_construction_code,
-    pump_x,
-    pump_y,
-    pump_z,
-    poc_id,
-    poc_name,
-    poc_x,
-    poc_y,
-    poc_z,
-    fitting_count_at_xy,
-    poc_count_at_xy
-FROM #judged
-WHERE align_result <> N'일치'
-ORDER BY pump_tag, pump_name, poc_name, poc_x, poc_y;
+   AND pa.key_y = v.key_y
+OUTER APPLY (
+    SELECT TOP 1
+        m.middle_id,
+        m.middle_name,
+        m.pos_x,
+        m.pos_y,
+        m.pos_z
+    FROM #mid AS m
+    WHERE m.key_x = v.key_x
+      AND m.key_y = v.key_y
+    ORDER BY m.middle_id
+) AS exact_mid
+OUTER APPLY (
+    SELECT TOP 1
+        m.middle_id,
+        m.middle_name,
+        m.pos_x,
+        m.pos_y,
+        m.pos_z
+    FROM #mid AS m
+    WHERE v.pos_x IS NOT NULL
+      AND v.pos_y IS NOT NULL
+    ORDER BY
+        ABS(m.pos_x - v.pos_x) + ABS(m.pos_y - v.pos_y),
+        ABS(m.pos_x - v.pos_x),
+        ABS(m.pos_y - v.pos_y),
+        m.middle_id
+) AS nearest_mid
+ORDER BY
+    CASE
+        WHEN v.key_x IS NULL OR v.key_y IS NULL THEN 1
+        WHEN ISNULL(f.fit_count, 0) = 0 THEN 2
+        WHEN f.fit_count > 1 THEN 3
+        WHEN ISNULL(pa.poc_count, 0) > 1 THEN 4
+        ELSE 5
+    END,
+    v.pump_tag,
+    v.pump_name,
+    v.poc_name,
+    v.poc_id;
