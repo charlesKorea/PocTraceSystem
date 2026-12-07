@@ -19,6 +19,7 @@
 | `PocTrace.DeletedPipeLength/가이드.md` | 한국어 | **삭제 배관 길이 Excel** 열 뜻, 순서 열, 탐색 상한 |
 | `BinaryCache_Easy_Guide_KO.md` | 한국어 | **공유 캐시 쉬운 설명**（비개발자·동료 공유） |
 | `BinaryCache_Easy_Guide_ZH.md` | 中文 | **共享缓存简明说明**（非开发同事共享） |
+| `CACHE_SIZE_AND_BOUNDARY_STUDY_KO.md` | 한국어 | **S5D/DDW 캐시 용량 차이와 경량화, 경계상자·설계 밀집도 공간 캐시 검토** |
 | `DDW_Cache_Strategy_KO.md` | 한국어 | **DDW DB로 같은 공유 캐시를 만드는 전략**. S5D 캐시는 유지하고 폴더 키를 분리한다. 13절이 SVDI 조회 본문 |
 | `DDW_Trace_Flow_KO.md` | 한국어 | **DDW에서 설비 Tag가 배관 길이까지 이어지는 추적 flow**(담당자 설명 2026-11-12), S5D·현재 코드와의 차이, 질문 Q-01~Q-12와 담당자 답변, SVDI 시험 도구 `PocTrace.DdwTraceBench` 설명 |
 | `DDW_PocTrace_Design_KO.md` | 한국어 | **DDW POC 추적 최초 설계**(2026-11-16). 엔진은 하나, 로더와 규칙만 S5D/DDW로 가른다. 캐시 라인 `x2_m`. live는 `version_sequence` |
