@@ -1,0 +1,8 @@
+---
+description: 코드 수정 전 개발 인계서와 문서 색인을 본다
+alwaysApply: true
+---
+
+# 개발 인계서
+
+실질적인 코드·문서 변경 전에 `docs/DEVELOPER_HANDOFF_KO.md`와 `AGENTS.md`를 읽는다. SVDI 실행, DDW SQL, GraphCache 포맷, 미검증·금지 항목은 인계서와 `docs/README.md` 색인을 따른다. 인계서의 아키텍처·우선순위·미해결 목록을 바꾸면 같은 작업에서 `docs/DEVELOPER_HANDOFF_KO.md`를 갱신한다.

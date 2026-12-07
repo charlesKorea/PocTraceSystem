@@ -1,0 +1,162 @@
+# PocTrace 개발 인계서
+
+| 항목 | 내용 |
+|------|------|
+| 기준 커밋 | `78bea18` (이후 작업은 `git log`로 확인) |
+| 스택 | .NET Framework 4.8 · C# 7.3 |
+| 검증 상태 | Cloud VM에 MSBuild·현장 드라이브·실 DB 없음 → **Release 빌드·SVDI 실기동 미검증** |
+
+에이전트·새 채팅은 코드를 고치기 전에 이 문서와 `docs/README.md` 색인, `.cursor/rules/*.mdc`를 본다.
+
+## 프로젝트 목적
+
+PocTrace는 S5D 및 DDW 설계 DB에서 설비 Tag를 시작점으로 POC·배관 연결을 추적하고 검수 결과를 UI/Web/Excel/HTML로 제공한다. 철거검수, 노즐 역추적, 삭제 배관 길이, DDW 검증 도구도 같은 도메인 모델과 추적 엔진을 사용한다.
+
+| 항목 | 현재 기준 |
+|------|-----------|
+| 저장소/솔루션 | `charlesKorea/PocTraceSystem` · `PocTraceSystem.sln` |
+| 프로젝트 | Core, Admin, UI(Viewer), Web, Demolition, NozzleTrace, DeletedPipeLength, DdwTraceBench, JLic.Core |
+| Admin | `D:\PocAdmin` |
+| UI/Web/철거/노즐 | 동일 공유 폴더, **동일 빌드**의 `PocTrace.Core.dll` |
+| GraphCache | `X:\jHOOK\PocTraceData` |
+| Web 공용 이력 | `Y:\sds\999. data\PocTraceWebHistory` |
+| Web | `127.0.0.1:5088` |
+
+## 시스템 아키텍처 (요약)
+
+```
+S5D SQL ─ S5dGraphQueryProvider ─┐
+DDW SQL ─ DdwGraphQueryProvider ─┼─ Admin ─ BinaryCacheRepository
+                                  ▼
+GraphCache_{db}/current.txt → generation/
+  manifest.bin (PTCH, v15)
+  nodes.bin | pocs.bin | pipes.bin | takeoffs.bin | dynprops.bin
+  BimGroupCache / TemplateEqpCache sidecar
+                                  │ 읽기 전용
+                                  ▼
+GraphLoaderRepository → GraphCacheManager
+  ├─ TraceEngine / TraceAlgorithm / S5dRules / DdwRules
+  ├─ TraceExcelReportService / HTML templates
+  ├─ Viewer / Web PortalService
+  ├─ Demolition
+  └─ Nozzle reverse trace
+```
+
+- `SchemaKind`는 S5d/TbStar/WebDdw 중 하나이며 실패 시 **자동 전환하지 않는다**.
+- DDW 캐시 키는 `x2_m`이며 S5D 캐시 폴더와 섞지 않는다.
+- Admin만 공유 GraphCache를 쓰고 나머지 프로그램은 읽기만 한다.
+- 현재 캐시 CurrentVersion은 **15**이다. SpatialCache는 설계만 있고 구현은 없다.
+
+자세한 설계: `docs/DDW_PocTrace_Design_KO.md`, `docs/DDW_Cache_Strategy_KO.md`, `docs/DDW_Trace_Flow_KO.md`.
+
+## DB·데이터 구조
+
+### S5D
+
+| 도메인 | 테이블/뷰 | 키 관계 |
+|--------|-----------|---------|
+| Node | ObjectInstanceLog, ObjectLog, SubdivisionLog | InstanceID → NodeInfo.InstanceId |
+| POC | ConnectionPointInstanceLog, ConnectionPointLog, UtilityLog | InstanceID, OwnerID, Outlet; PocID → PointID |
+| Pipe | PipeLog | PipeID; Outlet1~3 → PipeEndpoint 3개 슬롯 |
+| Takeoff | TakeoffLog | TakeoffID, PipeID |
+| Dynamic Property | W5D_DYNAMICPROPERTIESINSTANCELOG_{db} | OWNERID → PointID; HookupNumber/PocNo/ConnectorUse |
+
+### DDW / TbStar
+
+| 도메인 | 테이블 | 키·조건 |
+|--------|--------|---------|
+| Model | TB_MODELINSTANCES, TB_MODELTEMPLATES, TB_DIVISION | INSTANCE_ID varbinary(16); live `version_sequence < 1000000000` |
+| Model POC | TB_POCINSTANCES | OWNER_TYPE=768; pocs.bin |
+| Pipe POC | TB_POCINSTANCES | OWNER_TYPE=256, poc_template_id=0; Pipe endpoint |
+| Pipe | TB_PIPEINSTANCES | length2(mm), pipe_type, diameter1 |
+| 사용자/버전 | TB_VERSIONS, TB_NEW_USERS | Pipe version_sequence로 작업자 연결 |
+| 속성 | TB_ATTRIBUTES | owner_id; tag, Construction-code, ConnectionTag 등 |
+| Utility | TB_UTILITIES, TB_UTILITY_GROUPS | POC utility_id 체인 |
+
+### DDW SQL (필수)
+
+고객 SSMS에서 `TRY_CONVERT`와 `TRY_CAST`를 **사용하지 않는다**. 확인된 binary ID만 GUID로 변환한다. `TB_DIVISION.DIVISION_ID`는 `uniqueidentifier` 후 `nvarchar(36)`로 바꿔 문자 ID와 trim/lower 비교한다. 상세는 `.cursor/rules/ddw-sql-legacy-convert.mdc`.
+
+## 최근 반영된 기능 (인계 시점)
+
+### Excel / 결과서
+
+- Summary B7 이후 설비 Name 왼쪽 정렬, Error POC 0건 green·오류 red.
+- 유효 셀 검정 테두리, 수량·길이 천 단위 콤마 (ID 열 제외).
+- POC 시트 설비 전환 행 연회색 배경.
+- BOM을 Web/UI 옵션으로 제공; UT Group별 Fitting 사용량과 Pipe 길이(m) 내림차순.
+- Pipe 최좌측 Very First Start Poc InstanceId; 같은 출발 POC 그룹 동일 값.
+- Hookup Number를 Dynamic Property PointID 기준 조회로 보정.
+- Trace 끝점: Num뿐 아니라 Pipe 행 전체 orange font + bold.
+- Summary E1 설비 수량, B7 표 시작, V1 앱 버전; Viewer 빌드 시 0.001 자동 증가 (`stamp-version.ps1 -Bump`).
+
+### Web / HTML
+
+- 검수 기록에 건설코드 저장·검색·표시.
+- 한글/중문 사용자 필터: UTF-8 Base64URL `user64` + Unicode NFC.
+- Admin 권한 사용자 검수 기록 제외.
+- 상위 2개 오류 추이: 최신 이력일 기준 최근 1개월; 1,000 이상 3.8k 형식.
+
+### DDW SQL / 캐시 연구
+
+- Pump POC·Middle Foreline: X/Y `decimal(19,2)` 비교 SQL (`docs/MiddleForeline*.sql`).
+- Division binary ID 조인·구버전 SSMS 변환 규칙.
+- S5D/DDW 캐시 행 집합·레코드 비용·v16 경량화 후보 (`docs/CACHE_SIZE_AND_BOUNDARY_STUDY_KO.md`).
+- Boundary box: GraphCache 확장이 아니라 SpatialCache + AABB + 2단계 packed BVH 설계.
+
+## 수정 파일 참조 (핵심)
+
+| 파일 | 핵심 변경 |
+|------|-----------|
+| `PocTrace.Core/Engine/Reporting/ExcelLook.cs` | 공통 테두리·숫자·상태 색 |
+| `PocTrace.Core/Engine/Reporting/TraceExcelReportService.cs` | Summary/BOM/POC 서식, UT Group Fitting, 끝점 행 강조 |
+| `PocTrace.Core/Engine/Reporting/DdwTraceSheet.cs` | Very First Start POC, Hookup, Pipe 행 |
+| `PocTrace.Core/Engine/Cache/GraphCacheManager.cs` | Dynamic Property/Hookup 조회 보조 |
+| `PocTrace.Core/Infrastructure/Data/S5dGraphQueryProvider.cs` | Hookup OWNERID 매칭 감사 로그 |
+| `PocTrace.Web/InspectionHistory.cs` | ConstructionCodes 역호환, NFC, 건설코드 검색 |
+| `PocTrace.Web/PortalService.cs` | 건설코드 수집, Admin 기록 차단 |
+| `PocTrace.Web/PortalServer.cs` | user64 디코딩 |
+| `PocTrace.Web/wwwroot/history.html`, `WebExcel.cs` | 건설코드 열·필터 |
+| `PocTrace.Core/Templates/assets/js/poc-charts.js` | 최근 1개월 오류 추이, k 약어 |
+
+## 해결된 문제 (요약)
+
+Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건설코드·사용자 필터·Admin 제외, 오류 추이 기간·가독성, Foreline SQL Division/decimal 비교, S5D/DDW 캐시 용량 차이 원인(포맷 버전이 아닌 행 집합).
+
+## 미해결·현장 검증 필요
+
+- Release 전체 빌드와 공유 폴더 배포 후 Web/UI/철거/노즐 동시 실행.
+- Hookup Number 실데이터·`hookupOwners=0` 시 원본 뷰 공백 여부.
+- 기존 JSONL에 `ConstructionCodes` 없음 → 과거 이력 건설코드 빈 값.
+- 캐시 count·unique·bytes/row·중복·빈 endpoint·Pipe-owner POC 비율 **계측 미구현**.
+- SpatialCache 설계만 완료; S5D 캐시에 정확 AABB용 좌표 부족.
+- Pipe-owner POC 제거·dynprops dedup은 Trace/철거/노즐 **동등성 검증 전 적용 금지**.
+- DDW 전체 설비 일배치, Water/MainLine, Takeoff, 남은 SVDI 조회.
+- 캐시 v16 문자열 사전·presence bit·3슬롯 압축 미구현.
+
+## 다음 작업 우선순위
+
+| 순위 | 작업 | 완료 조건 |
+|------|------|-----------|
+| 1 | 현장 빌드·스모크 | Excel 각 시트, Hookup, 끝점 행, Web 한·중 필터, 1개월 그래프 |
+| 2 | Admin 캐시 계측 | x1/x2_m count·unique·bytes/row·중복·빈 endpoint·Pipe-owner POC |
+| 3 | Hookup 원천 판정 | OWNERID 분포·PointID lookup 성공 샘플 |
+| 4 | DDW 운영 마감 | x2_m 전체 설비 배치 SQL, SVDI 쿼리, TraceBench 대조 |
+| 5 | SpatialCache 파일럿 | 1만~10만 객체 float64 AABB, brute-force 대비 false negative 0 |
+| 6 | 캐시 v16 확정 | 계측 ROI 후 reader/writer·Admin full save 계획 |
+
+## 반드시 유지할 개발 규칙
+
+| 영역 | 규칙 |
+|------|------|
+| Git | `docs/WORKFLOW_KO.md`, `.cursor/rules/git-workflow.mdc` — 작업 브랜치 commit/push/PR 후 별도 요청 없으면 `git push origin HEAD:main` (fast-forward만). 강제 push 금지. |
+| SVDI | `docs/SVDI-SHARED-RUN.md`, `.cursor/rules/svdi-shared-run.mdc` — Admin `D:\PocAdmin`, 나머지 동일 공유 폴더·동일 Core.dll. 사용자별/exe별 캐시 복사 금지. Costura·`config/db.secret`. |
+| DDW SQL | `.cursor/rules/ddw-sql-legacy-convert.mdc` |
+| C# | `.cursor/rules/csharp-same-name.mdc` — 안쪽 블록에 바깥과 같은 지역변수명 금지 (`segmentUt` 등). |
+| 캐시 포맷 | section version 동시 상향, generation 원자 전환, Admin full save. |
+| Web 이력 | Admin 권한 검수 기록 안 함; JSONL 역호환. |
+| 답변 | `.cursor/rules/reply-mobile-ko.mdc` — 한국어, 코드·경로 중심, 대용량 이미지·녹화 제외. |
+
+## 문서 갱신
+
+아키텍처·미해결 목록·우선순위가 바뀌면 이 파일을 같은 PR에 갱신한다. `docs/README.md` 색인에 이 파일이 등록되어 있다.
