@@ -526,6 +526,13 @@ PT.normalizeErrorStats = function (stats) {
     return out;
 };
 
+PT.formatCompactCount = function (value) {
+    const number = Number(value) || 0;
+    if (Math.abs(number) < 1000) return PT.formatNum(number);
+    const compact = Math.round(number / 100) / 10;
+    return PT.formatNum(compact).replace(/\.0$/, '') + 'k';
+};
+
 PT.renderTopErrorTrend = function(errorStats, history) {
     const dom = document.getElementById('errorTopTrend');
     if (!dom) return;
@@ -537,6 +544,24 @@ PT.renderTopErrorTrend = function(errorStats, history) {
       .slice(0, 2);
     let rows = (history || []).filter(function (row) { return row && row.Date; })
       .slice().sort(function (a, b) { return String(a.Date).localeCompare(String(b.Date)); });
+    const datedRows = rows.map(function (row) {
+        return { row: row, time: Date.parse(String(row.Date)) };
+    }).filter(function (item) { return !isNaN(item.time); });
+    if (datedRows.length) {
+        const latestTime = Math.max.apply(null, datedRows.map(function (item) { return item.time; }));
+        const latestDate = new Date(latestTime);
+        const oneMonthAgo = new Date(latestTime);
+        const latestDay = latestDate.getDate();
+        oneMonthAgo.setDate(1);
+        oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+        const lastDay = new Date(
+            oneMonthAgo.getFullYear(),
+            oneMonthAgo.getMonth() + 1,
+            0).getDate();
+        oneMonthAgo.setDate(Math.min(latestDay, lastDay));
+        rows = datedRows.filter(function (item) { return item.time >= oneMonthAgo.getTime(); })
+          .map(function (item) { return item.row; });
+    }
     if (!rows.length) rows = [{ Date: 'today', ErrorTypeStats: current }];
     let gapDays = 0;
     const seriesStats = rows.map(function (row, rowIndex) {
@@ -563,7 +588,7 @@ PT.renderTopErrorTrend = function(errorStats, history) {
             symbolSize: 8,
             connectNulls: false,
             color: colors[index],
-            label: { show: true, fontSize: 11, formatter: function (p) { return p.value == null ? '' : PT.formatNum(p.value); } },
+            label: { show: true, fontSize: 11, formatter: function (p) { return p.value == null ? '' : PT.formatCompactCount(p.value); } },
             data: seriesStats.map(function (stats) {
                 if (!stats) return null;
                 const value = stats[item.name];
@@ -583,7 +608,7 @@ PT.renderTopErrorTrend = function(errorStats, history) {
         legend: { top: 0, left: 'center', type: 'scroll', itemWidth: 12, itemHeight: 10, textStyle: { fontSize: 11 } },
         grid: { left: '3%', right: '4%', bottom: '8%', top: '18%', containLabel: true },
         xAxis: { type: 'category', data: rows.map(function (row) { return row.Date; }) },
-        yAxis: { type: 'value', minInterval: 1 },
+        yAxis: { type: 'value', minInterval: 1, axisLabel: { formatter: PT.formatCompactCount } },
         series: series
     });
 };
