@@ -115,7 +115,8 @@ namespace PocTrace.Web
                     userName = r.UserName,
                     method = r.Method,
                     line = r.Line,
-                    target = r.Target
+                    target = r.Target,
+                    constructionCode = r.ConstructionCode
                 }).ToList()
             };
         }
@@ -174,16 +175,54 @@ namespace PocTrace.Web
             return _license == null ? "" : (_license.UserName ?? "");
         }
 
-        private void RememberInspection(string method, string line, IEnumerable<string> targets)
+        private void RememberInspection(
+            string method,
+            string line,
+            IEnumerable<string> targets,
+            IDictionary<string, string> constructionCodes = null)
         {
+            if (IsAdmin)
+                return;
             try
             {
-                InspectionHistory.Record(CurrentUser(), method, line, targets);
+                InspectionHistory.Record(CurrentUser(), method, line, targets, constructionCodes);
             }
             catch (Exception ex)
             {
                 Log.Warning(ex, "[Web] inspection history");
             }
+        }
+
+        private static Dictionary<string, string> InspectionConstructionCodes(
+            IEnumerable<TraceResult> results,
+            IEnumerable<EqCodeSheet.BatchUploadRow> uploadRows = null)
+        {
+            var codes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (results != null)
+            {
+                foreach (TraceResult result in results)
+                {
+                    if (result == null ||
+                        string.IsNullOrWhiteSpace(result.StartEquipmentTag) ||
+                        string.IsNullOrWhiteSpace(result.ConstructionCode))
+                        continue;
+                    string tag = result.StartEquipmentTag.Trim();
+                    if (!codes.ContainsKey(tag))
+                        codes[tag] = result.ConstructionCode.Trim();
+                }
+            }
+            if (uploadRows != null)
+            {
+                foreach (EqCodeSheet.BatchUploadRow row in uploadRows)
+                {
+                    if (row == null ||
+                        string.IsNullOrWhiteSpace(row.EqCode) ||
+                        string.IsNullOrWhiteSpace(row.ConstructionCode))
+                        continue;
+                    codes[row.EqCode.Trim()] = row.ConstructionCode.Trim();
+                }
+            }
+            return codes;
         }
 
         public object PreviewBatchUpload(byte[] bytes, string fileName)
@@ -487,7 +526,14 @@ namespace PocTrace.Web
                         "完成。设备 " + summaries.Count + " 台，结果 " + results.Count + " 行"
                             + (noResult ? "\n请确认该设备的建设代码中是否标有 delete。" : ""));
                 }
-                RememberInspection("trace", job.Db, new[] { tag });
+                Dictionary<string, string> singleCodes = InspectionConstructionCodes(results);
+                if (!singleCodes.ContainsKey(tag) && singleCodes.Count > 0)
+                    singleCodes[tag] = singleCodes.Values.First();
+                RememberInspection(
+                    "trace",
+                    job.Db,
+                    new[] { tag },
+                    singleCodes);
             }
             catch (Exception ex) when (IsCancelled(ex))
             {
@@ -504,6 +550,7 @@ namespace PocTrace.Web
             string outputDir = null;
             var summaries = new List<EquipmentTraceSummary>();
             var sketchRows = job.WriteHtml ? new List<TraceResult>() : null;
+            var historyCodes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var issues = new List<TraceIssueView>();
             bool truncated = false;
             int savedFiles = 0;
@@ -542,6 +589,11 @@ namespace PocTrace.Web
                         else
                         {
                             AppendIssues(results, issues, ref truncated);
+                            foreach (KeyValuePair<string, string> pair in InspectionConstructionCodes(results))
+                            {
+                                if (!historyCodes.ContainsKey(pair.Key))
+                                    historyCodes[pair.Key] = pair.Value;
+                            }
                             var part = EquipmentSummaryBuilder.Build(results);
                             summaries.AddRange(part);
                             if (sketchRows != null)
@@ -616,7 +668,13 @@ namespace PocTrace.Web
                         "배치 완료. 개별 파일 " + savedFiles + "개 + Summary 1개 (ZIP으로 받기)",
                         "批量完成。单独文件 " + savedFiles + " 个 + Summary 1 个（可下载 ZIP）");
                 }
-                RememberInspection("batch", job.Db, tags);
+                foreach (KeyValuePair<string, string> pair in InspectionConstructionCodes(null, job.UploadRows))
+                    historyCodes[pair.Key] = pair.Value;
+                RememberInspection(
+                    "batch",
+                    job.Db,
+                    tags,
+                    historyCodes);
             }
             catch (Exception ex) when (IsCancelled(ex))
             {
@@ -1016,7 +1074,14 @@ namespace PocTrace.Web
                 RememberInspection(
                     "demolition",
                     job.Db,
-                    rows.Where(r => r != null && r.IsValid).Select(r => r.EqpId));
+                    rows.Where(r => r != null && r.IsValid).Select(r => r.EqpId),
+                    rows.Where(r => r != null && r.IsValid && !string.IsNullOrWhiteSpace(r.EqpId))
+                        .GroupBy(r => r.EqpId.Trim(), StringComparer.OrdinalIgnoreCase)
+                        .ToDictionary(
+                            group => group.Key,
+                            group => group.Select(r => r.ConstructionCode)
+                                .FirstOrDefault(code => !string.IsNullOrWhiteSpace(code)) ?? "",
+                            StringComparer.OrdinalIgnoreCase));
             }
             catch (Exception ex) when (IsCancelled(ex))
             {

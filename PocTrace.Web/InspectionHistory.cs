@@ -19,6 +19,7 @@ namespace PocTrace.Web
         public string Method { get; set; }
         public string Line { get; set; }
         public List<string> Targets { get; set; }
+        public Dictionary<string, string> ConstructionCodes { get; set; }
         public string Machine { get; set; }
     }
 
@@ -40,6 +41,7 @@ namespace PocTrace.Web
         public string Method;
         public string Line;
         public string Target;
+        public string ConstructionCode;
     }
 
     internal sealed class HistoryKey
@@ -455,7 +457,12 @@ namespace PocTrace.Web
 
     internal static class InspectionHistory
     {
-        public static void Record(string userName, string method, string line, IEnumerable<string> targets)
+        public static void Record(
+            string userName,
+            string method,
+            string line,
+            IEnumerable<string> targets,
+            IDictionary<string, string> constructionCodes = null)
         {
             var clean = new List<string>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -471,13 +478,30 @@ namespace PocTrace.Web
                 }
             }
 
+            Dictionary<string, string> cleanCodes = null;
+            if (constructionCodes != null)
+            {
+                cleanCodes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                foreach (KeyValuePair<string, string> pair in constructionCodes)
+                {
+                    if (string.IsNullOrWhiteSpace(pair.Key) || !seen.Contains(pair.Key.Trim()))
+                        continue;
+                    string code = (pair.Value ?? "").Trim();
+                    if (code.Length > 0)
+                        cleanCodes[pair.Key.Trim()] = code;
+                }
+                if (cleanCodes.Count == 0)
+                    cleanCodes = null;
+            }
+
             var entry = new HistoryEntry
             {
                 At = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture),
-                UserName = userName ?? "",
+                UserName = NormalizeUser(userName),
                 Method = method ?? "",
                 Line = line ?? "",
                 Targets = clean,
+                ConstructionCodes = cleanCodes,
                 Machine = Environment.MachineName
             };
 
@@ -506,7 +530,7 @@ namespace PocTrace.Web
         public static int Prune(HistoryEntry entry, HashSet<string> keys, string currentUser, out HistoryEntry kept)
         {
             kept = entry;
-            string user = string.IsNullOrWhiteSpace(entry.UserName) ? (currentUser ?? "") : entry.UserName;
+            string user = NormalizeUser(string.IsNullOrWhiteSpace(entry.UserName) ? currentUser : entry.UserName);
             bool hadTargets = entry.Targets != null && entry.Targets.Count > 0;
             List<string> targets = hadTargets ? entry.Targets : new List<string> { "" };
 
@@ -535,6 +559,7 @@ namespace PocTrace.Web
                 Method = entry.Method,
                 Line = entry.Line,
                 Targets = remaining,
+                ConstructionCodes = CopyCodes(entry.ConstructionCodes, remaining),
                 Machine = entry.Machine
             };
             return removed;
@@ -585,7 +610,7 @@ namespace PocTrace.Web
                 DateTime at = SharedHistoryStore.ParseUtc(entry.At);
                 if (at == DateTime.MinValue)
                     continue;
-                string user = string.IsNullOrWhiteSpace(entry.UserName) ? (currentUser ?? "") : entry.UserName;
+                string user = NormalizeUser(string.IsNullOrWhiteSpace(entry.UserName) ? currentUser : entry.UserName);
                 var targets = entry.Targets == null || entry.Targets.Count == 0
                     ? new List<string> { "" }
                     : entry.Targets;
@@ -606,7 +631,8 @@ namespace PocTrace.Web
                         UserName = user,
                         Method = entry.Method ?? "",
                         Line = entry.Line ?? "",
-                        Target = target ?? ""
+                        Target = target ?? "",
+                        ConstructionCode = FindCode(entry.ConstructionCodes, target)
                     });
                 }
             }
@@ -620,7 +646,10 @@ namespace PocTrace.Web
 
             IEnumerable<HistoryRow> filtered = all.Where(r => r.AtUtc >= query.FromUtc && r.AtUtc <= query.ToUtc);
             if (!string.IsNullOrWhiteSpace(query.User))
-                filtered = filtered.Where(r => string.Equals(r.UserName, query.User, StringComparison.OrdinalIgnoreCase));
+            {
+                string wantedUser = NormalizeUser(query.User);
+                filtered = filtered.Where(r => string.Equals(r.UserName, wantedUser, StringComparison.OrdinalIgnoreCase));
+            }
             if (!string.IsNullOrWhiteSpace(query.Method))
                 filtered = filtered.Where(r => string.Equals(r.Method, query.Method, StringComparison.OrdinalIgnoreCase));
             if (!string.IsNullOrWhiteSpace(query.Line))
@@ -628,7 +657,9 @@ namespace PocTrace.Web
             if (!string.IsNullOrWhiteSpace(query.Text))
             {
                 string needle = query.Text.Trim();
-                filtered = filtered.Where(r => r.Target.IndexOf(needle, StringComparison.OrdinalIgnoreCase) >= 0);
+                filtered = filtered.Where(r =>
+                    r.Target.IndexOf(needle, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    r.ConstructionCode.IndexOf(needle, StringComparison.OrdinalIgnoreCase) >= 0);
             }
 
             List<HistoryRow> ordered = filtered.OrderByDescending(r => r.AtUtc).ToList();
@@ -639,6 +670,39 @@ namespace PocTrace.Web
             }
             result.Rows = ordered;
             return result;
+        }
+
+        private static string NormalizeUser(string value)
+        {
+            return (value ?? "").Trim().Normalize(NormalizationForm.FormC);
+        }
+
+        private static string FindCode(IDictionary<string, string> codes, string target)
+        {
+            if (codes == null)
+                return "";
+            foreach (KeyValuePair<string, string> pair in codes)
+            {
+                if (string.Equals(pair.Key, target, StringComparison.OrdinalIgnoreCase))
+                    return pair.Value ?? "";
+            }
+            return "";
+        }
+
+        private static Dictionary<string, string> CopyCodes(
+            IDictionary<string, string> codes,
+            IEnumerable<string> remaining)
+        {
+            if (codes == null)
+                return null;
+            var keep = new HashSet<string>(remaining ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+            var copy = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (KeyValuePair<string, string> pair in codes)
+            {
+                if (keep.Contains(pair.Key))
+                    copy[pair.Key] = pair.Value;
+            }
+            return copy.Count == 0 ? null : copy;
         }
     }
 }

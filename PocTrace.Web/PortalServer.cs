@@ -435,7 +435,7 @@ namespace PocTrace.Web
         {
             var query = new HistoryQuery();
             var args = request.QueryString;
-            query.User = (args["user"] ?? "").Trim();
+            query.User = DecodeHistoryUser(args["user64"], args["user"]);
             query.Method = (args["method"] ?? "").Trim();
             query.Line = (args["line"] ?? "").Trim();
             query.Text = (args["q"] ?? "").Trim();
@@ -447,6 +447,23 @@ namespace PocTrace.Web
             if (DateTime.TryParseExact(args["to"] ?? "", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out to))
                 query.ToUtc = DateTime.SpecifyKind(to.Date.AddDays(1).AddSeconds(-1), DateTimeKind.Local).ToUniversalTime();
             return query;
+        }
+
+        private static string DecodeHistoryUser(string encoded, string fallback)
+        {
+            if (string.IsNullOrWhiteSpace(encoded))
+                return (fallback ?? "").Trim();
+            try
+            {
+                string text = encoded.Replace('-', '+').Replace('_', '/');
+                while (text.Length % 4 != 0)
+                    text += "=";
+                return Encoding.UTF8.GetString(Convert.FromBase64String(text)).Trim();
+            }
+            catch (FormatException)
+            {
+                return (fallback ?? "").Trim();
+            }
         }
 
         private static void WriteBytes(HttpListenerContext context, byte[] bytes, string contentType, string downloadName)
