@@ -10,6 +10,7 @@
 ## 현재 캐시에서 확인한 사실
 
 `BinaryCacheRepository`는 `nodes.bin`, `pocs.bin`, `pipes.bin`, `takeoffs.bin`, `dynprops.bin`을 분리하지만 각 파일은 압축하지 않는다.
+S5D X1과 DDW X2-M 모두 현재 같은 manifest/section v15 writer를 사용한다. 따라서 큰 용량 차이의 1차 원인은 버전이 아니라 Admin이 넣는 행 집합이다.
 
 주요 고정 비용은 다음과 같다.
 
@@ -33,10 +34,11 @@
 S5D와 DDW의 직접 용량 비교가 공정하지 않은 이유:
 
 1. X1과 X2-M의 설계 완성도와 객체 수가 다르다.
-2. S5D Pipe는 `EnsureThreeS5dSlots()`로 항상 3개 슬롯을 만든다. DDW는 실제 POC 수만 저장한다.
-3. S5D는 Log 테이블에서 `OperationType < 2` 행을 직접 읽는다. 동일 ID의 활성 행이 여러 개면 캐시에 중복 저장될 가능성이 있다.
-4. 메모리 초기화 때 Node와 Pipe 일부는 ID Dictionary에서 합쳐지지만, 파일을 쓰기 전에는 중복 제거하지 않는다. 실제 중복률을 측정하지 않고 제거하면 최신 행 선택 규칙이 달라질 수 있으므로 바로 변경하면 안 된다.
-5. S5D dynamic property는 같은 PointID 행을 파일에 모두 쓴 뒤 메모리 로드 때만 합친다. DDW는 owner별로 정규화한 뒤 저장하므로 S5D 쪽에 실제 중복 절감 가능성이 더 크다.
+2. S5D `pocs.bin`은 `ConnectionPointInstanceLog`의 폭넓은 행 집합을 읽고 배관 Owner POC도 포함할 수 있다. DDW는 모델 POC만 `pocs.bin`에 넣고 배관 POC는 Pipe 끝점으로 정규화한다.
+3. S5D Pipe는 `EnsureThreeS5dSlots()`로 항상 3개 슬롯을 만든다. DDW는 실제 POC 수만 저장한다.
+4. S5D는 Log 테이블에서 `OperationType < 2` 행을 직접 읽는다. 동일 ID의 활성 행이 여러 개면 캐시에 중복 저장될 가능성이 있다.
+5. 메모리 초기화 때 Node와 Pipe 일부는 ID Dictionary에서 합쳐지지만, 파일을 쓰기 전에는 중복 제거하지 않는다. 실제 중복률을 측정하지 않고 제거하면 최신 행 선택 규칙이 달라질 수 있으므로 바로 변경하면 안 된다.
+6. S5D dynamic property는 같은 PointID 행을 파일에 모두 쓴 뒤 메모리 로드 때만 합친다. DDW는 owner별로 정규화한 뒤 저장하므로 S5D 쪽에 실제 중복 절감 가능성이 더 크다.
 
 관련 코드:
 
@@ -56,6 +58,7 @@ Admin 캐시 작성 로그에 DB·섹션별로 다음 값을 남겨야 실제 �
 - Pipe 끝점 수의 평균·최대·분포, 빈 슬롯 수
 - 문자열 열별 빈 값 비율, 고유 값 수, UTF-8 총 bytes
 - POC Owner 고유 수와 Owner당 POC 분포
+- S5D POC 중 Owner가 Pipe인 행의 수·비율과 실제 Trace/철거/노즐 소비 여부
 - 캐시 로드 후 Dictionary 수와 원본 행 수 차이
 
 판정 기준은 `S5D bytes/row`와 `DDW bytes/row`다. 건수 차이를 제거한 뒤에도 S5D가 크면 포맷 낭비이며, 비슷하면 대부분 설계량 차이다.
@@ -65,6 +68,8 @@ Admin 캐시 작성 로그에 DB·섹션별로 다음 값을 남겨야 실제 �
 ### 1. 중복 계측 후 쓰기 전 정규화
 
 현재 런타임이 실제로 선택하는 행과 동일한 규칙을 공용 함수로 만들고, 그 함수 결과만 저장한다. SQL에서 임의로 `DISTINCT`를 넣지 않는다. 최신 행 판단에는 `OPTIME` 등 명시적 순서가 필요하다.
+
+S5D 배관 Owner POC 제외는 파일과 메모리를 크게 줄일 가능성이 있지만 아직 안전한 최적화로 확정할 수 없다. `EnumeratePocs`를 사용하는 Trace·철거·노즐 경로의 결과 동등성을 확인한 뒤 결정한다.
 
 ### 2. 저카디널리티 문자열 사전
 
