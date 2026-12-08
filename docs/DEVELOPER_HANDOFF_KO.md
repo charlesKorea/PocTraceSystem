@@ -133,7 +133,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 - Pipe-owner POC 제거·dynprops dedup은 Trace/철거/노즐 **동등성 검증 전 적용 금지**.
 - DDW 전체 설비 일배치, Water/MainLine, Takeoff, 남은 SVDI 조회.
 - 캐시 v16 문자열 사전·presence bit·3슬롯 압축 미구현.
-- **VOC 설비→빈 노즐 최근접**: 규칙 확정은 `docs/VOC_Nearest_Spare_Nozzle_Analysis_KO.md` §9. eqpid=Tag, 다중·부분일치 전부, Delete 제외, POC→노즐 POC 3D·50 m Top-1, UT Name+UtMapping, spare contains∨공백/null **and** Outlet 빈 Nozzle만, Group exhaust/foreline 스킵·후보 제외, Size 용량≈노즐/설비POC(예 100→25×4), 단독 exe+canvas HTML·Core.dll 공유. **남음:** 캐시 v15·건수·(0,0,0)·단위, ConnTag 충전(E-05), Size 나눗셈·용량 초과 시 Next, UtMapping 방향. `NozzleStartResolver` 재사용 금지.
+- **VOC 설비→빈 노즐 최근접**: 규칙 `docs/VOC_Nearest_Spare_Nozzle_Analysis_KO.md` §9. 혁신 **8항 전부** 제품 범위(§7). **Web 사이드바** `Spare 용량 히트맵`(`spare-heatmap`)·`What-if 배치`(`what-if`). 기초: eqpid=Tag, 다중·부분일치, Delete 제외, POC→노즐 POC 50 m Top-1, UT+UtMapping, spare contains∨공백/null and Outlet 빈 Nozzle, exhaust/foreline 제외, Size 용량, 단독 exe+canvas·Core.dll. **남음:** 캐시 v15·건수·단위, E-05, Size/UtMapping 샘플, 타일·What-if UX, Core↔Web API. `NozzleStartResolver` 재사용 금지.
 
 ## 다음 작업 우선순위
 
@@ -145,7 +145,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 | 4 | DDW 운영 마감 | x2_m 전체 설비 배치 SQL, SVDI 쿼리, TraceBench 대조 |
 | 5 | SpatialCache 파일럿 | 1만~10만 객체 float64 AABB, brute-force 대비 false negative 0 |
 | 6 | 캐시 v16 확정 | 계측 ROI 후 reader/writer·Admin full save 계획 |
-| 7 | VOC 빈 노즐 매칭 | §8 열림(C-01~04, E-05, Size/UtMapping 샘플) 닫은 뒤 단독 exe + Core matcher + canvas HTML/Excel |
+| 7 | VOC 빈 노즐 매칭 | Core matcher·단독 exe·Excel/canvas + Web 사이드바 히트맵/What-if + §7 나머지 혁신. §8 열림 항목은 구현 중 닫음 |
 
 ## 반드시 유지할 개발 규칙
 

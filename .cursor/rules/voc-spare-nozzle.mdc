@@ -1,8 +1,8 @@
 # VOC: 설비 → 빈 노즐 최근접
 
-확정 본문은 `docs/VOC_Nearest_Spare_Nozzle_Analysis_KO.md` §9다. 구현·후속 대화는 그 문서를 따른다.
+확정 본문은 `docs/VOC_Nearest_Spare_Nozzle_Analysis_KO.md` §9·§7이다. 구현·후속 대화는 그 문서를 따른다.
 
-## 확정 요약
+## 확정 요약 (기초)
 
 - 라인 `GraphCache_x2_m`, 캐시 v15+ 전제.
 - 입력: eqpid = **설비 Tag** 또는 건설코드. **다중 전부**, **부분일치** 동일 설비. 건설코드 Delete 포함 설비 **제외**.
@@ -12,8 +12,21 @@
 - `UtilityGroupName`에 exhaust 또는 foreline(`foreline`/`fore-line`/`fore line`/`FORE LINE`) → 입력 POC 스킵 + 후보 제외. Water/MainLine 특수 규칙 미적용.
 - Size: 노즐이 더 큰 쪽이 보통 약 4배. 용량 ≈ NozzleSize/EquipPocSize(예 100→25×4).
 - 설비와 노즐은 별개 객체. `NozzleStartResolver`(ConnTag 필수)와 조건이 반대 → **재사용 금지**.
-- 산출: **단독 exe** + canvas HTML(오프라인, 제외 POC 회색) + Excel. SVDI 공유 폴더·**동일 Core.dll**.
+- 기초 산출: **단독 exe** + canvas HTML(오프라인, 제외 POC 회색) + Excel. SVDI 공유 폴더·**동일 Core.dll**.
+
+## 혁신 (전부 제품 범위)
+
+1. 연결 가능성 스코어  
+2. **Spare 용량 히트맵** → Web 사이드바 `data-nav="spare-heatmap"`  
+3. **What-if 배치** → Web 사이드바 `data-nav="what-if"`  
+4. 양방향 모순 탐지(NozzleTrace 연계)  
+5. 경로 길이 하한 필터  
+6. 캐시 세대별 spare 증감  
+7. 모바일 표·Excel 우선  
+8. UT별 거리 SLA(기본 50 m)
+
+Web 메뉴 이름은 `.cursor/rules/web-portal-ui.mdc`와 맞춘다.
 
 ## 구현 전 열린 항목
 
-캐시 v15·노즐 건수·(0,0,0)·좌표 단위, ConnTag 충전율, Size 나눗셈·용량 초과 처리, UtMapping 적용 방향.
+캐시 v15·노즐 건수·(0,0,0)·좌표 단위, ConnTag 충전율, Size 나눗셈·용량 초과 처리, UtMapping 적용 방향, 히트맵 타일 크기·What-if UX 상세, Core↔Web API.

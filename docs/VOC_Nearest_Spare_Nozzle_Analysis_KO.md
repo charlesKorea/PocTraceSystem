@@ -1,7 +1,8 @@
 # VOC 분석: 설비 POC ↔ 가장 가까운 빈 노즐 (x2_m 캐시)
 
 작성일: 2026-12-08.  
-개정: 2026-12-08 — 담당자 확인 답변을 **§9 확정 규칙**에 반영. Cloud VM에서는 현장 `GraphCache_x2_m`·DDW DB를 직접 검증하지 못했다.
+개정: 2026-12-08 — 담당자 확인 답변을 **§9 확정 규칙**에 반영.  
+개정: 2026-12-08 — **§7 혁신 아이디어 전부 제품 범위**로 확정. What-if·Spare 용량 히트맵은 **Web 사이드바 메뉴**로 제공. Cloud VM에서는 현장 캐시·매칭 API를 검증하지 못했다.
 
 ## 1. VOC 요약
 
@@ -12,7 +13,7 @@
 | 3 | 입력 설비의 **각 POC UT**와 일치하는 **가장 가까운 빈 노즐**까지 3D 직선거리 `(x,y,z)` |
 | 4 | 빈 노즐: Connection Tag가 `spare`(**contains**)이거나 **비어 있음**(공백·null), **그리고** Outlet 미연결 |
 | 5 | HTML 3D(canvas 확장, 오프라인) + 표 + Excel. 단독 exe. UT Group에 `exhaust`/`foreline`(표기 4종)이면 POC 스킵·후보 제외 |
-| 6 | 기초 VOC 위 혁신 아이디어(본 문서 7절) |
+| 6 | 혁신 아이디어 **전부 구현 범위**(§7). 특히 **Spare 용량 히트맵**·**What-if 배치**는 Web 좌측 사이드바 메뉴 |
 
 기존 `PocTrace.NozzleTrace`(노즐 → 설비 **역추적**)과 방향이 반대다. 새 기능은 **설비 → 빈 노즐 공간 매칭**이다. 설비와 노즐은 **완전 별개 객체**다.
 
@@ -147,24 +148,36 @@ IsEmptyNozzlePoc(poc, cache) =
 
 | 영역 | 내용 | 위험 |
 |------|------|------|
-| 신규 프로젝트 | 단독 exe(가칭 `PocTrace.SpareNozzle` 등) | SVDI 공유 폴더·Core.dll 규칙 |
-| Core 서비스 | NearestSpareNozzleMatcher, Size 용량, UtMapping, 50 m | Trace/NozzleTrace와 분리 |
-| Cache | ConstructionCode 인덱스, UT·공간 버킷(건수 보고) | 포맷 v 상향 불필요 가능 |
-| 보고 | canvas HTML + Excel | `HtmlReportGenerator` assets |
+| 신규 프로젝트 | 단독 exe(가칭 `PocTrace.SpareNozzle` 등) — 기초 매칭·Excel·canvas HTML | SVDI 공유 폴더·Core.dll |
+| Web | **사이드바** `Spare 용량 히트맵`, `What-if 배치` + 기타 혁신 UX(스코어·SLA·증감·모바일 표) | `web-portal-ui.mdc` 메뉴 확장 |
+| Core 서비스 | NearestSpareNozzleMatcher, Size 용량, UtMapping, 50 m, 스코어·SLA·경로하한 | Trace/NozzleTrace와 분리 |
+| Cache | ConstructionCode 인덱스, UT·XY 타일(히트맵·50 m) | SpatialCache 전면 없이도 타일 집계 가능 |
+| 보고 | canvas HTML + Excel + Web 패널 | `HtmlReportGenerator` / wwwroot |
 | 금지 | `NozzleStartResolver` 재사용 | ConnTag 조건 반대 |
 
-## 7. 혁신 아이디어 (기초 VOC 위)
+## 7. 혁신 아이디어 — **전부 확정 제품 범위**
 
-1. 연결 가능성 스코어(거리+Size 용량 잔여+층)  
-2. Spare 밀도 히트맵  
-3. What-if 배치  
-4. NozzleTrace와 양방향 모순 탐지  
-5. 직선거리 vs 인근 배관 평균 길이  
-6. 캐시 세대별 spare 증감  
-7. 모바일 표·Excel 우선  
-8. UT별 거리 SLA(50 m와 연동)
+담당자 지시(2026-12-08): 아래 8항을 **모두 반영**한다. What-if·Spare 용량 히트맵은 **Web.exe 좌측 사이드바 메뉴**로 사용자에게 제공한다 (`.cursor/rules/web-portal-ui.mdc`).
 
-Size 용량(3.3.7)이 확정됐으므로 아이디어 1·히트맵의 「잔여 슬롯」은 기초 VOC와 바로 맞는다.
+| # | 기능 | 제공면 | 요약 |
+|---|------|--------|------|
+| 1 | 연결 가능성 스코어 | Core 매칭 결과·Excel/HTML·Web(히트맵/What-if 공통) | 거리 + Size 잔여 용량 + 층(PZ) 등으로 0~100. 「가깝지만 구경·용량 불일치」경고 |
+| 2 | **Spare 용량 히트맵** | **Web 사이드바** `data-nav="spare-heatmap"` | XY 타일(또는 축소 Spatial)에 빈 노즐 밀도·UT별 **잔여 슬롯**(Size 용량). 신규 배치 전 구역 부족 여부 |
+| 3 | **What-if 배치** | **Web 사이드바** `data-nav="what-if"` | 설비 드래그/XYZ 오프셋 후 재매칭. DB 쓰기 없음. 평균 거리·미매칭 POC |
+| 4 | 양방향 모순 탐지 | 단독 exe·Excel/HTML (+ Web 결과 연계) | 설비→빈 노즐 + NozzleTrace + ConnTag≠Tag 검수를 한 리포트 |
+| 5 | 경로 길이 하한 | Core 매칭 필터 | 직선거리×여유 vs 인근 동일 UT 배관 평균 — 비현실 추천 걸러냄 |
+| 6 | spare 변경 감지 | Web(검수 기록·히트맵 배너) | Admin 캐시 세대마다 spare 집합 해시, 증감 표시 |
+| 7 | 모바일 표 우선 | Web·HTML | 기본은 거리순 표+Excel, 3D canvas는 선택 |
+| 8 | UT별 거리 SLA | 매칭 결과 + 히트맵 오버레이 | 기본 SLA=50 m(§3.3.4). 초과 POC 붉은 행·KPI |
+
+사이드바 구성(검수 아래 **Spare 노즐** 그룹):
+
+| 메뉴 | `data-nav` | 비고 |
+|------|------------|------|
+| Spare 용량 히트맵 | `spare-heatmap` | Cache 로드 후 타일·UT 필터 |
+| What-if 배치 | `what-if` | Cache 로드 후 Tag/건설코드·오프셋 |
+
+메뉴 셸은 wwwroot에 두고, 매칭·타일 API는 Core 서비스 연동 후 채운다. Size 용량(3.3.7)이 히트맵 잔여 슬롯·스코어의 공통 분모다.
 
 ## 8. 체크리스트
 
@@ -181,6 +194,8 @@ Size 용량(3.3.7)이 확정됐으므로 아이디어 1·히트맵의 「잔여 
 - [x] E-01~E-04·E-06 빈 노즐 식  
 - [x] X-01~X-04 exhaust/foreline  
 - [x] H-01~H-06 오프라인·canvas·단독 exe  
+- [x] §7 혁신 8항 전부 제품 범위  
+- [x] What-if·Spare 히트맵 = Web 사이드바 메뉴  
 
 ### 열림 (현장·구현 직전)
 
@@ -188,6 +203,8 @@ Size 용량(3.3.7)이 확정됐으므로 아이디어 1·히트맵의 「잔여 
 - [ ] E-05 ConnTag 충전율 시도  
 - [ ] Size 용량 나눗셈·동률·용량 초과 시 Next 여부 샘플 확정  
 - [ ] UtMapping 적용 방향(설비→노즐 / 양방향) 샘플  
+- [ ] 히트맵 타일 크기(예 1 m / 5 m)·What-if 드래그 UX 상세  
+- [ ] Core 매칭 API ↔ Web 패널 연동  
 
 ## 9. 확정 규칙 원문 대응표
 
@@ -220,3 +237,4 @@ Size 용량(3.3.7)이 확정됐으므로 아이디어 1·히트맵의 「잔여 
 | 3.6.4 | Excel 열 OK |
 | 3.6.5 | 단독 exe + HTML, SVDI·Core.dll 공통 |
 | 3.6.6 | 라이선스 무시(요청) |
+| §7 전부 | 혁신 8항 제품 반영. What-if·Spare 용량 히트맵 = **Web 사이드바** |

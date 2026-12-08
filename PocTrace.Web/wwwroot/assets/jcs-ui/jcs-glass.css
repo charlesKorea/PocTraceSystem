@@ -45,6 +45,7 @@
   --ico-help: url("icons/circle-help.svg");
   --ico-cpu: url("icons/cpu.svg");
   --ico-upload: url("icons/upload.svg");
+  --ico-layers: url("icons/layers.svg");
 }
 [data-theme="dark"] {
   color-scheme: dark;
@@ -682,6 +683,8 @@ tr.issue td { background: var(--chip); color: var(--text); white-space: pre-wrap
 .nav-item[data-nav="trace"] { --ico: var(--ico-route); }
 .nav-item[data-nav="demolition"] { --ico: var(--ico-hammer); }
 .nav-item[data-nav="nozzle"] { --ico: var(--ico-crosshair); }
+.nav-item[data-nav="spare-heatmap"] { --ico: var(--ico-layers); }
+.nav-item[data-nav="what-if"] { --ico: var(--ico-search); }
 .nav-item.nav-link { --ico: var(--ico-history); }
 .nav-item[data-nav="settings"] { --ico: var(--ico-help); }
 .nav-item:hover { background: var(--chip); color: var(--text); }

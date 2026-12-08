@@ -24,6 +24,9 @@
       <button type="button" class="nav-item active" id="nav-trace" data-nav="trace" data-i18n="navPipe">Pipe 검수</button>
       <button type="button" class="nav-item" id="nav-demolition" data-nav="demolition" data-i18n="navDemo" hidden>철거</button>
       <button type="button" class="nav-item" id="nav-nozzle" data-nav="nozzle" data-i18n="navNozzle" hidden>노즐검수</button>
+      <p class="sidebar-label" data-i18n="navSpare">Spare 노즐</p>
+      <button type="button" class="nav-item" id="nav-spare-heatmap" data-nav="spare-heatmap" data-i18n="navSpareHeatmap">Spare 용량 히트맵</button>
+      <button type="button" class="nav-item" id="nav-what-if" data-nav="what-if" data-i18n="navWhatIf">What-if 배치</button>
       <p class="sidebar-label" data-i18n="navMore">기타</p>
       <a class="nav-item nav-link" href="/history.html" data-i18n="historyLink">검수 기록</a>
       <button type="button" class="nav-item" id="nav-settings" data-nav="settings" data-i18n="navSettings">설정</button>
@@ -273,6 +276,18 @@
       </div>
     </section>
 
+    <section class="panel-stack card panel" id="panel-spare-heatmap" role="tabpanel" data-panel="spare-heatmap" hidden>
+      <div class="cache-mount" data-cache-for="spare-heatmap"></div>
+      <p class="hint" data-i18n="spareHeatmapBody">Line Cache를 올린 뒤 UT별 빈 노즐·Size 잔여 슬롯을 XY 타일로 봅니다. 매칭 엔진 연동 후 타일·필터가 채워집니다.</p>
+      <div class="notice" id="spareHeatmapNotice" data-i18n="spareHeatmapPending">Spare 용량 히트맵 — Core 매칭·타일 API 연결 대기</div>
+    </section>
+
+    <section class="panel-stack card panel" id="panel-what-if" role="tabpanel" data-panel="what-if" hidden>
+      <div class="cache-mount" data-cache-for="what-if"></div>
+      <p class="hint" data-i18n="whatIfBody">설비 Tag/건설코드를 넣고 XYZ 오프셋(또는 드래그)으로 재매칭합니다. DB에는 쓰지 않습니다. 매칭 엔진 연동 후 입력이 활성화됩니다.</p>
+      <div class="notice" id="whatIfNotice" data-i18n="whatIfPending">What-if 배치 — Core 매칭 API 연결 대기</div>
+    </section>
+
     <section class="card panel settings-panel" id="panel-settings" data-panel="settings" hidden>
       <p class="eyebrow" data-i18n="settingsEyebrow">환경</p>
       <h2 class="settings-title" data-i18n="navSettings">설정</h2>
@@ -351,14 +366,27 @@
         navPipe: "Pipe 검수",
         navDemo: "철거",
         navNozzle: "노즐검수",
+        navSpare: "Spare 노즐",
+        navSpareHeatmap: "Spare 용량 히트맵",
+        navWhatIf: "What-if 배치",
         navSettings: "설정",
         pageTitlePipe: "Pipe 검수",
         pageTitleDemo: "철거",
         pageTitleNozzle: "노즐검수",
+        pageTitleSpareHeatmap: "Spare 용량 히트맵",
+        pageTitleWhatIf: "What-if 배치",
         demoLead: "Line Cache를 올린 뒤 목록을 검증·실행합니다.",
         nozzleLead: "Line Cache를 올린 뒤 노즐 키를 입력합니다.",
+        spareHeatmapLead: "Cache를 올린 뒤 UT·타일로 빈 노즐 용량을 봅니다.",
+        whatIfLead: "Cache를 올린 뒤 설비 위치를 가정해 재매칭합니다.",
+        spareHeatmapBody: "Line Cache를 올린 뒤 UT별 빈 노즐·Size 잔여 슬롯을 XY 타일로 봅니다. 매칭 엔진 연동 후 타일·필터가 채워집니다.",
+        whatIfBody: "설비 Tag/건설코드를 넣고 XYZ 오프셋(또는 드래그)으로 재매칭합니다. DB에는 쓰지 않습니다. 매칭 엔진 연동 후 입력이 활성화됩니다.",
+        spareHeatmapPending: "Spare 용량 히트맵 — Core 매칭·타일 API 연결 대기",
+        whatIfPending: "What-if 배치 — Core 매칭 API 연결 대기",
         stepDemo: "2 · 목록 · 검증",
         stepNozzle: "2 · 키 · 추적",
+        stepSpareHeatmap: "2 · UT · 타일",
+        stepWhatIf: "2 · 설비 · 오프셋",
         settingsEyebrow: "환경",
         settingsTheme: "테마",
         settingsThemeHint: "라이트·다크 모드를 전환합니다.",
@@ -515,14 +543,27 @@
         navPipe: "Pipe 检查",
         navDemo: "拆除",
         navNozzle: "管嘴检查",
+        navSpare: "Spare 管嘴",
+        navSpareHeatmap: "Spare 容量热图",
+        navWhatIf: "What-if 布置",
         navSettings: "设置",
         pageTitlePipe: "Pipe 检查",
         pageTitleDemo: "拆除",
         pageTitleNozzle: "管嘴检查",
+        pageTitleSpareHeatmap: "Spare 容量热图",
+        pageTitleWhatIf: "What-if 布置",
         demoLead: "载入 Line Cache 后再校验并执行列表。",
         nozzleLead: "载入 Line Cache 后再输入管嘴 Key。",
+        spareHeatmapLead: "载入 Cache 后按 UT·瓦片查看空管嘴容量。",
+        whatIfLead: "载入 Cache 后假设设备位置并重新匹配。",
+        spareHeatmapBody: "载入 Line Cache 后，按 UT 将空管嘴与 Size 剩余槽位显示为 XY 瓦片。匹配引擎接入后填充瓦片与筛选。",
+        whatIfBody: "输入设备 Tag/建设代码，用 XYZ 偏移（或拖拽）重新匹配。不写入 DB。匹配引擎接入后启用输入。",
+        spareHeatmapPending: "Spare 容量热图 — 等待 Core 匹配·瓦片 API",
+        whatIfPending: "What-if 布置 — 等待 Core 匹配 API",
         stepDemo: "2 · 列表 · 校验",
         stepNozzle: "2 · Key · 追踪",
+        stepSpareHeatmap: "2 · UT · 瓦片",
+        stepWhatIf: "2 · 设备 · 偏移",
         settingsEyebrow: "环境",
         settingsTheme: "主题",
         settingsThemeHint: "切换浅色·深色模式。",
@@ -824,6 +865,8 @@
       trace: { step: "stepCache", title: "pageTitlePipe", lead: "lineTitle" },
       demolition: { step: "stepCache", title: "pageTitleDemo", lead: "demoLead" },
       nozzle: { step: "stepCache", title: "pageTitleNozzle", lead: "nozzleLead" },
+      "spare-heatmap": { step: "stepSpareHeatmap", title: "pageTitleSpareHeatmap", lead: "spareHeatmapLead" },
+      "what-if": { step: "stepWhatIf", title: "pageTitleWhatIf", lead: "whatIfLead" },
       settings: { step: "settingsEyebrow", title: "navSettings", lead: "settingsLead" }
     };
     var busy = false;
@@ -2057,8 +2100,10 @@
       var work = activeTab !== "settings";
       $("workbench").hidden = !work;
       $("traceKpis").hidden = activeTab !== "trace";
-      $("resultCard").hidden = activeTab === "demolition" || activeTab === "settings";
-      if ($("workSide")) $("workSide").hidden = activeTab === "demolition" || activeTab === "settings";
+      var hideResult = activeTab === "demolition" || activeTab === "settings"
+        || activeTab === "spare-heatmap" || activeTab === "what-if";
+      $("resultCard").hidden = hideResult;
+      if ($("workSide")) $("workSide").hidden = hideResult;
       if (work) mountCacheBar(activeTab);
       else if ($("lineBar")) $("lineBar").hidden = true;
       paintViewHeader();
