@@ -21,5 +21,5 @@
 
 ## 기록
 
-- 이 방식은 `docs/README.md` 색인과 `.cursor/rules/git-workflow.mdc`에도 적혀 있다. 바꾸려면 세 곳을 같이 고친다.
+- 이 방식은 `docs/README.md` 색인과 `.cursor/rules/git-workflow.mdc`, `.cursor/rules/conversation-requirements-main.mdc`에도 적혀 있다. 바꾸려면 해당 문서·규칙을 같이 고친다.
 - 변경 내용과 확인하지 못한 것은 PR 본문과 해당 `docs/*.md`에 남긴다.

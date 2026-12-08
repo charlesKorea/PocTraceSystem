@@ -1,0 +1,25 @@
+---
+description: 대화에서 확정된 요구사항은 구현 후 GitHub main까지 반영한다
+alwaysApply: true
+---
+
+# 대화 요구사항 → main 반영
+
+사용자와 이 대화(또는 후속 대화)에서 **확정된 요구사항**은 코드·관련 문서를 고친 뒤 **반드시 GitHub `main`에 반영**한다. 절차는 `.cursor/rules/git-workflow.mdc`와 `docs/WORKFLOW_KO.md`를 따른다.
+
+## 반영 전제
+
+- 요구사항을 **구현(또는 명시적 불가 사유 문서화)** 한 뒤에 main에 올린다. 말로만 완료 처리하지 않는다.
+- 사용자가 “main에 반영하지 마라”고 하면 그때만 예외다.
+- 검증하지 못한 것은 커밋·PR·답변 요약에 그대로 적는다.
+
+## 작업 순서 (요약)
+
+1. `cursor/<설명>-8bf6` 브랜치에서 변경·커밋·push
+2. PR 생성 또는 갱신 (`ManagePullRequest`)
+3. fast-forward 가능할 때 `git push origin HEAD:main` (강제 push 금지)
+
+## 대화 맥락 유지
+
+- 한 스레드에 쌓인 **제품·UI·아키텍처 요구**는 이 저장소의 `.cursor/rules/*.mdc`와 `docs/DEVELOPER_HANDOFF_KO.md` 등에 남겨, **새 대화를 열어도** 규칙·문서만으로 이어갈 수 있게 한다.
+- Web 포털 UI 방향은 `.cursor/rules/web-portal-ui.mdc`를 본다.
