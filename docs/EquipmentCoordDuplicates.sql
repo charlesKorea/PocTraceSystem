@@ -7,14 +7,10 @@
 -- 건설코드는 tb_attributes.attribute_nm = 'Construction-code' 이다.
 -- 좌표는 tb_modelinstances 의 POSX, POSY, POSZ (객체 삽입점) 다.
 --
--- 「설비」모수 (Core ResolveNodeType 설비 경로를 넓게 반영):
---   A) Division.DIVISION_TYPE = 0 이고 Sub1 있음
---      (COMPOSITE_YN / PARENT 강제하지 않음 — 그 조건은 1-main 루트만 남아 Sub 누락 원인이었음)
---   B) MODEL_TYPE ∈ Equipment / Equipments / EtcEquipment
---   C) FAMILY_KEY = equipment
---   D) Sub1 이 7- 로 시작(facility)
+-- 「설비」모수: Subdivision1 이 아래 네 값만 (대소문자·공백 trim 무시)
+--   1-MAIN TOOL, 2-SUB TOOL, 4-PCS, 7-FACILITY
+-- COMPOSITE_YN / PARENT 강제하지 않는다.
 -- 제외: Nozzle·Damper·Architecture·Structure·피팅형 MODEL_TYPE,
---       Sub1 BIM / 3-template / 5-electrical / structure·wall·floor·column·beam·grating,
 --       이름에 nozzle/노즐, 건설코드 Delete, (0,0,0), POSZ>=100000
 --
 -- HIST 불요: 현재 live 배치 중복만 본다 (DDW_UserVersionAudit_KO.md 참고).
@@ -111,24 +107,13 @@ WHERE mi.version_sequence < 1000000000
         AND CONVERT(decimal(19,2), mi.POSZ) = 0
       )
   AND CONVERT(bigint, ROUND(CONVERT(float, mi.POSZ), 0)) < 100000
-  -- 설비 포함 (OR)
-  AND (
-        CONVERT(int, div0.DIVISION_TYPE) = 0
-        OR CONVERT(bigint, mi.MODEL_TYPE) IN (50594049, 50694048, 50594303) -- Equipment / Equipments / EtcEquipment
-        OR LOWER(LTRIM(RTRIM(CONVERT(nvarchar(256), mt.FAMILY_KEY)))) = N'equipment'
-        OR LOWER(LTRIM(RTRIM(CONVERT(nvarchar(256), div1.DIVISION_VALUE)))) LIKE N'7-%'
+  -- Subdivision1 허용 목록만
+  AND LOWER(LTRIM(RTRIM(CONVERT(nvarchar(256), div1.DIVISION_VALUE)))) IN (
+        N'1-main tool',
+        N'2-sub tool',
+        N'4-pcs',
+        N'7-facility'
       )
-  -- Sub1 필수(설비 division 맥락). 비어 있으면 제외.
-  AND NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(256), div1.DIVISION_VALUE))), N'') IS NOT NULL
-  AND LOWER(LTRIM(RTRIM(CONVERT(nvarchar(256), div1.DIVISION_VALUE)))) NOT IN (
-        N'bim', N'3-template', N'5-electrical'
-      )
-  AND LOWER(LTRIM(RTRIM(CONVERT(nvarchar(256), div1.DIVISION_VALUE)))) NOT LIKE N'%structure%'
-  AND LOWER(LTRIM(RTRIM(CONVERT(nvarchar(256), div1.DIVISION_VALUE)))) NOT LIKE N'%wall%'
-  AND LOWER(LTRIM(RTRIM(CONVERT(nvarchar(256), div1.DIVISION_VALUE)))) NOT LIKE N'%floor%'
-  AND LOWER(LTRIM(RTRIM(CONVERT(nvarchar(256), div1.DIVISION_VALUE)))) NOT LIKE N'%column%'
-  AND LOWER(LTRIM(RTRIM(CONVERT(nvarchar(256), div1.DIVISION_VALUE)))) NOT LIKE N'%beam%'
-  AND LOWER(LTRIM(RTRIM(CONVERT(nvarchar(256), div1.DIVISION_VALUE)))) NOT IN (N'grating')
   -- 노즐·댐퍼·건축·구조·피팅형 MODEL_TYPE 제외
   AND (
         mi.MODEL_TYPE IS NULL
