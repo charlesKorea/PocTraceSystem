@@ -14,3 +14,4 @@ DDW 고객 SSMS에서는 `TRY_CONVERT`가 `not a recognized built-in function na
 - `TB_DIVISION.DIVISION_ID`는 binary ID다. 바로 `nvarchar`로 바꾸면 사람이 읽는 GUID 문자열이 아니라 바이트 문자열이 되어 조인이 0건이 된다. `CONVERT(nvarchar(36), CONVERT(uniqueidentifier, TB_DIVISION.DIVISION_ID))` 순서로 정상 GUID 문자열을 만든 뒤 템플릿의 문자 ID와 `LOWER(LTRIM(RTRIM(...)))` 비교한다.
 - 숫자 여부가 불확실한 문자 열도 숫자로 변환해 필터하지 않는다. 비교할 상수를 문자열로 만들고 공백을 제거해 비교한다. 예: `LTRIM(RTRIM(CONVERT(nvarchar(32), OWNER_TYPE))) = N'768'`.
 - DDW ID 형식이 확인되지 않은 새 테이블은 먼저 `INFORMATION_SCHEMA.COLUMNS` 또는 값 길이·형식만 조회한다. 안전성이 확인되기 전에는 변환을 추측하지 않는다.
+- 열 별칭·임시 열 이름에 SQL Server **예약어**를 쓰지 않는다. 예: `AS RowCount` → Msg 156 `Incorrect syntax near the keyword 'RowCount'`. `StampRowCount`, `HitCount`처럼 일반 이름을 쓴다. 같은 계열: `Level`, `Order`, `Group`, `Key`, `Value`, `Percent`, `User`, `Open`, `Close`, `File`, `Index`. 꼭 쓰려면 `[RowCount]`처럼 대괄호로 감싼다.

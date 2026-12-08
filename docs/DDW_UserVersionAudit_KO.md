@@ -4,6 +4,8 @@
 
 실행 SQL 팩: `docs/DDW_UserVersionAudit.sql`.
 
+SSMS Msg 156 (`Incorrect syntax near the keyword 'RowCount'`)는 별칭 `AS RowCount`가 예약어여서 났다. 팩은 `StampRowCount`로 고쳤다. 재발 방지는 `.cursor/rules/ddw-sql-legacy-convert.mdc`의 예약어 별칭 규칙을 따른다.
+
 ## 1. 핵심 원인
 
 | 사실 | 의미 |

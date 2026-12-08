@@ -141,7 +141,7 @@ Hit AS
 )
 SELECT
     RowState,
-    COUNT(*) AS RowCount
+    COUNT(*) AS StampRowCount
 FROM Hit
 GROUP BY RowState;
 
