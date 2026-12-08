@@ -133,6 +133,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 - Pipe-owner POC 제거·dynprops dedup은 Trace/철거/노즐 **동등성 검증 전 적용 금지**.
 - DDW 전체 설비 일배치, Water/MainLine, Takeoff, 남은 SVDI 조회.
 - 캐시 v16 문자열 사전·presence bit·3슬롯 압축 미구현.
+- **VOC 설비→빈 노즐 최근접**: 분석만 `docs/VOC_Nearest_Spare_Nozzle_Analysis_KO.md`. eqpid 정의·빈 노즐 판정(Outlet 포함 여부)·UT 일치·캐시 v15/건수/(0,0,0) 현장 미확인. 기존 `NozzleStartResolver`(ConnTag 필수)와 조건이 반대.
 
 ## 다음 작업 우선순위
 
@@ -144,6 +145,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 | 4 | DDW 운영 마감 | x2_m 전체 설비 배치 SQL, SVDI 쿼리, TraceBench 대조 |
 | 5 | SpatialCache 파일럿 | 1만~10만 객체 float64 AABB, brute-force 대비 false negative 0 |
 | 6 | 캐시 v16 확정 | 계측 ROI 후 reader/writer·Admin full save 계획 |
+| 7 | VOC 빈 노즐 매칭 | 분석 문서 8절 체크리스트 확정 → Core 서비스·HTML/Excel(구현은 별도) |
 
 ## 반드시 유지할 개발 규칙
 
