@@ -28,6 +28,8 @@
 | `VOC_Nearest_Spare_Nozzle_Analysis_KO.md` | 한국어 | **VOC 설비→빈 노즐** 확정 규칙(§9)·혁신(§7)·Web 통합(§10)·Sub1 main/sub |
 | `VOC_Spare_Nozzle_Impl_Guide_KO.md` | 한국어 | **구현 Step·테스트·트러블슈팅** + Web 통합 검토 |
 | `VOC_Web_UX_Review_KO.md` | 한국어 | **Web UX 10항**·Hitmap/시뮬레이터·혁신 §7 화면 노출 위치 |
+| `MiddleForelineAlign.sql` 등 | SQL | pump fore-line ↔ middle foreline 좌표 일치(SSMS) |
+| `EquipmentCoordDuplicates.sql` | SQL | **division 설비 삽입점 XYZ/XY 좌표 중복**(SSMS, MiddleForeline와 동일 규칙) |
 | `REMOVED_PROJECTS_REVISION.txt` | 한국어 | DeletedPipeLength·DdwTraceBench·tools·shared **복구용 SHA** |
 | `../AGENTS.md` | 한국어 | **Cursor/Cloud Agent 진입점**. 읽을 순서와 고위험 변경 안내 |
 
