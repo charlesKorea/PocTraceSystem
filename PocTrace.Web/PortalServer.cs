@@ -320,6 +320,75 @@ namespace PocTrace.Web
                     return;
                 }
 
+                if (method == "POST" && path == "/api/spare/match")
+                {
+                    var body = ReadJson(context.Request);
+                    WriteJson(context, 200, _portal.RunSpareMatch(
+                        Value(body, "db"),
+                        Value(body, "lookupKind"),
+                        Value(body, "key"),
+                        Num(body, "offsetX"),
+                        Num(body, "offsetY"),
+                        Num(body, "offsetZ"),
+                        Num(body, "radiusMm")));
+                    return;
+                }
+
+                if (method == "POST" && path == "/api/spare/what-if")
+                {
+                    var body = ReadJson(context.Request);
+                    WriteJson(context, 200, _portal.RunSpareMatch(
+                        Value(body, "db"),
+                        Value(body, "lookupKind"),
+                        Value(body, "key"),
+                        Num(body, "offsetX"),
+                        Num(body, "offsetY"),
+                        Num(body, "offsetZ"),
+                        Num(body, "radiusMm")));
+                    return;
+                }
+
+                if (method == "GET" && path == "/api/spare/heatmap")
+                {
+                    WriteJson(context, 200, _portal.RunSpareHeatmap(
+                        context.Request.QueryString["db"],
+                        context.Request.QueryString["ut"],
+                        ParseDouble(context.Request.QueryString["tileMm"], 0)));
+                    return;
+                }
+
+                if (method == "POST" && path == "/api/spare/excel")
+                {
+                    var body = ReadJson(context.Request);
+                    byte[] xlsx = _portal.BuildSpareExcel(
+                        Value(body, "db"),
+                        Value(body, "lookupKind"),
+                        Value(body, "key"),
+                        Num(body, "offsetX"),
+                        Num(body, "offsetY"),
+                        Num(body, "offsetZ"),
+                        Num(body, "radiusMm"));
+                    WriteBytes(context, xlsx,
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        "SpareNozzle.xlsx");
+                    return;
+                }
+
+                if (method == "POST" && path == "/api/spare/html")
+                {
+                    var body = ReadJson(context.Request);
+                    string html = _portal.BuildSpareHtml(
+                        Value(body, "db"),
+                        Value(body, "lookupKind"),
+                        Value(body, "key"),
+                        Num(body, "offsetX"),
+                        Num(body, "offsetY"),
+                        Num(body, "offsetZ"),
+                        Num(body, "radiusMm"));
+                    WriteBytes(context, Encoding.UTF8.GetBytes(html), "text/html; charset=utf-8", "SpareNozzle.html");
+                    return;
+                }
+
                 if (method == "GET" && path == "/api/jobs")
                 {
                     WriteJson(context, 200, _portal.ListJobs());
@@ -626,6 +695,33 @@ namespace PocTrace.Web
             if (token.Type == JTokenType.Boolean)
                 return token.Value<bool>();
             return string.Equals(token.ToString(), "true", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static double Num(JObject body, string name)
+        {
+            var token = body == null ? null : body[name];
+            if (token == null || token.Type == JTokenType.Null)
+                return 0;
+            if (token.Type == JTokenType.Float || token.Type == JTokenType.Integer)
+                return token.Value<double>();
+            double value;
+            if (double.TryParse(token.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out value))
+                return value;
+            if (double.TryParse(token.ToString(), NumberStyles.Float, CultureInfo.CurrentCulture, out value))
+                return value;
+            return 0;
+        }
+
+        private static double ParseDouble(string text, double missing)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                return missing;
+            double value;
+            if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value))
+                return value;
+            if (double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out value))
+                return value;
+            return missing;
         }
 
         private static void WriteRaw(HttpListenerContext context, int status, string json)

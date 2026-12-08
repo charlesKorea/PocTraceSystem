@@ -1,0 +1,110 @@
+using System;
+using System.Collections.Generic;
+
+namespace PocTrace.Core.Engine.SpareNozzle
+{
+    public enum SpareLookupKind
+    {
+        Tag = 0,
+        ConstructionCode = 1
+    }
+
+    public enum SpareMatchStatus
+    {
+        Matched = 0,
+        Skipped = 1,
+        Unmatched = 2
+    }
+
+    public sealed class SpareNozzleMatchRequest
+    {
+        public SpareLookupKind LookupKind { get; set; }
+        public string Key { get; set; }
+        public double OffsetX { get; set; }
+        public double OffsetY { get; set; }
+        public double OffsetZ { get; set; }
+        public double RadiusMm { get; set; } = SpareNozzleRules.DefaultRadiusMm;
+        public bool IncludePartialTagMatch { get; set; } = true;
+    }
+
+    public sealed class SpareNozzleMatchReport
+    {
+        public string DbName { get; set; }
+        public string InputKey { get; set; }
+        public string LookupKind { get; set; }
+        public double OffsetX { get; set; }
+        public double OffsetY { get; set; }
+        public double OffsetZ { get; set; }
+        public double RadiusMm { get; set; }
+        public int EquipmentCount { get; set; }
+        public int MatchedCount { get; set; }
+        public int SkippedCount { get; set; }
+        public int UnmatchedCount { get; set; }
+        public int SlaExceededCount { get; set; }
+        public List<SpareNozzleMatchRow> Rows { get; set; } = new List<SpareNozzleMatchRow>();
+        public List<string> Warnings { get; set; } = new List<string>();
+    }
+
+    public sealed class SpareNozzleMatchRow
+    {
+        public SpareMatchStatus Status { get; set; }
+        public string StatusText { get; set; }
+        public string ExcludeReason { get; set; }
+        public Guid EquipmentId { get; set; }
+        public string EquipmentTag { get; set; }
+        public string ConstructionCode { get; set; }
+        public string Sub1Name { get; set; }
+        public Guid EquipPocId { get; set; }
+        public string EquipPocName { get; set; }
+        public string UtilityName { get; set; }
+        public string UtilityGroupName { get; set; }
+        public double EquipSize { get; set; }
+        public double EquipX { get; set; }
+        public double EquipY { get; set; }
+        public double EquipZ { get; set; }
+        public Guid NozzleNodeId { get; set; }
+        public string NozzleTag { get; set; }
+        public string NozzleName { get; set; }
+        public Guid NozzlePocId { get; set; }
+        public string NozzleConnTag { get; set; }
+        public double NozzleSize { get; set; }
+        public double NozzleX { get; set; }
+        public double NozzleY { get; set; }
+        public double NozzleZ { get; set; }
+        public double DistanceMm { get; set; }
+        public double DistanceM { get; set; }
+        public int Score { get; set; }
+        public bool SlaExceeded { get; set; }
+        public int CapacitySlots { get; set; }
+        public int CapacityUsedAfter { get; set; }
+        public bool GrayExcluded { get; set; }
+    }
+
+    public sealed class SpareHeatmapReport
+    {
+        public string DbName { get; set; }
+        public double TileMm { get; set; }
+        public int EmptyNozzlePocCount { get; set; }
+        public int TileCount { get; set; }
+        public List<SpareHeatmapTile> Tiles { get; set; } = new List<SpareHeatmapTile>();
+        public List<SpareHeatmapUtSummary> ByUtility { get; set; } = new List<SpareHeatmapUtSummary>();
+    }
+
+    public sealed class SpareHeatmapTile
+    {
+        public int Tx { get; set; }
+        public int Ty { get; set; }
+        public double CenterX { get; set; }
+        public double CenterY { get; set; }
+        public string UtilityName { get; set; }
+        public int NozzleCount { get; set; }
+        public double CapacitySizeSum { get; set; }
+    }
+
+    public sealed class SpareHeatmapUtSummary
+    {
+        public string UtilityName { get; set; }
+        public int NozzleCount { get; set; }
+        public double CapacitySizeSum { get; set; }
+    }
+}

@@ -9,6 +9,7 @@ using JLic;
 using PocTrace.Core.Composition;
 using PocTrace.Core.Engine;
 using PocTrace.Core.Engine.Reporting;
+using PocTrace.Core.Engine.SpareNozzle;
 using PocTrace.Core.Infrastructure;
 using PocTrace.Core.Licensing;
 using PocTrace.Core.Models;
@@ -996,6 +997,219 @@ namespace PocTrace.Web
             JobRecord job = BeginJob("nozzle", db, keys.Count + " keys");
             Task.Run(() => RunNozzle(job, rows));
             return job.Id;
+        }
+
+        public object RunSpareMatch(
+            string db,
+            string lookupKind,
+            string key,
+            double offsetX,
+            double offsetY,
+            double offsetZ,
+            double radiusMm)
+        {
+            db = RequireDb(db);
+            if (string.IsNullOrWhiteSpace(key))
+                throw new PortalInputException(Msg("설비 Tag 또는 건설코드를 입력하세요.", "请输入设备 Tag 或建设代码。"));
+
+            EnsureCacheReady(db);
+            var request = new SpareNozzleMatchRequest
+            {
+                LookupKind = ParseSpareLookup(lookupKind),
+                Key = key.Trim(),
+                OffsetX = offsetX,
+                OffsetY = offsetY,
+                OffsetZ = offsetZ,
+                RadiusMm = radiusMm > 0 ? radiusMm : SpareNozzleRules.DefaultRadiusMm,
+                IncludePartialTagMatch = true
+            };
+            var report = new NearestSpareNozzleMatcher(_services.CacheManager).Run(request);
+            return SpareReportView(report);
+        }
+
+        public object RunSpareHeatmap(string db, string utility, double tileMm)
+        {
+            db = RequireDb(db);
+            EnsureCacheReady(db);
+            var report = new NearestSpareNozzleMatcher(_services.CacheManager)
+                .BuildHeatmap(tileMm > 0 ? tileMm : SpareNozzleRules.DefaultTileMm, utility);
+            return new
+            {
+                db = report.DbName,
+                tileMm = report.TileMm,
+                emptyNozzlePocCount = report.EmptyNozzlePocCount,
+                tileCount = report.TileCount,
+                byUtility = report.ByUtility.Select(u => new
+                {
+                    utility = u.UtilityName,
+                    nozzleCount = u.NozzleCount,
+                    capacitySizeSum = u.CapacitySizeSum
+                }).ToList(),
+                tiles = report.Tiles.Take(2000).Select(t => new
+                {
+                    tx = t.Tx,
+                    ty = t.Ty,
+                    centerX = t.CenterX,
+                    centerY = t.CenterY,
+                    utility = t.UtilityName,
+                    nozzleCount = t.NozzleCount,
+                    capacitySizeSum = t.CapacitySizeSum
+                }).ToList(),
+                tilesTruncated = report.Tiles.Count > 2000
+            };
+        }
+
+        public byte[] BuildSpareExcel(
+            string db,
+            string lookupKind,
+            string key,
+            double offsetX,
+            double offsetY,
+            double offsetZ,
+            double radiusMm)
+        {
+            var report = RunSpareMatchInternal(db, lookupKind, key, offsetX, offsetY, offsetZ, radiusMm);
+            return SpareNozzleExcelReport.Build(report);
+        }
+
+        public string BuildSpareHtml(
+            string db,
+            string lookupKind,
+            string key,
+            double offsetX,
+            double offsetY,
+            double offsetZ,
+            double radiusMm)
+        {
+            var report = RunSpareMatchInternal(db, lookupKind, key, offsetX, offsetY, offsetZ, radiusMm);
+            return SpareNozzleHtmlReport.Build(report);
+        }
+
+        private SpareNozzleMatchReport RunSpareMatchInternal(
+            string db,
+            string lookupKind,
+            string key,
+            double offsetX,
+            double offsetY,
+            double offsetZ,
+            double radiusMm)
+        {
+            db = RequireDb(db);
+            if (string.IsNullOrWhiteSpace(key))
+                throw new PortalInputException(Msg("설비 Tag 또는 건설코드를 입력하세요.", "请输入设备 Tag 或建设代码。"));
+            EnsureCacheReady(db);
+            var request = new SpareNozzleMatchRequest
+            {
+                LookupKind = ParseSpareLookup(lookupKind),
+                Key = key.Trim(),
+                OffsetX = offsetX,
+                OffsetY = offsetY,
+                OffsetZ = offsetZ,
+                RadiusMm = radiusMm > 0 ? radiusMm : SpareNozzleRules.DefaultRadiusMm,
+                IncludePartialTagMatch = true
+            };
+            return new NearestSpareNozzleMatcher(_services.CacheManager).Run(request);
+        }
+
+        private static SpareLookupKind ParseSpareLookup(string kind)
+        {
+            if (string.Equals(kind, "construction", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(kind, "constructioncode", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(kind, "code", StringComparison.OrdinalIgnoreCase))
+                return SpareLookupKind.ConstructionCode;
+            return SpareLookupKind.Tag;
+        }
+
+        private static object SpareReportView(SpareNozzleMatchReport report)
+        {
+            return new
+            {
+                db = report.DbName,
+                key = report.InputKey,
+                lookupKind = report.LookupKind,
+                offsetX = report.OffsetX,
+                offsetY = report.OffsetY,
+                offsetZ = report.OffsetZ,
+                radiusMm = report.RadiusMm,
+                equipmentCount = report.EquipmentCount,
+                matched = report.MatchedCount,
+                skipped = report.SkippedCount,
+                unmatched = report.UnmatchedCount,
+                slaExceeded = report.SlaExceededCount,
+                warnings = report.Warnings,
+                rows = report.Rows.Select(r => new
+                {
+                    status = r.StatusText,
+                    reason = r.ExcludeReason,
+                    gray = r.GrayExcluded,
+                    eqpTag = r.EquipmentTag,
+                    constructionCode = r.ConstructionCode,
+                    sub1 = r.Sub1Name,
+                    equipPocId = r.EquipPocId == Guid.Empty ? null : r.EquipPocId.ToString(),
+                    ut = r.UtilityName,
+                    utGroup = r.UtilityGroupName,
+                    equipSize = r.EquipSize,
+                    equipX = r.EquipX,
+                    equipY = r.EquipY,
+                    equipZ = r.EquipZ,
+                    nozzleTag = r.NozzleTag,
+                    nozzleName = r.NozzleName,
+                    nozzleConnTag = r.NozzleConnTag,
+                    nozzleSize = r.NozzleSize,
+                    nozzleX = r.NozzleX,
+                    nozzleY = r.NozzleY,
+                    nozzleZ = r.NozzleZ,
+                    distanceM = Math.Round(r.DistanceM, 3),
+                    score = r.Score,
+                    slaExceeded = r.SlaExceeded,
+                    capacitySlots = r.CapacitySlots,
+                    capacityUsedAfter = r.CapacityUsedAfter
+                }).ToList()
+            };
+        }
+
+        private void EnsureCacheReady(string db)
+        {
+            if (HasRunningJob)
+                throw new PortalBusyException(Msg(
+                    "다른 작업이 실행 중입니다. 끝난 뒤 다시 시도하세요.",
+                    "另有作业正在运行。请结束后再试。"));
+
+            string block = FreshnessBlock(db);
+            if (block != null)
+                throw new InvalidOperationException(block);
+
+            DateTime savedAt;
+            int version;
+            string source;
+            if (!CacheFreshnessGuard.TryGetSavedAt(db, out savedAt, out version, out source))
+                throw new InvalidOperationException(Msg("Cache 시각을 읽지 못했습니다: ", "无法读取Cache时间: ") + db);
+
+            bool same = string.Equals(_loadedDb, db, StringComparison.OrdinalIgnoreCase)
+                && _services.CacheManager.IsInitialized
+                && _loadedSavedAt == savedAt;
+            if (same)
+                return;
+
+            var loaded = _services.GraphLoader.LoadGraphDataAsync(db, null).GetAwaiter().GetResult();
+            if (loaded.Nodes == null)
+                throw new InvalidOperationException(Msg(
+                    db + " Cache를 읽지 못했습니다. Admin Cache 갱신 여부를 확인하세요.",
+                    "未能读取 " + db + " Cache。请确认 Admin 是否已更新Cache。"));
+
+            var utMaps = _services.GraphLoader.LoadUtMapping();
+            var nodes = loaded.Nodes;
+            var pocs = loaded.Pocs;
+            var pipes = loaded.Pipes;
+            var takeoffs = loaded.Takeoffs;
+            var dyn = loaded.HookupNumbers;
+            loaded = default;
+            _services.CacheManager.Initialize(
+                db, nodes, pocs, pipes, takeoffs, dyn, utMaps, buildReverseGraphIndex: false, progress: null);
+            _services.CacheManager.BuildReverseIndexAfterInputsReleased(null);
+            _loadedDb = db;
+            _loadedSavedAt = savedAt;
+            Log.Information("[Web] spare cache ready {Db} savedAt={SavedAt:yyyy-MM-dd HH:mm} v{Version}", db, savedAt, version);
         }
 
         private void RunDemolition(JobRecord job, List<DemolitionInputRow> rows)

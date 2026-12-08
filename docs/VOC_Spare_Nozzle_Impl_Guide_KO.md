@@ -1,6 +1,7 @@
 # VOC 빈 노즐: Web 통합 검토 · Step 구현 · 테스트 · 트러블슈팅
 
-작성: 2026-12-08. 규칙 원본: `VOC_Nearest_Spare_Nozzle_Analysis_KO.md`, `.cursor/rules/voc-spare-nozzle.mdc`.
+작성: 2026-12-08. 규칙 원본: `VOC_Nearest_Spare_Nozzle_Analysis_KO.md`, `.cursor/rules/voc-spare-nozzle.mdc`.  
+구현 반영: Core `NearestSpareNozzleMatcher` + Web `/api/spare/match|what-if|heatmap|excel|html` (2026-12-08). Cloud VM Release·실캐시 **미검증**.
 
 ## 0. 추가 확정 (이번 대화)
 

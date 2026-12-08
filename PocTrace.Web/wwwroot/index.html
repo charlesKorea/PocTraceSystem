@@ -278,14 +278,64 @@
 
     <section class="panel-stack card panel" id="panel-spare-heatmap" role="tabpanel" data-panel="spare-heatmap" hidden>
       <div class="cache-mount" data-cache-for="spare-heatmap"></div>
-      <p class="hint" data-i18n="spareHeatmapBody">Line Cache를 올린 뒤 UT별 빈 노즐·Size 잔여 슬롯을 XY 타일로 봅니다. 매칭 엔진 연동 후 타일·필터가 채워집니다.</p>
-      <div class="notice" id="spareHeatmapNotice" data-i18n="spareHeatmapPending">Spare 용량 히트맵 — Core 매칭·타일 API 연결 대기</div>
+      <p class="hint" data-i18n="spareHeatmapBody">Line Cache를 올린 뒤 UT별 빈 노즐·Size 합을 XY 타일로 집계합니다.</p>
+      <div class="row gap">
+        <label><span data-i18n="spareUtFilter">UT 필터</span>
+          <input id="spareUtFilter" type="text" placeholder="GN2" />
+        </label>
+        <label><span data-i18n="spareTileMm">타일(mm)</span>
+          <input id="spareTileMm" type="number" value="5000" min="1000" step="1000" />
+        </label>
+        <button type="button" class="primary" id="spareHeatmapBtn" data-i18n="spareHeatmapRun">히트맵 조회</button>
+      </div>
+      <p class="hint" id="spareHeatmapStatus"></p>
+      <div class="table-wrap">
+        <table id="spareHeatmapUtTable">
+          <thead><tr><th>UT</th><th>Nozzle</th><th>SizeΣ</th></tr></thead>
+          <tbody id="spareHeatmapUtRows"></tbody>
+        </table>
+      </div>
+      <div class="table-wrap">
+        <table id="spareHeatmapTileTable">
+          <thead><tr><th>TX</th><th>TY</th><th>UT</th><th>Count</th><th>SizeΣ</th><th>CX</th><th>CY</th></tr></thead>
+          <tbody id="spareHeatmapTileRows"></tbody>
+        </table>
+      </div>
     </section>
 
     <section class="panel-stack card panel" id="panel-what-if" role="tabpanel" data-panel="what-if" hidden>
       <div class="cache-mount" data-cache-for="what-if"></div>
-      <p class="hint" data-i18n="whatIfBody">설비 Tag/건설코드를 넣고 XYZ 오프셋(또는 드래그)으로 재매칭합니다. DB에는 쓰지 않습니다. 매칭 엔진 연동 후 입력이 활성화됩니다.</p>
-      <div class="notice" id="whatIfNotice" data-i18n="whatIfPending">What-if 배치 — Core 매칭 API 연결 대기</div>
+      <p class="hint" data-i18n="whatIfBody">설비 Tag/건설코드로 빈 노즐을 매칭합니다. XYZ 오프셋은 DB에 쓰지 않는 What-if입니다. Sub1에 main/sub가 있는 설비만 대상입니다.</p>
+      <div class="row gap">
+        <label><span data-i18n="spareLookup">조회</span>
+          <select id="spareLookupKind">
+            <option value="tag">Tag</option>
+            <option value="construction">Construction</option>
+          </select>
+        </label>
+        <label class="grow"><span data-i18n="spareKey">키</span>
+          <input id="spareKey" type="text" data-i18n-placeholder="spareKeyPh" placeholder="설비 Tag 또는 건설코드" />
+        </label>
+      </div>
+      <div class="row gap">
+        <label>ΔX<input id="spareDx" type="number" value="0" step="1" /></label>
+        <label>ΔY<input id="spareDy" type="number" value="0" step="1" /></label>
+        <label>ΔZ<input id="spareDz" type="number" value="0" step="1" /></label>
+        <button type="button" class="primary" id="spareMatchBtn" data-i18n="spareMatchRun">매칭 실행</button>
+        <button type="button" id="spareExcelBtn" data-i18n="excel">Excel 받기</button>
+        <button type="button" id="spareHtmlBtn" data-i18n="html">HTML 받기</button>
+      </div>
+      <p class="hint" id="spareMatchStatus"></p>
+      <div class="table-wrap">
+        <table id="spareMatchTable">
+          <thead>
+            <tr>
+              <th>Status</th><th>Reason</th><th>Eqp</th><th>UT</th><th>Dist(m)</th><th>Score</th><th>Nozzle</th><th>ConnTag</th>
+            </tr>
+          </thead>
+          <tbody id="spareMatchRows"></tbody>
+        </table>
+      </div>
     </section>
 
     <section class="card panel settings-panel" id="panel-settings" data-panel="settings" hidden>
@@ -379,10 +429,21 @@
         nozzleLead: "Line Cache를 올린 뒤 노즐 키를 입력합니다.",
         spareHeatmapLead: "Cache를 올린 뒤 UT·타일로 빈 노즐 용량을 봅니다.",
         whatIfLead: "Cache를 올린 뒤 설비 위치를 가정해 재매칭합니다.",
-        spareHeatmapBody: "Line Cache를 올린 뒤 UT별 빈 노즐·Size 잔여 슬롯을 XY 타일로 봅니다. 매칭 엔진 연동 후 타일·필터가 채워집니다.",
-        whatIfBody: "설비 Tag/건설코드를 넣고 XYZ 오프셋(또는 드래그)으로 재매칭합니다. DB에는 쓰지 않습니다. 매칭 엔진 연동 후 입력이 활성화됩니다.",
-        spareHeatmapPending: "Spare 용량 히트맵 — Core 매칭·타일 API 연결 대기",
-        whatIfPending: "What-if 배치 — Core 매칭 API 연결 대기",
+        spareHeatmapBody: "Line Cache를 올린 뒤 UT별 빈 노즐·Size 합을 XY 타일로 집계합니다.",
+        whatIfBody: "설비 Tag/건설코드로 빈 노즐을 매칭합니다. XYZ 오프셋은 DB에 쓰지 않는 What-if입니다. Sub1에 main/sub가 있는 설비만 대상입니다.",
+        spareHeatmapPending: "",
+        whatIfPending: "",
+        spareUtFilter: "UT 필터",
+        spareTileMm: "타일(mm)",
+        spareHeatmapRun: "히트맵 조회",
+        spareLookup: "조회",
+        spareKey: "키",
+        spareKeyPh: "설비 Tag 또는 건설코드",
+        spareMatchRun: "매칭 실행",
+        spareNeedCache: "먼저 Line Cache를 불러오세요.",
+        spareNeedKey: "키를 입력하세요.",
+        spareHeatmapDone: "빈 노즐 {n} · 타일 {t}",
+        spareMatchDone: "Matched {m} · Skip {s} · Unmatched {u}",
         stepDemo: "2 · 목록 · 검증",
         stepNozzle: "2 · 키 · 추적",
         stepSpareHeatmap: "2 · UT · 타일",
@@ -556,10 +617,21 @@
         nozzleLead: "载入 Line Cache 后再输入管嘴 Key。",
         spareHeatmapLead: "载入 Cache 后按 UT·瓦片查看空管嘴容量。",
         whatIfLead: "载入 Cache 后假设设备位置并重新匹配。",
-        spareHeatmapBody: "载入 Line Cache 后，按 UT 将空管嘴与 Size 剩余槽位显示为 XY 瓦片。匹配引擎接入后填充瓦片与筛选。",
-        whatIfBody: "输入设备 Tag/建设代码，用 XYZ 偏移（或拖拽）重新匹配。不写入 DB。匹配引擎接入后启用输入。",
-        spareHeatmapPending: "Spare 容量热图 — 等待 Core 匹配·瓦片 API",
-        whatIfPending: "What-if 布置 — 等待 Core 匹配 API",
+        spareHeatmapBody: "载入 Line Cache 后，按 UT 将空管嘴 Size 合计为 XY 瓦片。",
+        whatIfBody: "用设备 Tag/建设代码匹配空管嘴。XYZ 偏移为 What-if，不写入 DB。仅 Sub1 含 main/sub 的设备。",
+        spareHeatmapPending: "",
+        whatIfPending: "",
+        spareUtFilter: "UT 筛选",
+        spareTileMm: "瓦片(mm)",
+        spareHeatmapRun: "查询热图",
+        spareLookup: "查询方式",
+        spareKey: "键",
+        spareKeyPh: "设备 Tag 或建设代码",
+        spareMatchRun: "执行匹配",
+        spareNeedCache: "请先载入 Line Cache。",
+        spareNeedKey: "请输入键。",
+        spareHeatmapDone: "空管嘴 {n} · 瓦片 {t}",
+        spareMatchDone: "Matched {m} · Skip {s} · Unmatched {u}",
         stepDemo: "2 · 列表 · 校验",
         stepNozzle: "2 · Key · 追踪",
         stepSpareHeatmap: "2 · UT · 瓦片",
@@ -2078,6 +2150,145 @@
         .catch(function () { $("status").textContent = t("requestFail"); });
     };
     $("nozzleBtn").onclick = startNozzle;
+
+    function selectedDbName() {
+      var line = typeof selectedLine === "function" ? selectedLine() : null;
+      return line && line.db ? line.db : "";
+    }
+
+    function spareBody() {
+      return {
+        db: selectedDbName(),
+        lookupKind: ($("spareLookupKind") && $("spareLookupKind").value) || "tag",
+        key: ($("spareKey") && $("spareKey").value) || "",
+        offsetX: Number(($("spareDx") && $("spareDx").value) || 0),
+        offsetY: Number(($("spareDy") && $("spareDy").value) || 0),
+        offsetZ: Number(($("spareDz") && $("spareDz").value) || 0),
+        radiusMm: 50000
+      };
+    }
+
+    function runSpareHeatmap() {
+      if (!cacheReady) {
+        $("spareHeatmapStatus").textContent = t("spareNeedCache");
+        return;
+      }
+      var db = selectedDbName();
+      var ut = ($("spareUtFilter") && $("spareUtFilter").value) || "";
+      var tile = Number(($("spareTileMm") && $("spareTileMm").value) || 5000);
+      var url = "/api/spare/heatmap?db=" + encodeURIComponent(db)
+        + "&ut=" + encodeURIComponent(ut)
+        + "&tileMm=" + encodeURIComponent(String(tile));
+      $("spareHeatmapStatus").textContent = "...";
+      fetch(url).then(function (res) { return res.json().then(function (data) { return { res: res, data: data }; }); })
+        .then(function (result) {
+          if (!result.res.ok) {
+            $("spareHeatmapStatus").textContent = (result.data && result.data.error) || t("requestFail");
+            return;
+          }
+          var data = result.data;
+          $("spareHeatmapStatus").textContent = fill(t("spareHeatmapDone"), {
+            n: data.emptyNozzlePocCount,
+            t: data.tileCount
+          });
+          var utBody = $("spareHeatmapUtRows");
+          utBody.innerHTML = "";
+          (data.byUtility || []).forEach(function (u) {
+            var tr = document.createElement("tr");
+            tr.innerHTML = "<td>" + esc(u.utility) + "</td><td class=\"num\">" + u.nozzleCount
+              + "</td><td class=\"num\">" + u.capacitySizeSum + "</td>";
+            utBody.appendChild(tr);
+          });
+          var tileBody = $("spareHeatmapTileRows");
+          tileBody.innerHTML = "";
+          (data.tiles || []).slice(0, 500).forEach(function (cell) {
+            var tr = document.createElement("tr");
+            tr.innerHTML = "<td class=\"num\">" + cell.tx + "</td><td class=\"num\">" + cell.ty
+              + "</td><td>" + esc(cell.utility) + "</td><td class=\"num\">" + cell.nozzleCount
+              + "</td><td class=\"num\">" + cell.capacitySizeSum
+              + "</td><td class=\"num\">" + cell.centerX + "</td><td class=\"num\">" + cell.centerY + "</td>";
+            tileBody.appendChild(tr);
+          });
+        })
+        .catch(function () { $("spareHeatmapStatus").textContent = t("requestFail"); });
+    }
+
+    function runSpareMatch() {
+      if (!cacheReady) {
+        $("spareMatchStatus").textContent = t("spareNeedCache");
+        return;
+      }
+      var body = spareBody();
+      if (!String(body.key || "").trim()) {
+        $("spareMatchStatus").textContent = t("spareNeedKey");
+        return;
+      }
+      $("spareMatchStatus").textContent = "...";
+      fetch("/api/spare/what-if", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      }).then(function (res) { return res.json().then(function (data) { return { res: res, data: data }; }); })
+        .then(function (result) {
+          if (!result.res.ok) {
+            $("spareMatchStatus").textContent = (result.data && result.data.error) || t("requestFail");
+            return;
+          }
+          var data = result.data;
+          $("spareMatchStatus").textContent = fill(t("spareMatchDone"), {
+            m: data.matched, s: data.skipped, u: data.unmatched
+          });
+          var tbody = $("spareMatchRows");
+          tbody.innerHTML = "";
+          (data.rows || []).forEach(function (r) {
+            var tr = document.createElement("tr");
+            if (r.gray || r.status === "Skipped") tr.style.color = "#8e8e93";
+            else if (r.status === "Unmatched") tr.style.color = "#c0504d";
+            tr.innerHTML = "<td>" + esc(r.status) + "</td><td>" + esc(r.reason || "")
+              + "</td><td>" + esc(r.eqpTag || "") + "</td><td>" + esc(r.ut || "")
+              + "</td><td class=\"num\">" + (r.distanceM != null && r.status === "Matched" ? r.distanceM : "")
+              + "</td><td class=\"num\">" + (r.status === "Matched" ? r.score : "")
+              + "</td><td>" + esc(r.nozzleTag || r.nozzleName || "")
+              + "</td><td>" + esc(r.nozzleConnTag || "") + "</td>";
+            tbody.appendChild(tr);
+          });
+        })
+        .catch(function () { $("spareMatchStatus").textContent = t("requestFail"); });
+    }
+
+    function downloadSpare(path, fileName) {
+      if (!cacheReady) {
+        $("spareMatchStatus").textContent = t("spareNeedCache");
+        return;
+      }
+      var body = spareBody();
+      if (!String(body.key || "").trim()) {
+        $("spareMatchStatus").textContent = t("spareNeedKey");
+        return;
+      }
+      fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      }).then(function (res) {
+        if (!res.ok) return res.json().then(function (data) { throw new Error((data && data.error) || t("requestFail")); });
+        return res.blob();
+      }).then(function (blob) {
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = fileName;
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      }).catch(function (err) {
+        $("spareMatchStatus").textContent = String(err.message || err);
+      });
+    }
+
+    if ($("spareHeatmapBtn")) $("spareHeatmapBtn").onclick = runSpareHeatmap;
+    if ($("spareMatchBtn")) $("spareMatchBtn").onclick = runSpareMatch;
+    if ($("spareExcelBtn")) $("spareExcelBtn").onclick = function () { downloadSpare("/api/spare/excel", "SpareNozzle.xlsx"); };
+    if ($("spareHtmlBtn")) $("spareHtmlBtn").onclick = function () { downloadSpare("/api/spare/html", "SpareNozzle.html"); };
+
     function visibleNav() {
       return Array.prototype.filter.call(document.querySelectorAll(".sidebar-nav .nav-item[data-nav]"), function (button) {
         return !button.hidden;

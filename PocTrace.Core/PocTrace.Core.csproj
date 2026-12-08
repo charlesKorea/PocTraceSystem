@@ -78,6 +78,11 @@
     <Compile Include="Engine\ReverseTrace\ReverseGraphIndex.cs" />
     <Compile Include="Engine\ReverseTrace\ReverseTraceEngine.cs" />
     <Compile Include="Engine\ReverseTrace\ReverseTraceTerminal.cs" />
+    <Compile Include="Engine\SpareNozzle\SpareNozzleRules.cs" />
+    <Compile Include="Engine\SpareNozzle\SpareNozzleModels.cs" />
+    <Compile Include="Engine\SpareNozzle\NearestSpareNozzleMatcher.cs" />
+    <Compile Include="Engine\SpareNozzle\SpareNozzleExcelReport.cs" />
+    <Compile Include="Engine\SpareNozzle\SpareNozzleHtmlReport.cs" />
     <Compile Include="Engine\TraceAlgorithm.WaterTakeoff.cs" />
     <Compile Include="Engine\TraceAlgorithm.MainLineTakeoff.cs" />
     <Compile Include="Engine\TraceAlgorithm.Bfs.cs" />
