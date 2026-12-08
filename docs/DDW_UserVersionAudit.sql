@@ -1,13 +1,56 @@
--- DDW 사용자·기간 Version 감사 / 누락 진단 / 추출
+-- DDW 사용자·기간 Version 감사
 -- 문서: docs/DDW_UserVersionAudit_KO.md
--- SSMS에서 배치(GO) 단위로 실행한다. Linked Server: remote_monami.monami.dbo
--- TRY_CONVERT / TRY_CAST 금지. binary INSTANCE_ID만 CONVERT(uniqueidentifier, ...).
 --
--- 사용 순서: A → B → C → (누락 ID 있으면 D) → E → F
--- 파라미터는 각 배치 앞 DECLARE를 고친다.
+-- 반드시 최신(TB_MODELINSTANCES)과 과거(TB_MODELINSTANCES_HIST)를 모두 찾는다.
+-- 한쪽만 조회하면 안 된다. 대상 INSTANCE = live 스탬프 ∪ HIST 스탬프.
+-- live는 최신 한 행, HIST는 과거 버전 스냅샷. 배치 후 위치·속성 조정은 삭제가 아니다.
+--
+-- Linked Server: remote_monami.monami.dbo
+-- TRY_CONVERT / TRY_CAST 금지. binary INSTANCE_ID만 CONVERT(uniqueidentifier, ...).
+-- 예약어 별칭 금지 (RowCount 등 → StampRowCount).
+--
+-- 순서: A0 → A → B → C → D → E → F → G
+-- 각 배치 DECLARE의 @UserId / @From / @To / @UserName 을 고친다.
 
 SET NOCOUNT ON;
 SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
+GO
+
+/* =====================================================================
+   A0. HIST / 속성 HIST 테이블·열 존재 확인 (한 번만)
+   ===================================================================== */
+SELECT
+    t.TABLE_SCHEMA,
+    t.TABLE_NAME,
+    c.COLUMN_NAME,
+    c.DATA_TYPE,
+    c.CHARACTER_MAXIMUM_LENGTH
+FROM remote_monami.monami.INFORMATION_SCHEMA.TABLES AS t
+INNER JOIN remote_monami.monami.INFORMATION_SCHEMA.COLUMNS AS c
+    ON c.TABLE_SCHEMA = t.TABLE_SCHEMA
+   AND c.TABLE_NAME = t.TABLE_NAME
+WHERE t.TABLE_TYPE = N'BASE TABLE'
+  AND LOWER(t.TABLE_NAME) IN
+  (
+      N'tb_modelinstances',
+      N'tb_modelinstances_hist',
+      N'tb_attributes',
+      N'tb_attributes_hist'
+  )
+  AND LOWER(c.COLUMN_NAME) IN
+  (
+      N'instance_id',
+      N'owner_id',
+      N'model_template_id',
+      N'posx',
+      N'posy',
+      N'posz',
+      N'last_update',
+      N'version_sequence',
+      N'attribute_nm',
+      N'attribute_val'
+  )
+ORDER BY t.TABLE_NAME, c.ORDINAL_POSITION;
 GO
 
 /* =====================================================================
@@ -26,10 +69,9 @@ WHERE LTRIM(RTRIM(CONVERT(nvarchar(256), nu.USER_NAME))) = LTRIM(RTRIM(@UserName
 GO
 
 /* =====================================================================
-   B. 기간 안 User1의 version_number 목록
-   LAST_UPDATE 경계는 현장 시계에 맞게 조정한다.
+   B. 기간 안 User1의 version_number
    ===================================================================== */
-DECLARE @UserId int = 0; /* A 결과 USER_ID */
+DECLARE @UserId int = 0;
 DECLARE @From datetime2 = '2026-01-01';
 DECLARE @To   datetime2 = '2026-12-31 23:59:59';
 
@@ -45,7 +87,8 @@ ORDER BY v.LAST_UPDATE, v.VERSION_NUMBER;
 GO
 
 /* =====================================================================
-   C. 그 version들이 지금 live 모델에 몇 건 찍혀 있는지 (기존 IN 방식 건수)
+   C. live만 vs HIST 포함 건수 비교
+   HistOnlyApprox = HIST에는 User1 스탬프가 있는데 live 스탬프는 이미 다른 버전
    ===================================================================== */
 DECLARE @UserId int = 0;
 DECLARE @From datetime2 = '2026-01-01';
@@ -58,21 +101,42 @@ DECLARE @To   datetime2 = '2026-12-31 23:59:59';
     WHERE v.USER_ID = @UserId
       AND v.LAST_UPDATE >= @From
       AND v.LAST_UPDATE <= @To
+),
+LiveHit AS
+(
+    SELECT DISTINCT mi.INSTANCE_ID
+    FROM remote_monami.monami.dbo.TB_MODELINSTANCES AS mi WITH (NOLOCK)
+    INNER JOIN UserVer AS uv
+        ON uv.VERSION_NUMBER = mi.VERSION_SEQUENCE
+),
+HistHit AS
+(
+    SELECT DISTINCT h.INSTANCE_ID
+    FROM remote_monami.monami.dbo.TB_MODELINSTANCES_HIST AS h WITH (NOLOCK)
+    INNER JOIN UserVer AS uv
+        ON uv.VERSION_NUMBER = h.VERSION_SEQUENCE
 )
 SELECT
-    COUNT(*) AS LiveModelRowsWithUserStamp,
-    COUNT(DISTINCT mi.INSTANCE_ID) AS DistinctInstances
-FROM remote_monami.monami.dbo.TB_MODELINSTANCES AS mi WITH (NOLOCK)
-INNER JOIN UserVer AS uv
-    ON uv.VERSION_NUMBER = mi.VERSION_SEQUENCE
-WHERE mi.VERSION_SEQUENCE < 1000000000;
+    (SELECT COUNT(*) FROM LiveHit) AS LiveStampInstanceCount,
+    (SELECT COUNT(*) FROM HistHit) AS HistStampInstanceCount,
+    (
+        SELECT COUNT(*)
+        FROM HistHit AS hh
+        WHERE NOT EXISTS
+        (
+            SELECT 1 FROM LiveHit AS lh WHERE lh.INSTANCE_ID = hh.INSTANCE_ID
+        )
+    ) AS HistOnlyNotOnLiveStampCount;
 GO
 
 /* =====================================================================
-   D. 누락으로 의심되는 InstanceId(GUID) 진단
-   User1 기간에 없어진 객체가 지금 누구 버전인지 증명한다.
-   #Missing 에 CONVERT(uniqueidentifier, '...') 로 ID를 넣는다.
+   D. 누락 의심 InstanceId: live 현재 + HIST에 User1 버전 행이 있는지
+   #Missing 에 GUID를 넣는다.
    ===================================================================== */
+DECLARE @UserId int = 0;
+DECLARE @From datetime2 = '2026-01-01';
+DECLARE @To   datetime2 = '2026-12-31 23:59:59';
+
 IF OBJECT_ID('tempdb..#Missing') IS NOT NULL DROP TABLE #Missing;
 CREATE TABLE #Missing
 (
@@ -81,38 +145,66 @@ CREATE TABLE #Missing
 
 /* 예:
 INSERT INTO #Missing (InstanceId) VALUES
-    ('00000000-0000-0000-0000-000000000001'),
-    ('00000000-0000-0000-0000-000000000002');
+    ('00000000-0000-0000-0000-000000000001');
 */
 
+;WITH UserVer AS
+(
+    SELECT v.VERSION_NUMBER
+    FROM remote_monami.monami.dbo.TB_VERSIONS AS v WITH (NOLOCK)
+    WHERE v.USER_ID = @UserId
+      AND v.LAST_UPDATE >= @From
+      AND v.LAST_UPDATE <= @To
+)
 SELECT
     m.InstanceId,
-    mi.VERSION_SEQUENCE AS CurrentModelVersionSequence,
-    mi.POSX,
-    mi.POSY,
-    mi.POSZ,
-    mi.LAST_UPDATE AS ModelLastUpdate,
+
+    live.VERSION_SEQUENCE AS LiveVersionSequence,
+    live.POSX AS LivePosX,
+    live.POSY AS LivePosY,
+    live.POSZ AS LivePosZ,
+    live.LAST_UPDATE AS LiveModelLastUpdate,
+    vLive.USER_ID AS LiveUserId,
+    CONVERT(nvarchar(256), nuLive.USER_NAME) AS LiveUserName,
+
+    hist.VERSION_SEQUENCE AS HistUser1VersionSequence,
+    hist.POSX AS HistPosX,
+    hist.POSY AS HistPosY,
+    hist.POSZ AS HistPosZ,
+    hist.LAST_UPDATE AS HistModelLastUpdate,
+
     CASE
-        WHEN mi.INSTANCE_ID IS NULL THEN N'not_found'
-        WHEN mi.VERSION_SEQUENCE >= 1000000000 THEN N'deleted_row'
-        ELSE N'live'
-    END AS RowState,
-    v.USER_ID AS CurrentUserId,
-    v.LAST_UPDATE AS VersionLastUpdate,
-    CONVERT(nvarchar(256), nu.USER_NAME) AS CurrentUserName,
-    CONVERT(nvarchar(256), nu.LOGIN_ID) AS CurrentLoginId
+        WHEN live.INSTANCE_ID IS NULL THEN N'no_live_row'
+        WHEN hist.INSTANCE_ID IS NULL THEN N'no_hist_user1_row'
+        WHEN live.VERSION_SEQUENCE = hist.VERSION_SEQUENCE THEN N'live_still_user1'
+        ELSE N'live_moved_after_user1'
+    END AS AuditState
 FROM #Missing AS m
-LEFT JOIN remote_monami.monami.dbo.TB_MODELINSTANCES AS mi WITH (NOLOCK)
-    ON CONVERT(uniqueidentifier, mi.INSTANCE_ID) = m.InstanceId
-LEFT JOIN remote_monami.monami.dbo.TB_VERSIONS AS v WITH (NOLOCK)
-    ON v.VERSION_NUMBER = mi.VERSION_SEQUENCE
-LEFT JOIN remote_monami.monami.dbo.TB_NEW_USERS AS nu WITH (NOLOCK)
-    ON nu.USER_ID = v.USER_ID;
+LEFT JOIN remote_monami.monami.dbo.TB_MODELINSTANCES AS live WITH (NOLOCK)
+    ON CONVERT(uniqueidentifier, live.INSTANCE_ID) = m.InstanceId
+LEFT JOIN remote_monami.monami.dbo.TB_VERSIONS AS vLive WITH (NOLOCK)
+    ON vLive.VERSION_NUMBER = live.VERSION_SEQUENCE
+LEFT JOIN remote_monami.monami.dbo.TB_NEW_USERS AS nuLive WITH (NOLOCK)
+    ON nuLive.USER_ID = vLive.USER_ID
+OUTER APPLY
+(
+    SELECT TOP 1
+        h.INSTANCE_ID,
+        h.VERSION_SEQUENCE,
+        h.POSX,
+        h.POSY,
+        h.POSZ,
+        h.LAST_UPDATE
+    FROM remote_monami.monami.dbo.TB_MODELINSTANCES_HIST AS h WITH (NOLOCK)
+    INNER JOIN UserVer AS uv
+        ON uv.VERSION_NUMBER = h.VERSION_SEQUENCE
+    WHERE CONVERT(uniqueidentifier, h.INSTANCE_ID) = m.InstanceId
+    ORDER BY h.VERSION_SEQUENCE DESC
+) AS hist;
 GO
 
 /* =====================================================================
-   E. User1 버전 스탬프가 삭제 행·다중 행에 남아 있는지
-   (제자리 UPDATE면 0건이 정상. 남아 있으면 확장 추출에 쓸 수 있다.)
+   E. HIST에서 User1 버전 스냅샷 샘플 (후속 수정으로 live에서 빠진 것 위주)
    ===================================================================== */
 DECLARE @UserId int = 0;
 DECLARE @From datetime2 = '2026-01-01';
@@ -126,116 +218,154 @@ DECLARE @To   datetime2 = '2026-12-31 23:59:59';
       AND v.LAST_UPDATE >= @From
       AND v.LAST_UPDATE <= @To
 ),
-Hit AS
+HistUser1 AS
 (
     SELECT
-        mi.INSTANCE_ID,
-        mi.VERSION_SEQUENCE,
-        CASE
-            WHEN mi.VERSION_SEQUENCE < 1000000000 THEN N'live'
-            ELSE N'deleted_or_high'
-        END AS RowState
-    FROM remote_monami.monami.dbo.TB_MODELINSTANCES AS mi WITH (NOLOCK)
+        h.INSTANCE_ID,
+        h.VERSION_SEQUENCE AS HistVersionSequence,
+        h.POSX AS HistPosX,
+        h.POSY AS HistPosY,
+        h.POSZ AS HistPosZ,
+        h.LAST_UPDATE AS HistLastUpdate,
+        h.MODEL_TEMPLATE_ID
+    FROM remote_monami.monami.dbo.TB_MODELINSTANCES_HIST AS h WITH (NOLOCK)
     INNER JOIN UserVer AS uv
-        ON uv.VERSION_NUMBER = mi.VERSION_SEQUENCE
+        ON uv.VERSION_NUMBER = h.VERSION_SEQUENCE
 )
-SELECT
-    RowState,
-    COUNT(*) AS StampRowCount
-FROM Hit
-GROUP BY RowState;
-
-/* 같은 INSTANCE_ID에 live와 User1 스탬프(고번호)가 같이 있는지 샘플 */
-;WITH UserVer AS
-(
-    SELECT v.VERSION_NUMBER
-    FROM remote_monami.monami.dbo.TB_VERSIONS AS v WITH (NOLOCK)
-    WHERE v.USER_ID = @UserId
-      AND v.LAST_UPDATE >= @From
-      AND v.LAST_UPDATE <= @To
-),
-OldStamp AS
-(
-    SELECT
-        mi.INSTANCE_ID,
-        mi.VERSION_SEQUENCE AS User1VersionSequence
-    FROM remote_monami.monami.dbo.TB_MODELINSTANCES AS mi WITH (NOLOCK)
-    INNER JOIN UserVer AS uv
-        ON uv.VERSION_NUMBER = mi.VERSION_SEQUENCE
-    WHERE mi.VERSION_SEQUENCE >= 1000000000
-)
-SELECT TOP 50
-    CONVERT(uniqueidentifier, o.INSTANCE_ID) AS InstanceId,
-    o.User1VersionSequence,
+SELECT TOP 100
+    CONVERT(uniqueidentifier, hu.INSTANCE_ID) AS InstanceId,
+    hu.HistVersionSequence,
+    hu.HistPosX,
+    hu.HistPosY,
+    hu.HistPosZ,
+    hu.HistLastUpdate,
     live.VERSION_SEQUENCE AS LiveVersionSequence,
-    live.POSX,
-    live.POSY,
-    live.POSZ,
-    v.USER_ID AS LiveUserId,
+    live.POSX AS LivePosX,
+    live.POSY AS LivePosY,
+    live.POSZ AS LivePosZ,
     CONVERT(nvarchar(256), nu.USER_NAME) AS LiveUserName,
-    v.LAST_UPDATE AS LiveVersionTime
-FROM OldStamp AS o
-INNER JOIN remote_monami.monami.dbo.TB_MODELINSTANCES AS live WITH (NOLOCK)
-    ON live.INSTANCE_ID = o.INSTANCE_ID
-   AND live.VERSION_SEQUENCE < 1000000000
+    CASE
+        WHEN live.INSTANCE_ID IS NULL THEN N'no_live'
+        WHEN live.VERSION_SEQUENCE = hu.HistVersionSequence THEN N'same_stamp'
+        ELSE N'live_after_hist'
+    END AS CompareState
+FROM HistUser1 AS hu
+LEFT JOIN remote_monami.monami.dbo.TB_MODELINSTANCES AS live WITH (NOLOCK)
+    ON live.INSTANCE_ID = hu.INSTANCE_ID
 LEFT JOIN remote_monami.monami.dbo.TB_VERSIONS AS v WITH (NOLOCK)
     ON v.VERSION_NUMBER = live.VERSION_SEQUENCE
 LEFT JOIN remote_monami.monami.dbo.TB_NEW_USERS AS nu WITH (NOLOCK)
     ON nu.USER_ID = v.USER_ID
-ORDER BY v.LAST_UPDATE DESC;
+ORDER BY
+    CASE
+        WHEN live.INSTANCE_ID IS NULL THEN 0
+        WHEN live.VERSION_SEQUENCE = hu.HistVersionSequence THEN 2
+        ELSE 1
+    END,
+    hu.HistVersionSequence,
+    hu.INSTANCE_ID;
 GO
 
 /* =====================================================================
-   F. 추출 쿼리 (완전판에 가까운 실무용)
-   - 모델: User1 기간 version_sequence (live, 필요 시 고번호 행도 포함)
-   - 속성: (1) User1 버전에서 쓰인 값 (2) 현재 live 최신 값 을 나란히
-   - 템플릿/Division: live 조인, 문자 Division ID는 GUID 변환하지 않음
-   @IncludeHighVersionRows = 1 이면 version >= 1e9 인 User1 스탬프 행도 포함
-     (E에서 잔존이 있을 때만 의미 있음)
+   F. 추출: 최신(live) ∪ 과거(HIST) 모두
+   - 대상 INSTANCE = User1 기간 version 이 live에 있는 것
+                     ∪ 같은 version 이 HIST에 있는 것
+   - 한쪽만 있어도 결과에 포함한다 (live만 / hist만 / 둘 다)
+   - User1 기간 스냅샷(Stamp*) + 현재 live 좌표·작업자를 한 행에 붙인다
+   - 한 INSTANCE에 User1 버전이 여러 번이면 가장 큰 version_sequence 1건
+   - 속성: User1은 TB_ATTRIBUTES_HIST(없으면 주석), 현재는 TB_ATTRIBUTES
    ===================================================================== */
 DECLARE @UserId int = 0;
 DECLARE @From datetime2 = '2026-01-01';
 DECLARE @To   datetime2 = '2026-12-31 23:59:59';
-DECLARE @IncludeHighVersionRows bit = 0;
 
 ;WITH UserVer AS
 (
     SELECT
         v.VERSION_NUMBER,
-        v.USER_ID,
         v.LAST_UPDATE AS VersionLastUpdate
     FROM remote_monami.monami.dbo.TB_VERSIONS AS v WITH (NOLOCK)
     WHERE v.USER_ID = @UserId
       AND v.LAST_UPDATE >= @From
       AND v.LAST_UPDATE <= @To
 ),
-TargetModel AS
+/* 과거 HIST */
+StampHist AS
+(
+    SELECT
+        h.INSTANCE_ID AS InstanceIdRaw,
+        h.MODEL_TEMPLATE_ID AS ModelTemplateIdRaw,
+        h.POSX AS StampPosX,
+        h.POSY AS StampPosY,
+        h.POSZ AS StampPosZ,
+        h.LAST_UPDATE AS StampModelLastUpdate,
+        h.VERSION_SEQUENCE AS StampVersionSequence,
+        uv.VersionLastUpdate AS User1VersionLastUpdate
+    FROM remote_monami.monami.dbo.TB_MODELINSTANCES_HIST AS h WITH (NOLOCK)
+    INNER JOIN UserVer AS uv
+        ON uv.VERSION_NUMBER = h.VERSION_SEQUENCE
+),
+/* 최신 live */
+StampLive AS
 (
     SELECT
         mi.INSTANCE_ID AS InstanceIdRaw,
-        CONVERT(uniqueidentifier, mi.INSTANCE_ID) AS InstanceId,
         mi.MODEL_TEMPLATE_ID AS ModelTemplateIdRaw,
-        mi.POSX AS PosX,
-        mi.POSY AS PosY,
-        mi.POSZ AS PosZ,
-        mi.LAST_UPDATE AS ModelLastUpdate,
-        mi.VERSION_SEQUENCE AS ModelVersionSequence,
-        uv.VersionLastUpdate AS User1VersionLastUpdate,
-        CASE
-            WHEN mi.VERSION_SEQUENCE < 1000000000 THEN N'live'
-            ELSE N'high_version_row'
-        END AS RowState
+        mi.POSX AS StampPosX,
+        mi.POSY AS StampPosY,
+        mi.POSZ AS StampPosZ,
+        mi.LAST_UPDATE AS StampModelLastUpdate,
+        mi.VERSION_SEQUENCE AS StampVersionSequence,
+        uv.VersionLastUpdate AS User1VersionLastUpdate
     FROM remote_monami.monami.dbo.TB_MODELINSTANCES AS mi WITH (NOLOCK)
     INNER JOIN UserVer AS uv
         ON uv.VERSION_NUMBER = mi.VERSION_SEQUENCE
-    WHERE
-        (
-            @IncludeHighVersionRows = 1
-            OR mi.VERSION_SEQUENCE < 1000000000
-        )
 ),
-/* User1 버전에서 찍힌 속성 */
-AttrUser1Ranked AS
+StampRaw AS
+(
+    SELECT *, N'hist' AS StampSource FROM StampHist
+    UNION ALL
+    SELECT *, N'live' AS StampSource FROM StampLive
+),
+StampRanked AS
+(
+    SELECT
+        sr.*,
+        ROW_NUMBER() OVER
+        (
+            PARTITION BY sr.InstanceIdRaw
+            ORDER BY
+                sr.StampVersionSequence DESC,
+                CASE WHEN sr.StampSource = N'hist' THEN 0 ELSE 1 END
+        ) AS StampRank
+    FROM StampRaw AS sr
+),
+TargetModel AS
+(
+    SELECT
+        r.InstanceIdRaw,
+        CONVERT(uniqueidentifier, r.InstanceIdRaw) AS InstanceId,
+        r.ModelTemplateIdRaw,
+        r.StampPosX,
+        r.StampPosY,
+        r.StampPosZ,
+        r.StampModelLastUpdate,
+        r.StampVersionSequence,
+        r.User1VersionLastUpdate,
+        r.StampSource,
+        CASE WHEN EXISTS
+        (
+            SELECT 1 FROM StampHist AS sh WHERE sh.InstanceIdRaw = r.InstanceIdRaw
+        ) THEN 1 ELSE 0 END AS FoundInHist,
+        CASE WHEN EXISTS
+        (
+            SELECT 1 FROM StampLive AS sl WHERE sl.InstanceIdRaw = r.InstanceIdRaw
+        ) THEN 1 ELSE 0 END AS FoundInLive
+    FROM StampRanked AS r
+    WHERE r.StampRank = 1
+),
+/* 속성 HIST (테이블 없으면 이 CTE와 아래 LEFT JOIN AttrUser1 을 주석) */
+AttrHistRanked AS
 (
     SELECT
         t.InstanceId,
@@ -248,9 +378,9 @@ AttrUser1Ranked AS
                 t.InstanceId,
                 LOWER(LTRIM(RTRIM(CONVERT(nvarchar(256), a.ATTRIBUTE_NM))))
             ORDER BY a.VERSION_SEQUENCE DESC
-        ) AS RowNumber
+        ) AS AttrRank
     FROM TargetModel AS t
-    INNER JOIN remote_monami.monami.dbo.TB_ATTRIBUTES AS a WITH (NOLOCK)
+    INNER JOIN remote_monami.monami.dbo.TB_ATTRIBUTES_HIST AS a WITH (NOLOCK)
         ON a.OWNER_ID = t.InstanceIdRaw
     INNER JOIN UserVer AS uv
         ON uv.VERSION_NUMBER = a.VERSION_SEQUENCE
@@ -267,11 +397,10 @@ AttrUser1 AS
         MAX(CASE WHEN AttributeName = N'construction-code' THEN AttributeVersionSequence END) AS ConstructionCodeVerUser1,
         MAX(CASE WHEN AttributeName = N'tag' THEN AttributeVersionSequence END) AS TagVerUser1,
         MAX(CASE WHEN AttributeName = N'bay' THEN AttributeVersionSequence END) AS BayVerUser1
-    FROM AttrUser1Ranked
-    WHERE RowNumber = 1
+    FROM AttrHistRanked
+    WHERE AttrRank = 1
     GROUP BY InstanceId
 ),
-/* 현재 live 속성 (덮어쓰기 이후 값) — OWNER는 Target의 binary ID */
 AttrLiveRanked AS
 (
     SELECT
@@ -285,7 +414,7 @@ AttrLiveRanked AS
                 t.InstanceId,
                 LOWER(LTRIM(RTRIM(CONVERT(nvarchar(256), a.ATTRIBUTE_NM))))
             ORDER BY a.VERSION_SEQUENCE DESC
-        ) AS RowNumber
+        ) AS AttrRank
     FROM TargetModel AS t
     INNER JOIN remote_monami.monami.dbo.TB_ATTRIBUTES AS a WITH (NOLOCK)
         ON a.OWNER_ID = t.InstanceIdRaw
@@ -304,21 +433,35 @@ AttrLive AS
         MAX(CASE WHEN AttributeName = N'tag' THEN AttributeVersionSequence END) AS TagVerLive,
         MAX(CASE WHEN AttributeName = N'bay' THEN AttributeVersionSequence END) AS BayVerLive
     FROM AttrLiveRanked
-    WHERE RowNumber = 1
+    WHERE AttrRank = 1
     GROUP BY InstanceId
 )
 SELECT
     tm.InstanceId,
-    tm.RowState,
-    tm.ModelVersionSequence,
+    tm.FoundInHist,
+    tm.FoundInLive,
+    tm.StampSource,
+    tm.StampVersionSequence,
     tm.User1VersionLastUpdate,
-    tm.PosX,
-    tm.PosY,
-    tm.PosZ,
-    tm.ModelLastUpdate,
+    tm.StampPosX,
+    tm.StampPosY,
+    tm.StampPosZ,
+    tm.StampModelLastUpdate,
+
+    live.VERSION_SEQUENCE AS LiveVersionSequence,
+    live.POSX AS LivePosX,
+    live.POSY AS LivePosY,
+    live.POSZ AS LivePosZ,
+    live.LAST_UPDATE AS LiveModelLastUpdate,
+    CONVERT(nvarchar(256), nuLive.USER_NAME) AS LiveUserName,
+
+    CASE
+        WHEN live.INSTANCE_ID IS NULL THEN N'no_live'
+        WHEN live.VERSION_SEQUENCE = tm.StampVersionSequence THEN N'same_stamp'
+        ELSE N'adjusted_after_stamp'
+    END AS PositionAuditState,
 
     LTRIM(RTRIM(CONVERT(nvarchar(512), mt.DISPLAY_NM))) AS DisplayName,
-
     LTRIM(RTRIM(CONVERT(nvarchar(128), mt.DIVISION_ID))) AS DivisionId,
     CONVERT(nvarchar(256), div0.DIVISION_VALUE) AS DivisionName,
     LTRIM(RTRIM(CONVERT(nvarchar(128), mt.SUBDIVISION_1_ID))) AS Subdivision1Id,
@@ -338,21 +481,18 @@ SELECT
     al.BayLive,
     al.ConstructionCodeVerLive,
     al.TagVerLive,
-    al.BayVerLive,
-
-    CASE
-        WHEN al.TagVerLive IS NOT NULL
-         AND au.TagVerUser1 IS NOT NULL
-         AND al.TagVerLive <> au.TagVerUser1
-        THEN N'attr_version_moved'
-        WHEN al.ConstructionCodeVerLive IS NOT NULL
-         AND au.ConstructionCodeVerUser1 IS NOT NULL
-         AND al.ConstructionCodeVerLive <> au.ConstructionCodeVerUser1
-        THEN N'attr_version_moved'
-        ELSE N''
-    END AS AttrOverwriteHint
+    al.BayVerLive
 
 FROM TargetModel AS tm
+
+LEFT JOIN remote_monami.monami.dbo.TB_MODELINSTANCES AS live WITH (NOLOCK)
+    ON live.INSTANCE_ID = tm.InstanceIdRaw
+
+LEFT JOIN remote_monami.monami.dbo.TB_VERSIONS AS vLive WITH (NOLOCK)
+    ON vLive.VERSION_NUMBER = live.VERSION_SEQUENCE
+
+LEFT JOIN remote_monami.monami.dbo.TB_NEW_USERS AS nuLive WITH (NOLOCK)
+    ON nuLive.USER_ID = vLive.USER_ID
 
 LEFT JOIN remote_monami.monami.dbo.TB_MODELTEMPLATES AS mt WITH (NOLOCK)
     ON mt.MODEL_TEMPLATE_ID = tm.ModelTemplateIdRaw
@@ -380,12 +520,13 @@ LEFT JOIN AttrLive AS al
     ON al.InstanceId = tm.InstanceId
 
 ORDER BY
-    tm.ModelVersionSequence,
+    tm.StampVersionSequence,
     tm.InstanceId;
 GO
 
 /* =====================================================================
-   G. (선택) 배관도 같은 스탬프 기준으로 건수만 — 모델 누락과 혼동 방지
+   G. (선택) 배관 live 스탬프 건수 — 모델과 혼동 방지
+   배관 HIST가 있으면 TB_PIPEINSTANCES_HIST 로 같은 패턴을 복제한다.
    ===================================================================== */
 DECLARE @UserId int = 0;
 DECLARE @From datetime2 = '2026-01-01';

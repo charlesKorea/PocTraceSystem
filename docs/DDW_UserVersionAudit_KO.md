@@ -1,63 +1,56 @@
-# DDW 사용자·기간 Version 감사 누락 분석
+# DDW 사용자·기간 Version 감사 (HIST 기준)
 
-2026-12-08. SSMS에서 `user_name` → `user_id` → `TB_VERSIONS.version_number` → 모델/속성 `version_sequence IN (...)` 조회를 돌렸을 때 **일부 객체가 빠지고**, 빠진 객체는 이후 **다른 사용자(User2)가 좌표 등을 다시 바꾼** 사례.
+2026-12-08. SSMS에서 `user_name` → `user_id` → `TB_VERSIONS.version_number` → `version_sequence IN (...)` 로 모델을 뽑을 때 **일부 설비가 빠짐**.
 
-실행 SQL 팩: `docs/DDW_UserVersionAudit.sql`.
+## 정정 (오해)
 
-SSMS Msg 156 (`Incorrect syntax near the keyword 'RowCount'`)는 별칭 `AS RowCount`가 예약어여서 났다. 팩은 `StampRowCount`로 고쳤다. 재발 방지는 `.cursor/rules/ddw-sql-legacy-convert.mdc`의 예약어 별칭 규칙을 따른다.
+빠진 설비는 **삭제**가 아니다.
 
-## 1. 핵심 원인
+1. User1이 설비 A를 **배치**한다 (`version_sequence` = User1 기간 버전).
+2. 이후 **위치 조정**, **속성 조정**이 이어진다 (같은 사람 또는 다른 사람).
+3. `TB_MODELINSTANCES`에는 **최신 버전 한 행**만 남는다. 스탬프가 바뀌면 예전 IN 목록에서 빠진다.
+4. **과거 스냅샷**은 `TB_MODELINSTANCES_HIST`에 있다.
 
-| 사실 | 의미 |
-|------|------|
-| live 행의 `TB_MODELINSTANCES.VERSION_SEQUENCE` | 그 객체를 **마지막으로** 저장한 작업의 `TB_VERSIONS.VERSION_NUMBER` |
-| `instance_id`는 삭제 행을 제외하면 유일에 가깝다 (Q-10 / T06) | 과거 작업자 스탬프를 남기는 **이력 행이 보통 없다**. 제자리 UPDATE로 바뀐다 |
-| `WHERE mi.VERSION_SEQUENCE IN (User1 기간의 version들)` | **지금 스탬프가 아직 User1 버전인 객체만** 나온다 |
-| User1 작업 뒤 User2가 좌표 변경 | 같은 행의 `VERSION_SEQUENCE`가 User2 버전으로 바뀜 → User1 IN 목록에서 **사라짐** |
+**최신과 과거를 모두 찾는다.**  
+대상 = `TB_MODELINSTANCES`에서 User1 기간 `version_sequence` ∪ `TB_MODELINSTANCES_HIST`에서 같은 조건.  
+live만 보면 이후 위치·속성 조정된 설비가 빠지고, HIST만 보면 아직 최신 스탬프가 User1인 설비를 놓칠 수 있다. 추출(F)은 양쪽을 합치고 `FoundInHist` / `FoundInLive`로 출처를 표시한다.
 
-이전 쿼리(3923/3931, 9077/9086/9595/9702)는 의도적으로 **현재 스탬프 = 그 버전**인 작업 대상을 뽑는 방식이었다.  
-“User1이 그 기간에 한 번이라도 건드린 전체”를 복원하는 쿼리가 아니다.
+캐시·추적 live 조건(`version_sequence < 1000000000`)과 별개다.
 
-속성 쪽 `WHERE a.VERSION_SEQUENCE IN (같은 목록)`은 **두 번째 누락 원인**이다. 모델만 User1 버전이고 Tag/건설코드는 다른 버전에서 쓰였으면 속성 열이 비거나, INNER면 행이 빠질 수 있다.
+실행 SQL: `docs/DDW_UserVersionAudit.sql`.
 
-## 2. 의심해 볼 케이스
+SSMS Msg 156 (`AS RowCount`)는 예약어였다 → `StampRowCount`. `.cursor/rules/ddw-sql-legacy-convert.mdc` 참고.
 
-1. **후속 덮어쓰기 (확인된 케이스)**  
-   User1 기간 버전으로 저장 → 이후 User2(또는 동일인 다른 세션)가 좌표·속성 저장 → 현재 `version_sequence`는 후속 버전.
-2. **모델만 맞고 속성은 다른 버전**  
-   모델 IN 필터와 속성 IN 필터를 동시에 걸면 Tag/Bay/건설코드가 공백.
-3. **삭제 후 재생성**  
-   옛 행 `version_sequence >= 1000000000`, 새 live 행은 다른 버전. live만 보면 옛 User1 스탬프는 안 보인다. T06으로 live+deleted 동시 존재 여부를 본다.
-4. **기간으로 고른 `TB_VERSIONS` 목록이 불완전**  
-   `LAST_UPDATE` 경계(시·분·타임존), User1의 다른 login/계정, 회사 계정 공유.
-5. **작업 대상이 모델이 아님**  
-   배관(`TB_PIPEINSTANCES`)·POC만 건드린 작업은 모델 쿼리에 안 나온다.
-6. **템플릿/디비전은 live만 조인**  
-   템플릿이 나중에 바뀌어도 인스턴스 누락과는 별개. Division GUID 변환 오류는 별도(이미 수정 패턴).
+## 테이블 역할
 
-## 3. DDW에서 “완전 복원”의 한계
+| 테이블 | 역할 |
+|--------|------|
+| `TB_MODELINSTANCES` | 현재(최신) 모델 행 |
+| `TB_MODELINSTANCES_HIST` | 과거 버전별 모델 스냅샷 (배치·이동 당시 POS 등) |
+| `TB_ATTRIBUTES` | 현재 속성 |
+| `TB_ATTRIBUTES_HIST` | 있으면 과거 속성 스냅샷 (A0에서 존재 확인) |
+| `TB_VERSIONS` / `TB_NEW_USERS` | `version_number` ↔ `user_id` ↔ 이름·시각 |
 
-- live 테이블만으로는 **User1이 과거에 만졌지만 지금 스탬프가 다른 객체 전체 목록**을 만들 수 없다.
-- 가능한 것:
-  - 지금 스탬프가 User1 기간 버전인 객체 (기존 방식)
-  - 삭제 행(`>= 1e9`) 또는 동일 `instance_id` 다중 행에 **User1 버전 스탬프가 남아 있는** 경우 (T06/감사 SQL B·C)
-  - **누락으로 의심되는 InstanceId/Tag를 넣고** 현재 버전·작업자·시각을 증명하는 진단
-- 불가능한 것(감사 로그/별도 이력 DB 없이):  
-  User2가 제자리 UPDATE한 뒤, User1 스탬프가 어디에도 안 남은 객체를 자동으로 전부 찾아내기
+## 의심 케이스
 
-## 4. 권장 절차
+1. **후속 수정으로 live 스탬프만 바뀜** — HIST에는 User1 버전 행이 남음 (이번 정정 대상).
+2. **속성만 다른 버전** — 모델 HIST와 속성 HIST/live를 나눠 붙인다.
+3. **기간 `TB_VERSIONS` 목록 불완전** — 시각 경계, 다른 login.
+4. **배관·POC만 작업** — 모델 HIST에 없음. 배관은 별도(G).
+5. **HIST 열 이름·ID 형** — A0으로 확인. binary `INSTANCE_ID`만 GUID 변환.
 
-1. SQL 팩 **A**: `user_name` → `user_id`
-2. **B**: 기간 → `version_number` 목록 (이게 예전 “두 군데 IN”에 넣던 값)
-3. **C**: 그 버전으로 **지금** 찍힌 live 모델 건수
-4. **D**: 누락 InstanceId(또는 Tag) 진단 — 현재 `version_sequence` / User2 이름 / `last_update`
-5. **E**: 삭제·다중 행에 User1 버전이 남았는지
-6. **F**: 추출 — 모델은 User1 버전(또는 확장 모드), 속성은 **live 최신**과 **User1 버전 속성**을 나란히
-7. 고객에게는 “기간 작업자 = 현재 스탬프”와 “이후 타인이 수정한 객체는 목록에서 빠짐”을 같이 설명한다.
+## 절차
 
-## 5. 관련 문서
+1. **A0** HIST/속성 HIST 열 확인  
+2. **A** user_name → user_id  
+3. **B** 기간 version_number  
+4. **C** live만 vs HIST 포함 건수 비교 (차이 = 후속 수정으로 live에서 빠진 건)  
+5. **D** 누락 GUID: live 현재 + HIST에 User1 버전 있는지  
+6. **E** HIST에서 User1 버전 행 샘플  
+7. **F** 추출: HIST(또는 live) User1 스냅샷 + live 현재 좌표/속성  
 
-- `DDW_PocTrace_Design_KO.md` — 배관 작업자 = `version_sequence` ↔ `TB_VERSIONS`
-- `DDW_SVDI_Results_KO.md` — Q-10 유일성, D-10 live 임계
-- `DDW_Trace_Flow_KO.md` — live `version_sequence < 1000000000`
-- `.cursor/rules/ddw-sql-legacy-convert.mdc` — `TRY_CONVERT`/`TRY_CAST` 금지
+## 관련
+
+- `DDW_PocTrace_Design_KO.md`, `DDW_SVDI_Results_KO.md` (live 임계는 캐시용)
+- `DDW_BimGroup_JSearchMK_KO.md` — `tb_instanceaabbs_hist` 언급(그룹 캐시는 hist 미사용)
+- `.cursor/rules/ddw-sql-legacy-convert.mdc`
