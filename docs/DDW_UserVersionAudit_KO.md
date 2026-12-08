@@ -15,6 +15,12 @@
 
 `TB_ATTRIBUTES_HIST`가 없으면 해당 CTE·`au` 조인을 주석 처리한다.
 
+## 현재 좌표 중복 쿼리와의 관계
+
+`docs/EquipmentCoordDuplicates.sql`은 **지금 live에 겹친 삽입점**만 본다.  
+UserVersionAudit처럼 과거 스탬프를 복원할 필요가 없으므로 `TB_MODELINSTANCES_HIST` / `TB_ATTRIBUTES_HIST`를 쓰지 않는다.  
+작업자·시각은 live `version_sequence` → `TB_VERSIONS` → `TB_NEW_USERS`로 붙인다.
+
 ## 관련 규칙
 
 - `.cursor/rules/ddw-sql-legacy-convert.mdc` — `TRY_CONVERT`/`TRY_CAST` 금지, 예약어 별칭 금지

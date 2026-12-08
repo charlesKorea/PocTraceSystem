@@ -1,5 +1,5 @@
 -- 현재 배치된 division 설비(삽입점) 좌표 중복을 찾는다.
--- MiddleForelineAlign.sql 과 같은 monami TbStar / SSMS 규칙을 쓴다.
+-- MiddleForelineAlign.sql · DDW_UserVersionAudit.sql 과 같은 monami TbStar / SSMS 규칙을 쓴다.
 --
 -- 이 카탈로그는 monami TbStar 다.
 -- Division / Subdivision 은 tb_division 이다.
@@ -17,11 +17,20 @@
 --   - POSZ 반올림 정수 < 100000
 --   - (0,0,0) 좌표 제외
 --
+-- HIST 필요 여부 (DDW_UserVersionAudit.sql 대비):
+--   UserVersionAudit 는 「특정 사용자가 기간 안 version 으로 건드린 설비」를 찾으므로
+--   이후 위치·속성 조정으로 live 스탬프가 바뀐 건을 TB_MODELINSTANCES_HIST 로 복원한다.
+--   본 쿼리는 「지금 live 에 배치된 설비끼리 삽입점 XYZ 가 겹치는가」만 본다.
+--   과거 HIST 좌표를 모수에 넣으면 현재 배치에 없는 가상 중복이 생기므로
+--   TB_MODELINSTANCES_HIST / TB_ATTRIBUTES_HIST 는 쓰지 않는다.
+--   작업자·시각은 live.version_sequence = TB_VERSIONS.version_number,
+--   TB_NEW_USERS 조인으로 붙인다(배관·UserVersionAudit LiveUserName 과 동일).
+--
 -- DDW가 표시·관리하는 소수점 2자리를 decimal(19,2)로 고정해 정확히 비교한다.
 -- float를 직접 비교하지 않는다. 47279.11은 양쪽 모두 47279.11이어야 동일이다.
 --
--- 결과 1: XYZ 키가 같은 설비가 2개 이상인 그룹 요약
--- 결과 2: 그 그룹에 속한 설비 상세(Tag·건설코드·Division·좌표)
+-- 결과 1: XYZ 키가 같은 설비가 2개 이상인 그룹 요약(+그룹 내 최신 last_update)
+-- 결과 2: 그 그룹에 속한 설비 상세(Tag·건설코드·Division·좌표·user·last_update)
 -- 결과 3: XY만 같고 Z는 다른 그룹(적층·높이만 다른 배치) 요약 — 참고용
 --
 -- 연결 서버나 카탈로그가 다르면 remote_monami.monami 를 바꾼다.
@@ -54,13 +63,22 @@ CREATE TABLE #eqp (
     pos_z decimal(19,2) NULL,
     key_x decimal(19,2) NULL,
     key_y decimal(19,2) NULL,
-    key_z decimal(19,2) NULL
+    key_z decimal(19,2) NULL,
+    version_sequence bigint NULL,
+    model_last_update datetime2 NULL,
+    version_last_update datetime2 NULL,
+    user_id int NULL,
+    login_id nvarchar(256) NULL,
+    user_name nvarchar(256) NULL,
+    company_name nvarchar(256) NULL
 );
 
 INSERT INTO #eqp (
     instance_id, instance_nm, division_name, sub1, sub2,
     model_type, family_key,
-    pos_x, pos_y, pos_z, key_x, key_y, key_z
+    pos_x, pos_y, pos_z, key_x, key_y, key_z,
+    version_sequence, model_last_update, version_last_update,
+    user_id, login_id, user_name, company_name
 )
 SELECT
     CONVERT(uniqueidentifier, mi.INSTANCE_ID),
@@ -75,7 +93,14 @@ SELECT
     CONVERT(decimal(19,2), mi.POSZ),
     CONVERT(decimal(19,2), mi.POSX),
     CONVERT(decimal(19,2), mi.POSY),
-    CONVERT(decimal(19,2), mi.POSZ)
+    CONVERT(decimal(19,2), mi.POSZ),
+    CONVERT(bigint, mi.VERSION_SEQUENCE),
+    mi.LAST_UPDATE,
+    v.LAST_UPDATE,
+    CONVERT(int, v.USER_ID),
+    CONVERT(nvarchar(256), nu.LOGIN_ID),
+    CONVERT(nvarchar(256), nu.USER_NAME),
+    CONVERT(nvarchar(256), nu.COMPANY_NAME)
 FROM remote_monami.monami.dbo.tb_modelinstances AS mi WITH (NOLOCK)
 LEFT JOIN remote_monami.monami.dbo.tb_modeltemplates AS mt WITH (NOLOCK)
     ON mt.MODEL_TEMPLATE_ID = mi.MODEL_TEMPLATE_ID
@@ -92,6 +117,10 @@ LEFT JOIN remote_monami.monami.dbo.tb_division AS div2 WITH (NOLOCK)
     ON LOWER(CONVERT(nvarchar(36), CONVERT(uniqueidentifier, div2.DIVISION_ID)))
        = LOWER(LTRIM(RTRIM(CONVERT(nvarchar(128), mt.SUBDIVISION_2_ID))))
    AND div2.version_sequence < 1000000000
+LEFT JOIN remote_monami.monami.dbo.TB_VERSIONS AS v WITH (NOLOCK)
+    ON v.VERSION_NUMBER = mi.VERSION_SEQUENCE
+LEFT JOIN remote_monami.monami.dbo.TB_NEW_USERS AS nu WITH (NOLOCK)
+    ON nu.USER_ID = v.USER_ID
 WHERE mi.version_sequence < 1000000000
   AND CONVERT(int, div0.DIVISION_TYPE) = 0
   AND NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(256), div1.DIVISION_VALUE))), N'') IS NOT NULL
@@ -167,11 +196,22 @@ CREATE TABLE #dup_xyz (
     key_x decimal(19,2) NOT NULL,
     key_y decimal(19,2) NOT NULL,
     key_z decimal(19,2) NOT NULL,
-    eqp_count int NOT NULL
+    eqp_count int NOT NULL,
+    latest_model_last_update datetime2 NULL,
+    latest_version_last_update datetime2 NULL
 );
 
-INSERT INTO #dup_xyz (key_x, key_y, key_z, eqp_count)
-SELECT key_x, key_y, key_z, COUNT(*)
+INSERT INTO #dup_xyz (
+    key_x, key_y, key_z, eqp_count,
+    latest_model_last_update, latest_version_last_update
+)
+SELECT
+    key_x,
+    key_y,
+    key_z,
+    COUNT(*),
+    MAX(model_last_update),
+    MAX(version_last_update)
 FROM #eqp
 GROUP BY key_x, key_y, key_z
 HAVING COUNT(*) >= 2;
@@ -204,11 +244,13 @@ SELECT
     d.key_y AS pos_y,
     d.key_z AS pos_z,
     d.eqp_count,
+    d.latest_model_last_update,
+    d.latest_version_last_update,
     N'XYZ 동일' AS dup_kind
 FROM #dup_xyz AS d
-ORDER BY d.eqp_count DESC, d.key_x, d.key_y, d.key_z;
+ORDER BY d.eqp_count DESC, d.latest_model_last_update DESC, d.key_x, d.key_y, d.key_z;
 
--- 결과 2: XYZ 동일 중복 설비 상세
+-- 결과 2: XYZ 동일 중복 설비 상세 (+ user / last_update)
 SELECT
     d.eqp_count,
     e.key_x AS pos_x,
@@ -222,6 +264,13 @@ SELECT
     e.sub2 AS subdivision2,
     e.model_type,
     e.family_key,
+    e.version_sequence,
+    e.model_last_update,
+    e.version_last_update,
+    e.user_id,
+    e.login_id,
+    e.user_name,
+    e.company_name,
     e.instance_id
 FROM #eqp AS e
 INNER JOIN #dup_xyz AS d
@@ -230,7 +279,15 @@ INNER JOIN #dup_xyz AS d
    AND d.key_z = e.key_z
 LEFT JOIN #eqp_attr AS a
     ON a.owner_id = e.instance_id
-ORDER BY d.eqp_count DESC, e.key_x, e.key_y, e.key_z, a.tag, e.instance_nm, e.instance_id;
+ORDER BY
+    d.eqp_count DESC,
+    e.key_x,
+    e.key_y,
+    e.key_z,
+    e.model_last_update DESC,
+    a.tag,
+    e.instance_nm,
+    e.instance_id;
 
 -- 결과 3: XY만 같고 Z가 다른 그룹(참고)
 SELECT
