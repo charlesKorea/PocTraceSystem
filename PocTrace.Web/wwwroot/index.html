@@ -26,7 +26,7 @@
       <button type="button" class="nav-item" id="nav-nozzle" data-nav="nozzle" data-i18n="navNozzle" hidden>노즐검수</button>
       <p class="sidebar-label" data-i18n="navSpare">Spare 노즐</p>
       <button type="button" class="nav-item" id="nav-spare-heatmap" data-nav="spare-heatmap" data-i18n="navSpareHeatmap">Spare 용량 히트맵</button>
-      <button type="button" class="nav-item" id="nav-what-if" data-nav="what-if" data-i18n="navWhatIf">What-if 배치</button>
+      <button type="button" class="nav-item" id="nav-what-if" data-nav="what-if" data-i18n="navWhatIf">노즐 매칭 시뮬레이터</button>
       <p class="sidebar-label" data-i18n="navMore">기타</p>
       <a class="nav-item nav-link" href="/history.html" data-i18n="historyLink">검수 기록</a>
       <button type="button" class="nav-item" id="nav-settings" data-nav="settings" data-i18n="navSettings">설정</button>
@@ -278,7 +278,7 @@
 
     <section class="panel-stack card panel" id="panel-spare-heatmap" role="tabpanel" data-panel="spare-heatmap" hidden>
       <div class="cache-mount" data-cache-for="spare-heatmap"></div>
-      <p class="hint" data-i18n="spareHeatmapBody">Line Cache를 올린 뒤 UT별 빈 노즐·Size 합을 XY 타일로 집계합니다.</p>
+      <p class="hint" data-i18n="spareHeatmapBody">Line Cache를 올린 뒤 Spare Nozzle Hitmap(빈 노즐 용량)을 XY 그림으로 봅니다. 표는 보조 요약입니다.</p>
       <div class="row gap">
         <label><span data-i18n="spareUtFilter">UT 필터</span>
           <input id="spareUtFilter" type="text" placeholder="GN2" />
@@ -286,51 +286,123 @@
         <label><span data-i18n="spareTileMm">타일(mm)</span>
           <input id="spareTileMm" type="number" value="5000" min="1000" step="1000" />
         </label>
+        <label><span data-i18n="spareHeatMetric">색상 기준</span>
+          <select id="spareHeatMetric">
+            <option value="count" data-i18n="spareHeatMetricCount">노즐 수</option>
+            <option value="size" data-i18n="spareHeatMetricSize">Size 합</option>
+          </select>
+        </label>
         <button type="button" class="primary" id="spareHeatmapBtn" data-i18n="spareHeatmapRun">히트맵 조회</button>
       </div>
       <p class="hint" id="spareHeatmapStatus"></p>
+      <div class="spare-heat-board">
+        <canvas id="spareHeatCanvas" width="960" height="520" aria-label="Spare nozzle hitmap"></canvas>
+        <div class="spare-heat-legend" id="spareHeatLegend"></div>
+      </div>
+      <p class="hint" id="spareHeatHover"></p>
+      <details class="spare-help">
+        <summary data-i18n="spareHeatHelpTitle">열 의미 도움말</summary>
+        <ul class="hint" data-i18n-html="spareHeatHelpBody">
+          <li><b>UT</b> — Utility Name. 빈 노즐의 유틸리티.</li>
+          <li><b>노즐 수</b> — 타일(또는 UT) 안의 Spare/Outlet 빈 노즐 POC 개수.</li>
+          <li><b>SizeΣ</b> — 빈 노즐 Size 합(용량 근사).</li>
+          <li><b>TX/TY</b> — XY를 타일(mm)로 나눈 격자 인덱스.</li>
+          <li><b>CX/CY</b> — 해당 타일 중심 좌표(mm).</li>
+        </ul>
+      </details>
       <div class="table-wrap">
         <table id="spareHeatmapUtTable">
-          <thead><tr><th>UT</th><th>Nozzle</th><th>SizeΣ</th></tr></thead>
+          <thead><tr>
+            <th title="Utility Name">UT</th>
+            <th title="빈 노즐 POC 개수" data-i18n="spareColNozzleCount">노즐 수</th>
+            <th title="Size 합" data-i18n="spareColSizeSum">SizeΣ</th>
+          </tr></thead>
           <tbody id="spareHeatmapUtRows"></tbody>
         </table>
       </div>
-      <div class="table-wrap">
-        <table id="spareHeatmapTileTable">
-          <thead><tr><th>TX</th><th>TY</th><th>UT</th><th>Count</th><th>SizeΣ</th><th>CX</th><th>CY</th></tr></thead>
-          <tbody id="spareHeatmapTileRows"></tbody>
-        </table>
-      </div>
+      <details class="spare-tile-table">
+        <summary data-i18n="spareTileTableTitle">타일 표 (보조)</summary>
+        <div class="table-wrap">
+          <table id="spareHeatmapTileTable">
+            <thead><tr>
+              <th title="타일 X 인덱스">TX</th>
+              <th title="타일 Y 인덱스">TY</th>
+              <th title="Utility Name">UT</th>
+              <th title="빈 노즐 개수" data-i18n="spareColNozzleCount">노즐 수</th>
+              <th title="Size 합">SizeΣ</th>
+              <th title="타일 중심 X(mm)">CX</th>
+              <th title="타일 중심 Y(mm)">CY</th>
+            </tr></thead>
+            <tbody id="spareHeatmapTileRows"></tbody>
+          </table>
+        </div>
+      </details>
     </section>
 
     <section class="panel-stack card panel" id="panel-what-if" role="tabpanel" data-panel="what-if" hidden>
       <div class="cache-mount" data-cache-for="what-if"></div>
-      <p class="hint" data-i18n="whatIfBody">설비 Tag/건설코드로 빈 노즐을 매칭합니다. XYZ 오프셋은 DB에 쓰지 않는 What-if입니다. Sub1에 main/sub가 있는 설비만 대상입니다.</p>
+      <p class="hint" data-i18n="whatIfBody">설비 Tag/건설코드로 빈 노즐을 매칭합니다. Sub1에 main 포함 설비·POC 좌표를 기본으로 보여 주고, ΔXYZ는 DB에 쓰지 않는 가정 이동입니다.</p>
       <div class="row gap">
         <label><span data-i18n="spareLookup">조회</span>
           <select id="spareLookupKind">
             <option value="tag">Tag</option>
-            <option value="construction">Construction</option>
+            <option value="construction" data-i18n="spareLookupConstruction">건설코드</option>
           </select>
         </label>
         <label class="grow"><span data-i18n="spareKey">키</span>
           <input id="spareKey" type="text" data-i18n-placeholder="spareKeyPh" placeholder="설비 Tag 또는 건설코드" />
         </label>
+        <button type="button" id="sparePreviewBtn" data-i18n="sparePreviewRun">main 좌표 불러오기</button>
+      </div>
+      <div class="row gap spare-main-coords">
+        <label><span data-i18n="spareMainTag">main Tag</span><input id="spareMainTag" type="text" readonly /></label>
+        <label><span data-i18n="spareMainName">Object Name</span><input id="spareMainName" type="text" readonly /></label>
+        <label><span data-i18n="spareMainCode">건설코드</span><input id="spareMainCode" type="text" readonly /></label>
+        <label><span data-i18n="spareMainPoc">기준 POC</span><input id="spareMainPoc" type="text" readonly /></label>
       </div>
       <div class="row gap">
-        <label>ΔX<input id="spareDx" type="number" value="0" step="1" /></label>
-        <label>ΔY<input id="spareDy" type="number" value="0" step="1" /></label>
-        <label>ΔZ<input id="spareDz" type="number" value="0" step="1" /></label>
+        <label title="main Sub1 설비 POC X(mm)"><span data-i18n="spareBaseX">기준 X</span><input id="spareBaseX" type="number" value="0" step="1" readonly /></label>
+        <label title="main Sub1 설비 POC Y(mm)"><span data-i18n="spareBaseY">기준 Y</span><input id="spareBaseY" type="number" value="0" step="1" readonly /></label>
+        <label title="main Sub1 설비 POC Z(mm)"><span data-i18n="spareBaseZ">기준 Z</span><input id="spareBaseZ" type="number" value="0" step="1" readonly /></label>
+        <label title="가정 이동 mm"><span>ΔX</span><input id="spareDx" type="number" value="0" step="1" /></label>
+        <label title="가정 이동 mm"><span>ΔY</span><input id="spareDy" type="number" value="0" step="1" /></label>
+        <label title="가정 이동 mm"><span>ΔZ</span><input id="spareDz" type="number" value="0" step="1" /></label>
+      </div>
+      <div class="row gap">
         <button type="button" class="primary" id="spareMatchBtn" data-i18n="spareMatchRun">매칭 실행</button>
         <button type="button" id="spareExcelBtn" data-i18n="excel">Excel 받기</button>
         <button type="button" id="spareHtmlBtn" data-i18n="html">HTML 받기</button>
       </div>
       <p class="hint" id="spareMatchStatus"></p>
+      <details class="spare-help">
+        <summary data-i18n="spareMatchHelpTitle">열 의미 도움말</summary>
+        <ul class="hint" data-i18n-html="spareMatchHelpBody">
+          <li><b>상태</b> — 매칭/제외/미매칭.</li>
+          <li><b>사유</b> — 제외·미매칭 이유(한글).</li>
+          <li><b>Object Name / Tag / 건설코드</b> — 설비 식별.</li>
+          <li><b>설비 POC·Size·XYZ</b> — 설비 쪽 POC 좌표와 Size.</li>
+          <li><b>노즐 Name·Numeric·Size</b> — 매칭된 빈 노즐.</li>
+          <li><b>거리·점수</b> — 직선거리(m)와 연결 가능성 스코어.</li>
+        </ul>
+      </details>
       <div class="table-wrap">
         <table id="spareMatchTable">
           <thead>
             <tr>
-              <th>Status</th><th>Reason</th><th>Eqp</th><th>UT</th><th>Dist(m)</th><th>Score</th><th>Nozzle</th><th>ConnTag</th>
+              <th data-i18n="spareColStatus">상태</th>
+              <th data-i18n="spareColReason">사유</th>
+              <th data-i18n="spareColEqpName">Object Name</th>
+              <th data-i18n="spareColEqpTag">Tag</th>
+              <th data-i18n="spareColCode">건설코드</th>
+              <th data-i18n="spareColEqpPoc">설비POC</th>
+              <th>UT</th>
+              <th data-i18n="spareColEqpSize">설비Size</th>
+              <th data-i18n="spareColEqpXyz">POC XYZ</th>
+              <th data-i18n="spareColNozName">노즐Name</th>
+              <th data-i18n="spareColNozNum">노즐Numeric</th>
+              <th data-i18n="spareColNozSize">노즐Size</th>
+              <th data-i18n="spareColDist">거리(m)</th>
+              <th data-i18n="spareColScore">점수</th>
             </tr>
           </thead>
           <tbody id="spareMatchRows"></tbody>
@@ -418,36 +490,69 @@
         navNozzle: "노즐검수",
         navSpare: "Spare 노즐",
         navSpareHeatmap: "Spare 용량 히트맵",
-        navWhatIf: "What-if 배치",
+        navWhatIf: "노즐 매칭 시뮬레이터",
         navSettings: "설정",
         pageTitlePipe: "Pipe 검수",
         pageTitleDemo: "철거",
         pageTitleNozzle: "노즐검수",
-        pageTitleSpareHeatmap: "Spare 용량 히트맵",
-        pageTitleWhatIf: "What-if 배치",
+        pageTitleSpareHeatmap: "Spare Nozzle Hitmap",
+        pageTitleWhatIf: "노즐 매칭 시뮬레이터",
         demoLead: "Line Cache를 올린 뒤 목록을 검증·실행합니다.",
         nozzleLead: "Line Cache를 올린 뒤 노즐 키를 입력합니다.",
-        spareHeatmapLead: "Cache를 올린 뒤 UT·타일로 빈 노즐 용량을 봅니다.",
-        whatIfLead: "Cache를 올린 뒤 설비 위치를 가정해 재매칭합니다.",
-        spareHeatmapBody: "Line Cache를 올린 뒤 UT별 빈 노즐·Size 합을 XY 타일로 집계합니다.",
-        whatIfBody: "설비 Tag/건설코드로 빈 노즐을 매칭합니다. XYZ 오프셋은 DB에 쓰지 않는 What-if입니다. Sub1에 main/sub가 있는 설비만 대상입니다.",
+        spareHeatmapLead: "Cache를 올린 뒤 Spare Nozzle Hitmap 그림으로 빈 노즐 용량을 봅니다.",
+        whatIfLead: "Cache를 올린 뒤 main 설비 좌표 기준으로 빈 노즐을 매칭·가정 이동합니다.",
+        spareHeatmapBody: "Line Cache를 올린 뒤 Spare Nozzle Hitmap(빈 노즐 용량)을 XY 그림으로 봅니다. 표는 보조 요약입니다.",
+        whatIfBody: "설비 Tag/건설코드로 빈 노즐을 매칭합니다. Sub1에 main 포함 설비·POC 좌표를 기본으로 보여 주고, ΔXYZ는 DB에 쓰지 않는 가정 이동입니다.",
         spareHeatmapPending: "",
         whatIfPending: "",
         spareUtFilter: "UT 필터",
         spareTileMm: "타일(mm)",
+        spareHeatMetric: "색상 기준",
+        spareHeatMetricCount: "노즐 수",
+        spareHeatMetricSize: "Size 합",
         spareHeatmapRun: "히트맵 조회",
+        spareHeatHelpTitle: "열 의미 도움말",
+        spareHeatHelpBody: "",
+        spareTileTableTitle: "타일 표 (보조)",
+        spareColNozzleCount: "노즐 수",
+        spareColSizeSum: "SizeΣ",
         spareLookup: "조회",
+        spareLookupConstruction: "건설코드",
         spareKey: "키",
         spareKeyPh: "설비 Tag 또는 건설코드",
+        sparePreviewRun: "main 좌표 불러오기",
+        spareMainTag: "main Tag",
+        spareMainName: "Object Name",
+        spareMainCode: "건설코드",
+        spareMainPoc: "기준 POC",
+        spareBaseX: "기준 X",
+        spareBaseY: "기준 Y",
+        spareBaseZ: "기준 Z",
         spareMatchRun: "매칭 실행",
+        spareMatchHelpTitle: "열 의미 도움말",
+        spareColStatus: "상태",
+        spareColReason: "사유",
+        spareColEqpName: "Object Name",
+        spareColEqpTag: "Tag",
+        spareColCode: "건설코드",
+        spareColEqpPoc: "설비POC",
+        spareColEqpSize: "설비Size",
+        spareColEqpXyz: "POC XYZ",
+        spareColNozName: "노즐Name",
+        spareColNozNum: "노즐Numeric",
+        spareColNozSize: "노즐Size",
+        spareColDist: "거리(m)",
+        spareColScore: "점수",
         spareNeedCache: "먼저 Line Cache를 불러오세요.",
         spareNeedKey: "키를 입력하세요.",
         spareHeatmapDone: "빈 노즐 {n} · 타일 {t}",
-        spareMatchDone: "Matched {m} · Skip {s} · Unmatched {u}",
+        spareMatchDone: "매칭 {m} · 제외 {s} · 미매칭 {u}",
+        sparePreviewDone: "main 기준 좌표를 채웠습니다.",
+        sparePreviewFail: "설비를 찾지 못했습니다.",
         stepDemo: "2 · 목록 · 검증",
         stepNozzle: "2 · 키 · 추적",
-        stepSpareHeatmap: "2 · UT · 타일",
-        stepWhatIf: "2 · 설비 · 오프셋",
+        stepSpareHeatmap: "2 · UT · 히트맵",
+        stepWhatIf: "2 · main · 매칭",
         settingsEyebrow: "환경",
         settingsTheme: "테마",
         settingsThemeHint: "라이트·다크 모드를 전환합니다.",
@@ -606,36 +711,69 @@
         navNozzle: "管嘴检查",
         navSpare: "Spare 管嘴",
         navSpareHeatmap: "Spare 容量热图",
-        navWhatIf: "What-if 布置",
+        navWhatIf: "管嘴匹配模拟器",
         navSettings: "设置",
         pageTitlePipe: "Pipe 检查",
         pageTitleDemo: "拆除",
         pageTitleNozzle: "管嘴检查",
-        pageTitleSpareHeatmap: "Spare 容量热图",
-        pageTitleWhatIf: "What-if 布置",
+        pageTitleSpareHeatmap: "Spare Nozzle Hitmap",
+        pageTitleWhatIf: "管嘴匹配模拟器",
         demoLead: "载入 Line Cache 后再校验并执行列表。",
         nozzleLead: "载入 Line Cache 后再输入管嘴 Key。",
-        spareHeatmapLead: "载入 Cache 后按 UT·瓦片查看空管嘴容量。",
-        whatIfLead: "载入 Cache 后假设设备位置并重新匹配。",
-        spareHeatmapBody: "载入 Line Cache 后，按 UT 将空管嘴 Size 合计为 XY 瓦片。",
-        whatIfBody: "用设备 Tag/建设代码匹配空管嘴。XYZ 偏移为 What-if，不写入 DB。仅 Sub1 含 main/sub 的设备。",
+        spareHeatmapLead: "载入 Cache 后以 Spare Nozzle Hitmap 查看空管嘴容量。",
+        whatIfLead: "载入 Cache 后按 main 设备坐标匹配空管嘴并可假设移动。",
+        spareHeatmapBody: "载入 Line Cache 后以 Spare Nozzle Hitmap 图显示空管嘴容量，表格为辅助。",
+        whatIfBody: "用设备 Tag/建设代码匹配空管嘴。默认显示 Sub1 含 main 的设备与 POC 坐标，ΔXYZ 为不写入 DB 的假设移动。",
         spareHeatmapPending: "",
         whatIfPending: "",
         spareUtFilter: "UT 筛选",
         spareTileMm: "瓦片(mm)",
+        spareHeatMetric: "颜色依据",
+        spareHeatMetricCount: "管嘴数",
+        spareHeatMetricSize: "Size 合计",
         spareHeatmapRun: "查询热图",
+        spareHeatHelpTitle: "列含义帮助",
+        spareHeatHelpBody: "",
+        spareTileTableTitle: "瓦片表（辅助）",
+        spareColNozzleCount: "管嘴数",
+        spareColSizeSum: "SizeΣ",
         spareLookup: "查询方式",
+        spareLookupConstruction: "建设代码",
         spareKey: "键",
         spareKeyPh: "设备 Tag 或建设代码",
+        sparePreviewRun: "载入 main 坐标",
+        spareMainTag: "main Tag",
+        spareMainName: "Object Name",
+        spareMainCode: "建设代码",
+        spareMainPoc: "基准 POC",
+        spareBaseX: "基准 X",
+        spareBaseY: "基准 Y",
+        spareBaseZ: "基准 Z",
         spareMatchRun: "执行匹配",
+        spareMatchHelpTitle: "列含义帮助",
+        spareColStatus: "状态",
+        spareColReason: "原因",
+        spareColEqpName: "Object Name",
+        spareColEqpTag: "Tag",
+        spareColCode: "建设代码",
+        spareColEqpPoc: "设备POC",
+        spareColEqpSize: "设备Size",
+        spareColEqpXyz: "POC XYZ",
+        spareColNozName: "管嘴Name",
+        spareColNozNum: "管嘴Numeric",
+        spareColNozSize: "管嘴Size",
+        spareColDist: "距离(m)",
+        spareColScore: "分数",
         spareNeedCache: "请先载入 Line Cache。",
         spareNeedKey: "请输入键。",
         spareHeatmapDone: "空管嘴 {n} · 瓦片 {t}",
-        spareMatchDone: "Matched {m} · Skip {s} · Unmatched {u}",
+        spareMatchDone: "匹配 {m} · 排除 {s} · 未匹配 {u}",
+        sparePreviewDone: "已填入 main 基准坐标。",
+        sparePreviewFail: "未找到设备。",
         stepDemo: "2 · 列表 · 校验",
         stepNozzle: "2 · Key · 追踪",
-        stepSpareHeatmap: "2 · UT · 瓦片",
-        stepWhatIf: "2 · 设备 · 偏移",
+        stepSpareHeatmap: "2 · UT · 热图",
+        stepWhatIf: "2 · main · 匹配",
         settingsEyebrow: "环境",
         settingsTheme: "主题",
         settingsThemeHint: "切换浅色·深色模式。",
@@ -835,6 +973,14 @@
             <li>키를 한 줄에 하나씩 넣고 <b>노즐추적 실행</b>을 누릅니다. 한 번에 300개까지입니다.</li>
             <li>진행 표시가 끝나면 표에 키별 추적 상태와 경로 수가 나오고, Excel을 받을 수 있습니다.</li>
           </ol>` },
+        { id: "spare", title: "Spare 노즐", html: `
+          <h3>Spare 용량 히트맵 · 노즐 매칭 시뮬레이터</h3>
+          <ol>
+            <li>사이드바 <b>Spare 노즐</b>에서 <b>Spare 용량 히트맵</b>을 열고 Cache를 올린 뒤 조회합니다. <b>Spare Nozzle Hitmap</b> 그림이 주 결과입니다.</li>
+            <li><b>노즐 매칭 시뮬레이터</b>에서 Tag/건설코드를 넣고 <b>main 좌표 불러오기</b>로 Sub1 main 설비·POC XYZ를 채운 뒤 매칭합니다. ΔXYZ는 DB에 쓰지 않습니다.</li>
+            <li>HTML 받기의 3D canvas에서 설비/노즐/거리 라벨 on·off와 드래그 회전·휠 줌을 씁니다.</li>
+          </ol>
+          <p class="tip">연결 점수·SLA 초과는 매칭 표와 Excel/HTML에 같이 나옵니다. 양방향 모순·spare 해시 배너 등 일부 혁신은 아직 후속입니다.</p>` },
         { id: "history", title: "검수 기록", html: `
           <h3>검수 기록</h3>
           <ol>
@@ -899,6 +1045,13 @@
             <li>载入Cache后选择 Key 类型：<b>BIM ID</b>、<b>Instance</b> 或 <b>GUID</b>。</li>
             <li>每行填一个 Key，点击<b>执行 Nozzle Trace</b>。一次最多 300 个。</li>
             <li>进度结束后，表格显示每个 Key 的 Trace 状态和路径数，并可下载 Excel。</li>
+          </ol>` },
+        { id: "spare", title: "Spare 管嘴", html: `
+          <h3>Spare 容量热图 · 管嘴匹配模拟器</h3>
+          <ol>
+            <li>侧栏 <b>Spare 管嘴</b> 打开 <b>Spare 容量热图</b>，载入 Cache 后查询。<b>Spare Nozzle Hitmap</b> 图为主结果。</li>
+            <li>在 <b>管嘴匹配模拟器</b> 输入 Tag/建设代码，用 <b>载入 main 坐标</b> 填入 Sub1 main 设备与 POC XYZ 后再匹配。ΔXYZ 不写入 DB。</li>
+            <li>下载的 HTML 3D canvas 可开关设备/管嘴/距离标签，并支持拖拽旋转与滚轮缩放。</li>
           </ol>` },
         { id: "history", title: "检查记录", html: `
           <h3>检查记录</h3>
@@ -2156,6 +2309,8 @@
       return line && line.db ? line.db : "";
     }
 
+    var spareHeatData = null;
+
     function spareBody() {
       return {
         db: selectedDbName(),
@@ -2166,6 +2321,81 @@
         offsetZ: Number(($("spareDz") && $("spareDz").value) || 0),
         radiusMm: 50000
       };
+    }
+
+    function heatColor(t) {
+      var r = Math.round(255 * Math.min(1, t * 1.2));
+      var g = Math.round(220 * (1 - t));
+      var b = Math.round(80 + 40 * (1 - t));
+      return "rgb(" + r + "," + g + "," + b + ")";
+    }
+
+    function drawSpareHeatmap(data) {
+      var canvas = $("spareHeatCanvas");
+      if (!canvas || !data) return;
+      var ctx = canvas.getContext("2d");
+      var w = canvas.width;
+      var h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--card-solid") || "#fff";
+      ctx.fillRect(0, 0, w, h);
+      var tiles = data.tiles || [];
+      if (!tiles.length) {
+        ctx.fillStyle = "#8e8e93";
+        ctx.font = "14px sans-serif";
+        ctx.fillText("No spare nozzle tiles", 24, 40);
+        if ($("spareHeatLegend")) $("spareHeatLegend").textContent = "";
+        return;
+      }
+      var minTx = data.minTx != null ? data.minTx : tiles[0].tx;
+      var maxTx = data.maxTx != null ? data.maxTx : tiles[0].tx;
+      var minTy = data.minTy != null ? data.minTy : tiles[0].ty;
+      var maxTy = data.maxTy != null ? data.maxTy : tiles[0].ty;
+      for (var i = 0; i < tiles.length; i++) {
+        minTx = Math.min(minTx, tiles[i].tx);
+        maxTx = Math.max(maxTx, tiles[i].tx);
+        minTy = Math.min(minTy, tiles[i].ty);
+        maxTy = Math.max(maxTy, tiles[i].ty);
+      }
+      var pad = 36;
+      var cols = Math.max(1, maxTx - minTx + 1);
+      var rows = Math.max(1, maxTy - minTy + 1);
+      var cellW = (w - pad * 2) / cols;
+      var cellH = (h - pad * 2) / rows;
+      var metric = ($("spareHeatMetric") && $("spareHeatMetric").value) || "count";
+      var maxV = metric === "size"
+        ? (data.maxCapacitySizeSum || 1)
+        : (data.maxNozzleCount || 1);
+      if (maxV <= 0) maxV = 1;
+      var agg = {};
+      for (var j = 0; j < tiles.length; j++) {
+        var key = tiles[j].tx + "|" + tiles[j].ty;
+        if (!agg[key]) agg[key] = { tx: tiles[j].tx, ty: tiles[j].ty, v: 0, n: 0, size: 0, ut: [] };
+        var cell = agg[key];
+        cell.n += tiles[j].nozzleCount || 0;
+        cell.size += tiles[j].capacitySizeSum || 0;
+        cell.v = metric === "size" ? cell.size : cell.n;
+        if (tiles[j].utility) cell.ut.push(tiles[j].utility);
+      }
+      Object.keys(agg).forEach(function (k) {
+        var c = agg[k];
+        var x = pad + (c.tx - minTx) * cellW;
+        var y = pad + (maxTy - c.ty) * cellH;
+        var tval = Math.min(1, c.v / maxV);
+        ctx.fillStyle = heatColor(tval);
+        ctx.fillRect(x + 1, y + 1, Math.max(1, cellW - 2), Math.max(1, cellH - 2));
+      });
+      ctx.strokeStyle = "rgba(0,0,0,0.08)";
+      ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
+      ctx.fillStyle = "#6e6e73";
+      ctx.font = "12px sans-serif";
+      ctx.fillText("X →", pad, h - 10);
+      ctx.fillText("Y ↑", 8, pad);
+      if ($("spareHeatLegend")) {
+        $("spareHeatLegend").textContent = (metric === "size" ? "SizeΣ max " : "Count max ")
+          + maxV + " · Spare Nozzle Hitmap";
+      }
+      canvas._spareAgg = { agg: agg, minTx: minTx, maxTx: maxTx, minTy: minTy, maxTy: maxTy, pad: pad, cellW: cellW, cellH: cellH, metric: metric };
     }
 
     function runSpareHeatmap() {
@@ -2187,10 +2417,12 @@
             return;
           }
           var data = result.data;
+          spareHeatData = data;
           $("spareHeatmapStatus").textContent = fill(t("spareHeatmapDone"), {
             n: data.emptyNozzlePocCount,
             t: data.tileCount
           });
+          drawSpareHeatmap(data);
           var utBody = $("spareHeatmapUtRows");
           utBody.innerHTML = "";
           (data.byUtility || []).forEach(function (u) {
@@ -2211,6 +2443,64 @@
           });
         })
         .catch(function () { $("spareHeatmapStatus").textContent = t("requestFail"); });
+    }
+
+    function fmtNum(v) {
+      if (v == null || v === "") return "";
+      var n = Number(v);
+      if (!isFinite(n)) return String(v);
+      return Math.round(n * 1000) / 1000;
+    }
+
+    function applySparePreview(data) {
+      var eq = data && data.defaultEquip;
+      if (!eq) {
+        $("spareMatchStatus").textContent = t("sparePreviewFail");
+        return;
+      }
+      if ($("spareMainTag")) $("spareMainTag").value = eq.tag || "";
+      if ($("spareMainName")) $("spareMainName").value = eq.name || "";
+      if ($("spareMainCode")) $("spareMainCode").value = eq.constructionCode || "";
+      var poc = eq.defaultPoc;
+      if ($("spareMainPoc")) $("spareMainPoc").value = poc ? ((poc.pocName || "") + (poc.utility ? " · " + poc.utility : "")) : "";
+      var x = poc ? poc.posX : eq.posX;
+      var y = poc ? poc.posY : eq.posY;
+      var z = poc ? poc.posZ : eq.posZ;
+      if ($("spareBaseX")) $("spareBaseX").value = fmtNum(x);
+      if ($("spareBaseY")) $("spareBaseY").value = fmtNum(y);
+      if ($("spareBaseZ")) $("spareBaseZ").value = fmtNum(z);
+      if ($("spareDx")) $("spareDx").value = 0;
+      if ($("spareDy")) $("spareDy").value = 0;
+      if ($("spareDz")) $("spareDz").value = 0;
+      $("spareMatchStatus").textContent = t("sparePreviewDone")
+        + (eq.isMainSub1 ? " (main)" : " (fallback)")
+        + " · " + (eq.sub1 || "");
+    }
+
+    function runSparePreview() {
+      if (!cacheReady) {
+        $("spareMatchStatus").textContent = t("spareNeedCache");
+        return;
+      }
+      var body = spareBody();
+      if (!String(body.key || "").trim()) {
+        $("spareMatchStatus").textContent = t("spareNeedKey");
+        return;
+      }
+      $("spareMatchStatus").textContent = "...";
+      fetch("/api/spare/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ db: body.db, lookupKind: body.lookupKind, key: body.key })
+      }).then(function (res) { return res.json().then(function (data) { return { res: res, data: data }; }); })
+        .then(function (result) {
+          if (!result.res.ok) {
+            $("spareMatchStatus").textContent = (result.data && result.data.error) || t("requestFail");
+            return;
+          }
+          applySparePreview(result.data);
+        })
+        .catch(function () { $("spareMatchStatus").textContent = t("requestFail"); });
     }
 
     function runSpareMatch() {
@@ -2242,14 +2532,24 @@
           tbody.innerHTML = "";
           (data.rows || []).forEach(function (r) {
             var tr = document.createElement("tr");
-            if (r.gray || r.status === "Skipped") tr.style.color = "#8e8e93";
-            else if (r.status === "Unmatched") tr.style.color = "#c0504d";
-            tr.innerHTML = "<td>" + esc(r.status) + "</td><td>" + esc(r.reason || "")
-              + "</td><td>" + esc(r.eqpTag || "") + "</td><td>" + esc(r.ut || "")
-              + "</td><td class=\"num\">" + (r.distanceM != null && r.status === "Matched" ? r.distanceM : "")
-              + "</td><td class=\"num\">" + (r.status === "Matched" ? r.score : "")
-              + "</td><td>" + esc(r.nozzleTag || r.nozzleName || "")
-              + "</td><td>" + esc(r.nozzleConnTag || "") + "</td>";
+            var matched = r.statusEn === "Matched" || r.status === "매칭" || r.status === "匹配";
+            var skipped = r.gray || r.statusEn === "Skipped" || r.status === "제외" || r.status === "排除";
+            if (skipped) tr.style.color = "#8e8e93";
+            else if (!matched) tr.style.color = "#c0504d";
+            var xyz = matched || r.equipX != null
+              ? (fmtNum(r.equipX) + ", " + fmtNum(r.equipY) + ", " + fmtNum(r.equipZ))
+              : "";
+            tr.innerHTML = "<td>" + esc(r.status || "") + "</td><td>" + esc(r.reason || "")
+              + "</td><td>" + esc(r.eqpName || "") + "</td><td>" + esc(r.eqpTag || "")
+              + "</td><td>" + esc(r.constructionCode || "")
+              + "</td><td>" + esc(r.equipPocName || "") + "</td><td>" + esc(r.ut || "")
+              + "</td><td class=\"num\">" + (r.equipSize != null ? fmtNum(r.equipSize) : "")
+              + "</td><td class=\"num\">" + xyz
+              + "</td><td>" + esc(r.nozzleName || r.nozzleTag || "")
+              + "</td><td class=\"num\">" + (r.nozzleNumericId != null ? r.nozzleNumericId : "")
+              + "</td><td class=\"num\">" + (matched && r.nozzleSize != null ? fmtNum(r.nozzleSize) : "")
+              + "</td><td class=\"num\">" + (matched && r.distanceM != null ? r.distanceM : "")
+              + "</td><td class=\"num\">" + (matched ? r.score : "") + "</td>";
             tbody.appendChild(tr);
           });
         })
@@ -2285,9 +2585,36 @@
     }
 
     if ($("spareHeatmapBtn")) $("spareHeatmapBtn").onclick = runSpareHeatmap;
+    if ($("spareHeatMetric")) $("spareHeatMetric").onchange = function () { if (spareHeatData) drawSpareHeatmap(spareHeatData); };
+    if ($("spareHeatCanvas")) {
+      $("spareHeatCanvas").onmousemove = function (e) {
+        var meta = this._spareAgg;
+        var hover = $("spareHeatHover");
+        if (!meta || !hover) return;
+        var rect = this.getBoundingClientRect();
+        var mx = (e.clientX - rect.left) * (this.width / rect.width);
+        var my = (e.clientY - rect.top) * (this.height / rect.height);
+        var tx = Math.floor((mx - meta.pad) / meta.cellW) + meta.minTx;
+        var ty = meta.maxTy - Math.floor((my - meta.pad) / meta.cellH);
+        var cell = meta.agg[tx + "|" + ty];
+        if (!cell) { hover.textContent = ""; return; }
+        hover.textContent = "TX " + tx + " · TY " + ty
+          + " · 노즐 " + cell.n + " · SizeΣ " + fmtNum(cell.size)
+          + (cell.ut.length ? " · " + cell.ut.slice(0, 4).join(", ") : "");
+      };
+    }
+    if ($("sparePreviewBtn")) $("sparePreviewBtn").onclick = runSparePreview;
+    if ($("spareKey")) {
+      $("spareKey").addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); runSparePreview(); }
+      });
+      $("spareKey").addEventListener("change", function () {
+        if (cacheReady && String(($("spareKey").value || "")).trim()) runSparePreview();
+      });
+    }
     if ($("spareMatchBtn")) $("spareMatchBtn").onclick = runSpareMatch;
     if ($("spareExcelBtn")) $("spareExcelBtn").onclick = function () { downloadSpare("/api/spare/excel", "SpareNozzle.xlsx"); };
-    if ($("spareHtmlBtn")) $("spareHtmlBtn").onclick = function () { downloadSpare("/api/spare/html", "SpareNozzle.html"); };
+    if ($("spareHtmlBtn")) $("spareHtmlBtn").onclick = function () { downloadSpare("/api/spare/html", "NozzleMatchSim.html"); };
 
     function visibleNav() {
       return Array.prototype.filter.call(document.querySelectorAll(".sidebar-nav .nav-item[data-nav]"), function (button) {

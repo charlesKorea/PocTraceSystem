@@ -18,9 +18,11 @@
 ## UX
 
 - **1순위: 기존 `PocTrace.Web` 통합** (단독 Spare Web/exe UI 분리 비권장).
-- 사이드바: `spare-heatmap`, `what-if` (+ 선택적 매칭 메뉴).
-- Excel/HTML canvas는 Web 다운로드 + Core 보고. 배치 CLI는 2순위.
+- 사이드바: `spare-heatmap`(Spare Nozzle Hitmap 그림), `what-if` 표시명 **노즐 매칭 시뮬레이터**.
+- main Sub1·POC 기준 XYZ 기본 표시, Δ만 What-if. 표 한글 헤더·도움말.
+- Excel/HTML canvas(라벨 on/off·회전)는 Web 다운로드 + Core 보고. 배치 CLI는 2순위.
+- UX 검토·혁신 노출 위치: `docs/VOC_Web_UX_Review_KO.md`.
 
 ## 혁신 (전부 제품)
 
-스코어, Spare 히트맵(Web), What-if(Web), 양방향 모순, 경로 하한, spare 증감, 모바일 표 우선, UT SLA(50 m).
+스코어, Spare 히트맵(Web), 시뮬레이터(Web), 양방향 모순, 경로 하한, spare 증감, 모바일 표 우선, UT SLA(50 m).

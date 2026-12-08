@@ -49,9 +49,13 @@ namespace PocTrace.Core.Engine.SpareNozzle
     {
         public SpareMatchStatus Status { get; set; }
         public string StatusText { get; set; }
+        public string StatusTextKo { get; set; }
         public string ExcludeReason { get; set; }
+        public string ExcludeReasonKo { get; set; }
         public Guid EquipmentId { get; set; }
+        public long EquipmentNumericId { get; set; }
         public string EquipmentTag { get; set; }
+        public string EquipmentName { get; set; }
         public string ConstructionCode { get; set; }
         public string Sub1Name { get; set; }
         public Guid EquipPocId { get; set; }
@@ -62,7 +66,11 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public double EquipX { get; set; }
         public double EquipY { get; set; }
         public double EquipZ { get; set; }
+        public double EquipNodeX { get; set; }
+        public double EquipNodeY { get; set; }
+        public double EquipNodeZ { get; set; }
         public Guid NozzleNodeId { get; set; }
+        public long NozzleNumericId { get; set; }
         public string NozzleTag { get; set; }
         public string NozzleName { get; set; }
         public Guid NozzlePocId { get; set; }
@@ -80,12 +88,57 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public bool GrayExcluded { get; set; }
     }
 
+    public sealed class SpareEquipmentPreview
+    {
+        public string DbName { get; set; }
+        public string InputKey { get; set; }
+        public string LookupKind { get; set; }
+        public int EquipmentCount { get; set; }
+        public List<SpareEquipmentPreviewItem> Equipment { get; set; } = new List<SpareEquipmentPreviewItem>();
+        public List<string> Warnings { get; set; } = new List<string>();
+    }
+
+    public sealed class SpareEquipmentPreviewItem
+    {
+        public Guid EquipmentId { get; set; }
+        public long NumericId { get; set; }
+        public string Tag { get; set; }
+        public string Name { get; set; }
+        public string ConstructionCode { get; set; }
+        public string Sub1Name { get; set; }
+        public double PosX { get; set; }
+        public double PosY { get; set; }
+        public double PosZ { get; set; }
+        public bool IsMainSub1 { get; set; }
+        public List<SparePocPreview> Pocs { get; set; } = new List<SparePocPreview>();
+        public SparePocPreview DefaultPoc { get; set; }
+    }
+
+    public sealed class SparePocPreview
+    {
+        public Guid PocId { get; set; }
+        public string PocName { get; set; }
+        public string UtilityName { get; set; }
+        public string UtilityGroupName { get; set; }
+        public double Size { get; set; }
+        public double PosX { get; set; }
+        public double PosY { get; set; }
+        public double PosZ { get; set; }
+        public bool ExcludedUtGroup { get; set; }
+    }
+
     public sealed class SpareHeatmapReport
     {
         public string DbName { get; set; }
         public double TileMm { get; set; }
         public int EmptyNozzlePocCount { get; set; }
         public int TileCount { get; set; }
+        public int MinTx { get; set; }
+        public int MaxTx { get; set; }
+        public int MinTy { get; set; }
+        public int MaxTy { get; set; }
+        public int MaxNozzleCount { get; set; }
+        public double MaxCapacitySizeSum { get; set; }
         public List<SpareHeatmapTile> Tiles { get; set; } = new List<SpareHeatmapTile>();
         public List<SpareHeatmapUtSummary> ByUtility { get; set; } = new List<SpareHeatmapUtSummary>();
     }

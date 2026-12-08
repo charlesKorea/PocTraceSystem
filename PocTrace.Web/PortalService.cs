@@ -1039,13 +1039,19 @@ namespace PocTrace.Web
                 tileMm = report.TileMm,
                 emptyNozzlePocCount = report.EmptyNozzlePocCount,
                 tileCount = report.TileCount,
+                minTx = report.MinTx,
+                maxTx = report.MaxTx,
+                minTy = report.MinTy,
+                maxTy = report.MaxTy,
+                maxNozzleCount = report.MaxNozzleCount,
+                maxCapacitySizeSum = report.MaxCapacitySizeSum,
                 byUtility = report.ByUtility.Select(u => new
                 {
                     utility = u.UtilityName,
                     nozzleCount = u.NozzleCount,
                     capacitySizeSum = u.CapacitySizeSum
                 }).ToList(),
-                tiles = report.Tiles.Take(2000).Select(t => new
+                tiles = report.Tiles.Take(5000).Select(t => new
                 {
                     tx = t.Tx,
                     ty = t.Ty,
@@ -1055,7 +1061,71 @@ namespace PocTrace.Web
                     nozzleCount = t.NozzleCount,
                     capacitySizeSum = t.CapacitySizeSum
                 }).ToList(),
-                tilesTruncated = report.Tiles.Count > 2000
+                tilesTruncated = report.Tiles.Count > 5000
+            };
+        }
+
+        public object PreviewSpareEquipment(string db, string lookupKind, string key)
+        {
+            db = RequireDb(db);
+            if (string.IsNullOrWhiteSpace(key))
+                throw new PortalInputException(Msg("설비 Tag 또는 건설코드를 입력하세요.", "请输入设备 Tag 或建设代码。"));
+
+            EnsureCacheReady(db);
+            var request = new SpareNozzleMatchRequest
+            {
+                LookupKind = ParseSpareLookup(lookupKind),
+                Key = key.Trim(),
+                IncludePartialTagMatch = true
+            };
+            var preview = new NearestSpareNozzleMatcher(_services.CacheManager).Preview(request);
+            var main = preview.Equipment.FirstOrDefault(e => e.IsMainSub1) ?? preview.Equipment.FirstOrDefault();
+            SparePocPreview defaultPoc = null;
+            if (main != null)
+                defaultPoc = main.DefaultPoc;
+            return new
+            {
+                db = preview.DbName,
+                key = preview.InputKey,
+                lookupKind = preview.LookupKind,
+                equipmentCount = preview.EquipmentCount,
+                warnings = preview.Warnings,
+                defaultEquip = main == null ? null : new
+                {
+                    tag = main.Tag,
+                    name = main.Name,
+                    constructionCode = main.ConstructionCode,
+                    sub1 = main.Sub1Name,
+                    numericId = main.NumericId,
+                    isMainSub1 = main.IsMainSub1,
+                    posX = main.PosX,
+                    posY = main.PosY,
+                    posZ = main.PosZ,
+                    defaultPoc = defaultPoc == null ? null : new
+                    {
+                        pocId = defaultPoc.PocId.ToString(),
+                        pocName = defaultPoc.PocName,
+                        utility = defaultPoc.UtilityName,
+                        size = defaultPoc.Size,
+                        posX = defaultPoc.PosX,
+                        posY = defaultPoc.PosY,
+                        posZ = defaultPoc.PosZ
+                    }
+                },
+                equipment = preview.Equipment.Select(e => new
+                {
+                    tag = e.Tag,
+                    name = e.Name,
+                    constructionCode = e.ConstructionCode,
+                    sub1 = e.Sub1Name,
+                    numericId = e.NumericId,
+                    isMainSub1 = e.IsMainSub1,
+                    posX = e.PosX,
+                    posY = e.PosY,
+                    posZ = e.PosZ,
+                    pocCount = e.Pocs.Count,
+                    defaultPocName = e.DefaultPoc != null ? e.DefaultPoc.PocName : null
+                }).ToList()
             };
         }
 
@@ -1139,21 +1209,30 @@ namespace PocTrace.Web
                 warnings = report.Warnings,
                 rows = report.Rows.Select(r => new
                 {
-                    status = r.StatusText,
-                    reason = r.ExcludeReason,
+                    status = string.IsNullOrEmpty(r.StatusTextKo) ? r.StatusText : r.StatusTextKo,
+                    statusEn = r.StatusText,
+                    reason = string.IsNullOrEmpty(r.ExcludeReasonKo) ? r.ExcludeReason : r.ExcludeReasonKo,
+                    reasonEn = r.ExcludeReason,
                     gray = r.GrayExcluded,
                     eqpTag = r.EquipmentTag,
+                    eqpName = r.EquipmentName,
+                    eqpNumericId = r.EquipmentNumericId == 0 ? (long?)null : r.EquipmentNumericId,
                     constructionCode = r.ConstructionCode,
                     sub1 = r.Sub1Name,
                     equipPocId = r.EquipPocId == Guid.Empty ? null : r.EquipPocId.ToString(),
+                    equipPocName = r.EquipPocName,
                     ut = r.UtilityName,
                     utGroup = r.UtilityGroupName,
                     equipSize = r.EquipSize,
                     equipX = r.EquipX,
                     equipY = r.EquipY,
                     equipZ = r.EquipZ,
+                    equipNodeX = r.EquipNodeX,
+                    equipNodeY = r.EquipNodeY,
+                    equipNodeZ = r.EquipNodeZ,
                     nozzleTag = r.NozzleTag,
                     nozzleName = r.NozzleName,
+                    nozzleNumericId = r.NozzleNumericId == 0 ? (long?)null : r.NozzleNumericId,
                     nozzleConnTag = r.NozzleConnTag,
                     nozzleSize = r.NozzleSize,
                     nozzleX = r.NozzleX,

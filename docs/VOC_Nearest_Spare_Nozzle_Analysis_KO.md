@@ -176,8 +176,8 @@ IsEmptyNozzlePoc(poc, cache) =
 
 | 메뉴 | `data-nav` | 비고 |
 |------|------------|------|
-| Spare 용량 히트맵 | `spare-heatmap` | Cache 로드 후 타일·UT 필터 |
-| What-if 배치 | `what-if` | Cache 로드 후 Tag/건설코드·오프셋 |
+| Spare 용량 히트맵 | `spare-heatmap` | Spare Nozzle Hitmap 그림 + UT 필터·열 도움말 |
+| 노즐 매칭 시뮬레이터 | `what-if` | 표시명 변경. main Sub1 좌표 기본·Δ오프셋·한글 표·HTML 3D |
 
 메뉴 셸은 wwwroot에 두고, 매칭·타일 API는 Core 서비스 연동 후 채운다. Size 용량(3.3.7)이 히트맵 잔여 슬롯·스코어의 공통 분모다.
 

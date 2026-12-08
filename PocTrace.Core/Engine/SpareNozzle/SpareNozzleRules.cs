@@ -186,5 +186,38 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 return false;
             return text.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0;
         }
+
+        public static bool IsMainSub1(string sub1Name)
+        {
+            return ContainsIgnoreCase(sub1Name, "main");
+        }
+
+        public static string StatusKo(SpareMatchStatus status)
+        {
+            switch (status)
+            {
+                case SpareMatchStatus.Matched: return "매칭";
+                case SpareMatchStatus.Skipped: return "제외";
+                case SpareMatchStatus.Unmatched: return "미매칭";
+                default: return status.ToString();
+            }
+        }
+
+        public static string ReasonKo(string reason)
+        {
+            if (string.IsNullOrWhiteSpace(reason))
+                return "";
+            switch (reason)
+            {
+                case "DeleteConstruction": return "건설코드 Delete 제외";
+                case "Sub1NotMainOrSub": return "Sub1에 main/sub 없음";
+                case "NoPocs": return "설비 POC 없음";
+                case "ExcludedUtGroup": return "UT Group exhaust/foreline 제외";
+                case "InvalidCoords": return "POC 좌표 없음(0,0,0)";
+                case "NoCandidateInRadius": return "반경 내 빈 노즐 없음";
+                case "CapacityExhausted": return "노즐 Size 용량 초과";
+                default: return reason;
+            }
+        }
     }
 }

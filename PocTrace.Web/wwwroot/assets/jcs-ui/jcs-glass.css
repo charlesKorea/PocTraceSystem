@@ -685,6 +685,45 @@ tr.issue td { background: var(--chip); color: var(--text); white-space: pre-wrap
 .nav-item[data-nav="nozzle"] { --ico: var(--ico-crosshair); }
 .nav-item[data-nav="spare-heatmap"] { --ico: var(--ico-layers); }
 .nav-item[data-nav="what-if"] { --ico: var(--ico-search); }
+.spare-heat-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+#spareHeatCanvas {
+  width: 100%;
+  max-width: 960px;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card-solid);
+  display: block;
+}
+.spare-heat-legend,
+#spareHeatHover {
+  font-size: 12px;
+  color: var(--muted);
+  min-height: 1.2em;
+}
+.spare-help,
+.spare-tile-table {
+  margin: 8px 0 14px;
+  font-size: 13px;
+}
+.spare-help summary,
+.spare-tile-table summary {
+  cursor: pointer;
+  color: var(--text);
+  font-weight: 600;
+}
+.spare-help ul {
+  margin: 8px 0 0;
+  padding-left: 1.2em;
+}
+.spare-main-coords label input[readonly] {
+  background: var(--chip);
+}
 .nav-item.nav-link { --ico: var(--ico-history); }
 .nav-item[data-nav="settings"] { --ico: var(--ico-help); }
 .nav-item:hover { background: var(--chip); color: var(--text); }

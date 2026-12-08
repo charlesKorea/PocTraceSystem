@@ -348,6 +348,16 @@ namespace PocTrace.Web
                     return;
                 }
 
+                if (method == "POST" && path == "/api/spare/preview")
+                {
+                    var body = ReadJson(context.Request);
+                    WriteJson(context, 200, _portal.PreviewSpareEquipment(
+                        Value(body, "db"),
+                        Value(body, "lookupKind"),
+                        Value(body, "key")));
+                    return;
+                }
+
                 if (method == "GET" && path == "/api/spare/heatmap")
                 {
                     WriteJson(context, 200, _portal.RunSpareHeatmap(

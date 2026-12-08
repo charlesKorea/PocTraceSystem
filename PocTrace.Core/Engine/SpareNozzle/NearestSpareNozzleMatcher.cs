@@ -215,7 +215,94 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 .OrderByDescending(u => u.NozzleCount)
                 .ThenBy(u => u.UtilityName, StringComparer.OrdinalIgnoreCase)
                 .ToList();
+            if (report.Tiles.Count > 0)
+            {
+                report.MinTx = report.Tiles.Min(t => t.Tx);
+                report.MaxTx = report.Tiles.Max(t => t.Tx);
+                report.MinTy = report.Tiles.Min(t => t.Ty);
+                report.MaxTy = report.Tiles.Max(t => t.Ty);
+                report.MaxNozzleCount = report.Tiles.Max(t => t.NozzleCount);
+                report.MaxCapacitySizeSum = report.Tiles.Max(t => t.CapacitySizeSum);
+            }
             return report;
+        }
+
+        public SpareEquipmentPreview Preview(SpareNozzleMatchRequest request)
+        {
+            if (request == null)
+                throw new ArgumentNullException(nameof(request));
+            var preview = new SpareEquipmentPreview
+            {
+                DbName = _cache.DbName,
+                InputKey = request.Key,
+                LookupKind = request.LookupKind.ToString()
+            };
+            if (string.IsNullOrWhiteSpace(request.Key))
+            {
+                preview.Warnings.Add("EMPTY_KEY");
+                return preview;
+            }
+
+            var equipment = ResolveEquipment(request);
+            preview.EquipmentCount = equipment.Count;
+            if (equipment.Count == 0)
+            {
+                preview.Warnings.Add("EQUIPMENT_NOT_FOUND");
+                return preview;
+            }
+
+            // Sub1에 main 포함 설비를 앞으로. 없으면 전체(sub 포함 대상 포함).
+            var ordered = equipment
+                .OrderByDescending(e => SpareNozzleRules.IsMainSub1(e.Sub1Name))
+                .ThenBy(e => e.Tag ?? string.Empty, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            for (int i = 0; i < ordered.Count; i++)
+            {
+                var eq = ordered[i];
+                var item = new SpareEquipmentPreviewItem
+                {
+                    EquipmentId = eq.InstanceId,
+                    NumericId = eq.InstanceNumericId,
+                    Tag = eq.Tag,
+                    Name = eq.Name,
+                    ConstructionCode = eq.ConstructionCode,
+                    Sub1Name = eq.Sub1Name,
+                    PosX = eq.PosX,
+                    PosY = eq.PosY,
+                    PosZ = eq.PosZ,
+                    IsMainSub1 = SpareNozzleRules.IsMainSub1(eq.Sub1Name)
+                };
+                var pocs = _cache.GetPocsByOwner(eq.InstanceId)
+                    .Where(p => p != null)
+                    .OrderBy(p => p.ConnectionOrder ?? int.MaxValue)
+                    .ThenBy(p => p.InstanceId)
+                    .ToList();
+                for (int p = 0; p < pocs.Count; p++)
+                {
+                    var poc = pocs[p];
+                    item.Pocs.Add(new SparePocPreview
+                    {
+                        PocId = poc.InstanceId,
+                        PocName = poc.PocName,
+                        UtilityName = poc.UtilityName,
+                        UtilityGroupName = poc.UtilityGroupName,
+                        Size = poc.Size,
+                        PosX = poc.PosX,
+                        PosY = poc.PosY,
+                        PosZ = poc.PosZ,
+                        ExcludedUtGroup = SpareNozzleRules.IsExcludedUtGroup(poc.UtilityGroupName)
+                    });
+                }
+                item.DefaultPoc = item.Pocs.FirstOrDefault(x => !x.ExcludedUtGroup && SpareNozzleRules.HasValidCoords(new PocData
+                {
+                    PosX = x.PosX,
+                    PosY = x.PosY,
+                    PosZ = x.PosZ
+                })) ?? item.Pocs.FirstOrDefault();
+                preview.Equipment.Add(item);
+            }
+            return preview;
         }
 
         private List<NodeInfo> ResolveEquipment(SpareNozzleMatchRequest request)
@@ -284,114 +371,109 @@ namespace PocTrace.Core.Engine.SpareNozzle
             // SLA 기준은 고정 50 m. 검색 반경을 키운 경우에만 Matched이면서 초과 가능.
             bool sla = dist > SpareNozzleRules.DefaultRadiusMm + 1e-6;
 
-            return new SpareNozzleMatchRow
-            {
-                Status = SpareMatchStatus.Matched,
-                StatusText = "Matched",
-                EquipmentId = eq.InstanceId,
-                EquipmentTag = eq.Tag,
-                ConstructionCode = eq.ConstructionCode,
-                Sub1Name = eq.Sub1Name,
-                EquipPocId = poc.InstanceId,
-                EquipPocName = poc.PocName,
-                UtilityName = poc.UtilityName,
-                UtilityGroupName = poc.UtilityGroupName,
-                EquipSize = poc.Size,
-                EquipX = ex,
-                EquipY = ey,
-                EquipZ = ez,
-                NozzleNodeId = cand.Owner.InstanceId,
-                NozzleTag = cand.Owner.Tag,
-                NozzleName = cand.Owner.Name,
-                NozzlePocId = cand.Poc.InstanceId,
-                NozzleConnTag = cand.Poc.ReferenceTag,
-                NozzleSize = cand.Poc.Size,
-                NozzleX = cand.Poc.PosX,
-                NozzleY = cand.Poc.PosY,
-                NozzleZ = cand.Poc.PosZ,
-                DistanceMm = dist,
-                DistanceM = dist / 1000.0,
-                Score = score,
-                SlaExceeded = sla,
-                CapacitySlots = slots,
-                CapacityUsedAfter = usedAfter
-            };
+            var row = BaseEquipRow(eq, poc, request);
+            row.Status = SpareMatchStatus.Matched;
+            row.StatusText = "Matched";
+            row.StatusTextKo = SpareNozzleRules.StatusKo(SpareMatchStatus.Matched);
+            row.EquipX = ex;
+            row.EquipY = ey;
+            row.EquipZ = ez;
+            row.NozzleNodeId = cand.Owner.InstanceId;
+            row.NozzleNumericId = cand.Owner.InstanceNumericId;
+            row.NozzleTag = cand.Owner.Tag;
+            row.NozzleName = cand.Owner.Name;
+            row.NozzlePocId = cand.Poc.InstanceId;
+            row.NozzleConnTag = cand.Poc.ReferenceTag;
+            row.NozzleSize = cand.Poc.Size;
+            row.NozzleX = cand.Poc.PosX;
+            row.NozzleY = cand.Poc.PosY;
+            row.NozzleZ = cand.Poc.PosZ;
+            row.DistanceMm = dist;
+            row.DistanceM = dist / 1000.0;
+            row.Score = score;
+            row.SlaExceeded = sla;
+            row.CapacitySlots = slots;
+            row.CapacityUsedAfter = usedAfter;
+            return row;
         }
 
         private static SpareNozzleMatchRow SkipEquipmentRow(NodeInfo eq, string reason)
         {
-            return new SpareNozzleMatchRow
-            {
-                Status = SpareMatchStatus.Skipped,
-                StatusText = "Skipped",
-                ExcludeReason = reason,
-                EquipmentId = eq.InstanceId,
-                EquipmentTag = eq.Tag,
-                ConstructionCode = eq.ConstructionCode,
-                Sub1Name = eq.Sub1Name,
-                GrayExcluded = true
-            };
+            var row = BaseEquipRow(eq, null, null);
+            row.Status = SpareMatchStatus.Skipped;
+            row.StatusText = "Skipped";
+            row.StatusTextKo = SpareNozzleRules.StatusKo(SpareMatchStatus.Skipped);
+            row.ExcludeReason = reason;
+            row.ExcludeReasonKo = SpareNozzleRules.ReasonKo(reason);
+            row.GrayExcluded = true;
+            return row;
         }
 
         private static SpareNozzleMatchRow SkipPocRow(
             NodeInfo eq, PocData poc, SpareNozzleMatchRequest request, string reason, bool gray)
         {
-            return new SpareNozzleMatchRow
-            {
-                Status = SpareMatchStatus.Skipped,
-                StatusText = "Skipped",
-                ExcludeReason = reason,
-                GrayExcluded = gray,
-                EquipmentId = eq.InstanceId,
-                EquipmentTag = eq.Tag,
-                ConstructionCode = eq.ConstructionCode,
-                Sub1Name = eq.Sub1Name,
-                EquipPocId = poc.InstanceId,
-                EquipPocName = poc.PocName,
-                UtilityName = poc.UtilityName,
-                UtilityGroupName = poc.UtilityGroupName,
-                EquipSize = poc.Size,
-                EquipX = poc.PosX + request.OffsetX,
-                EquipY = poc.PosY + request.OffsetY,
-                EquipZ = poc.PosZ + request.OffsetZ
-            };
+            var row = BaseEquipRow(eq, poc, request);
+            row.Status = SpareMatchStatus.Skipped;
+            row.StatusText = "Skipped";
+            row.StatusTextKo = SpareNozzleRules.StatusKo(SpareMatchStatus.Skipped);
+            row.ExcludeReason = reason;
+            row.ExcludeReasonKo = SpareNozzleRules.ReasonKo(reason);
+            row.GrayExcluded = gray;
+            return row;
         }
 
         private static SpareNozzleMatchRow UnmatchedEquipmentRow(NodeInfo eq, string reason)
         {
-            return new SpareNozzleMatchRow
-            {
-                Status = SpareMatchStatus.Unmatched,
-                StatusText = "Unmatched",
-                ExcludeReason = reason,
-                EquipmentId = eq.InstanceId,
-                EquipmentTag = eq.Tag,
-                ConstructionCode = eq.ConstructionCode,
-                Sub1Name = eq.Sub1Name
-            };
+            var row = BaseEquipRow(eq, null, null);
+            row.Status = SpareMatchStatus.Unmatched;
+            row.StatusText = "Unmatched";
+            row.StatusTextKo = SpareNozzleRules.StatusKo(SpareMatchStatus.Unmatched);
+            row.ExcludeReason = reason;
+            row.ExcludeReasonKo = SpareNozzleRules.ReasonKo(reason);
+            return row;
         }
 
         private static SpareNozzleMatchRow UnmatchedPocRow(
             NodeInfo eq, PocData poc, SpareNozzleMatchRequest request, string reason)
         {
-            return new SpareNozzleMatchRow
+            var row = BaseEquipRow(eq, poc, request);
+            row.Status = SpareMatchStatus.Unmatched;
+            row.StatusText = "Unmatched";
+            row.StatusTextKo = SpareNozzleRules.StatusKo(SpareMatchStatus.Unmatched);
+            row.ExcludeReason = reason;
+            row.ExcludeReasonKo = SpareNozzleRules.ReasonKo(reason);
+            return row;
+        }
+
+        private static SpareNozzleMatchRow BaseEquipRow(NodeInfo eq, PocData poc, SpareNozzleMatchRequest request)
+        {
+            var row = new SpareNozzleMatchRow
             {
-                Status = SpareMatchStatus.Unmatched,
-                StatusText = "Unmatched",
-                ExcludeReason = reason,
                 EquipmentId = eq.InstanceId,
+                EquipmentNumericId = eq.InstanceNumericId,
                 EquipmentTag = eq.Tag,
+                EquipmentName = eq.Name,
                 ConstructionCode = eq.ConstructionCode,
                 Sub1Name = eq.Sub1Name,
-                EquipPocId = poc.InstanceId,
-                EquipPocName = poc.PocName,
-                UtilityName = poc.UtilityName,
-                UtilityGroupName = poc.UtilityGroupName,
-                EquipSize = poc.Size,
-                EquipX = poc.PosX + request.OffsetX,
-                EquipY = poc.PosY + request.OffsetY,
-                EquipZ = poc.PosZ + request.OffsetZ
+                EquipNodeX = eq.PosX,
+                EquipNodeY = eq.PosY,
+                EquipNodeZ = eq.PosZ
             };
+            if (poc != null)
+            {
+                double ox = request != null ? request.OffsetX : 0;
+                double oy = request != null ? request.OffsetY : 0;
+                double oz = request != null ? request.OffsetZ : 0;
+                row.EquipPocId = poc.InstanceId;
+                row.EquipPocName = poc.PocName;
+                row.UtilityName = poc.UtilityName;
+                row.UtilityGroupName = poc.UtilityGroupName;
+                row.EquipSize = poc.Size;
+                row.EquipX = poc.PosX + ox;
+                row.EquipY = poc.PosY + oy;
+                row.EquipZ = poc.PosZ + oz;
+            }
+            return row;
         }
 
         private sealed class SpareCandidate
