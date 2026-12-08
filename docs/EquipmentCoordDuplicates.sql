@@ -7,37 +7,24 @@
 -- 건설코드는 tb_attributes.attribute_nm = 'Construction-code' 이다.
 -- 좌표는 tb_modelinstances 의 POSX, POSY, POSZ (객체 삽입점) 다.
 --
--- 「division 설비」판정은 Core DdwGraphMapping.IsEquipment 와 맞춘다.
---   - 템플릿 Division.DIVISION_TYPE = 0
---   - Subdivision1 이름 있음
---   - Sub1 이 BIM / 3-template / 5-electrical 이 아님
---   - COMPOSITE_YN <> 0
---   - PARENT_INSTANCE_ID 없음(빈 GUID)
---   - 건설코드에 Delete 없음
---   - POSZ 반올림 정수 < 100000
---   - (0,0,0) 좌표 제외
+-- 「설비」모수 (Core ResolveNodeType 설비 경로를 넓게 반영):
+--   A) Division.DIVISION_TYPE = 0 이고 Sub1 있음
+--      (COMPOSITE_YN / PARENT 강제하지 않음 — 그 조건은 1-main 루트만 남아 Sub 누락 원인이었음)
+--   B) MODEL_TYPE ∈ Equipment / Equipments / EtcEquipment
+--   C) FAMILY_KEY = equipment
+--   D) Sub1 이 7- 로 시작(facility)
+-- 제외: Nozzle·Damper·Architecture·Structure·피팅형 MODEL_TYPE,
+--       Sub1 BIM / 3-template / 5-electrical / structure·wall·floor·column·beam·grating,
+--       이름에 nozzle/노즐, 건설코드 Delete, (0,0,0), POSZ>=100000
 --
--- HIST 필요 여부 (DDW_UserVersionAudit.sql 대비):
---   UserVersionAudit 는 「특정 사용자가 기간 안 version 으로 건드린 설비」를 찾으므로
---   이후 위치·속성 조정으로 live 스탬프가 바뀐 건을 TB_MODELINSTANCES_HIST 로 복원한다.
---   본 쿼리는 「지금 live 에 배치된 설비끼리 삽입점 XYZ 가 겹치는가」만 본다.
---   과거 HIST 좌표를 모수에 넣으면 현재 배치에 없는 가상 중복이 생기므로
---   TB_MODELINSTANCES_HIST / TB_ATTRIBUTES_HIST 는 쓰지 않는다.
---   작업자·시각은 live.version_sequence = TB_VERSIONS.version_number,
---   TB_NEW_USERS 조인으로 붙인다(배관·UserVersionAudit LiveUserName 과 동일).
+-- HIST 불요: 현재 live 배치 중복만 본다 (DDW_UserVersionAudit_KO.md 참고).
+-- 작업자·시각: live.version_sequence = TB_VERSIONS.version_number → TB_NEW_USERS.
 --
--- DDW가 표시·관리하는 소수점 2자리를 decimal(19,2)로 고정해 정확히 비교한다.
--- float를 직접 비교하지 않는다. 47279.11은 양쪽 모두 47279.11이어야 동일이다.
+-- 결과 열에서 model_type / family_key / user_id 는 출력하지 않는다.
 --
--- 결과 1: XYZ 키가 같은 설비가 2개 이상인 그룹 요약(+그룹 내 최신 last_update)
--- 결과 2: 그 그룹에 속한 설비 상세(Tag·건설코드·Division·좌표·user·last_update)
--- 결과 3: XY만 같고 Z는 다른 그룹(적층·높이만 다른 배치) 요약 — 참고용
---
--- 연결 서버나 카탈로그가 다르면 remote_monami.monami 를 바꾼다.
--- 이 DDW SSMS 는 TRY_CONVERT/TRY_CAST 를 지원하지 않는다.
--- INSTANCE_ID/OWNER_ID/PARENT 는 varbinary(16)이므로 CONVERT(uniqueidentifier, ...)가 안전하다.
--- 템플릿 Division/Subdivision ID는 문자 열에 공백/비정상 값이 있으므로 GUID로 변환하지 않는다.
--- tb_division.division_id는 binary ID이므로 uniqueidentifier를 거쳐 GUID 문자열로 바꿔 비교한다.
+-- DDW 소수점 2자리 decimal(19,2) 정확 비교. float 직접 비교 금지.
+-- TRY_CONVERT/TRY_CAST 금지. binary ID만 CONVERT(uniqueidentifier, ...).
+-- 템플릿 Division/Subdivision ID는 GUID로 변환하지 않고 문자열 trim/lower 비교.
 -- SSMS 에서 스크립트 전체를 실행한다. GO 가 배치를 나눈다.
 
 SET NOCOUNT ON;
@@ -56,8 +43,6 @@ CREATE TABLE #eqp (
     division_name nvarchar(256) NULL,
     sub1 nvarchar(256) NULL,
     sub2 nvarchar(256) NULL,
-    model_type int NULL,
-    family_key nvarchar(256) NULL,
     pos_x decimal(19,2) NULL,
     pos_y decimal(19,2) NULL,
     pos_z decimal(19,2) NULL,
@@ -67,7 +52,6 @@ CREATE TABLE #eqp (
     version_sequence bigint NULL,
     model_last_update datetime2 NULL,
     version_last_update datetime2 NULL,
-    user_id int NULL,
     login_id nvarchar(256) NULL,
     user_name nvarchar(256) NULL,
     company_name nvarchar(256) NULL
@@ -75,10 +59,9 @@ CREATE TABLE #eqp (
 
 INSERT INTO #eqp (
     instance_id, instance_nm, division_name, sub1, sub2,
-    model_type, family_key,
     pos_x, pos_y, pos_z, key_x, key_y, key_z,
     version_sequence, model_last_update, version_last_update,
-    user_id, login_id, user_name, company_name
+    login_id, user_name, company_name
 )
 SELECT
     CONVERT(uniqueidentifier, mi.INSTANCE_ID),
@@ -86,8 +69,6 @@ SELECT
     CONVERT(nvarchar(256), div0.DIVISION_VALUE),
     CONVERT(nvarchar(256), div1.DIVISION_VALUE),
     CONVERT(nvarchar(256), div2.DIVISION_VALUE),
-    CONVERT(int, mi.MODEL_TYPE),
-    CONVERT(nvarchar(256), mt.FAMILY_KEY),
     CONVERT(decimal(19,2), mi.POSX),
     CONVERT(decimal(19,2), mi.POSY),
     CONVERT(decimal(19,2), mi.POSZ),
@@ -97,7 +78,6 @@ SELECT
     CONVERT(bigint, mi.VERSION_SEQUENCE),
     mi.LAST_UPDATE,
     v.LAST_UPDATE,
-    CONVERT(int, v.USER_ID),
     CONVERT(nvarchar(256), nu.LOGIN_ID),
     CONVERT(nvarchar(256), nu.USER_NAME),
     CONVERT(nvarchar(256), nu.COMPANY_NAME)
@@ -122,17 +102,6 @@ LEFT JOIN remote_monami.monami.dbo.TB_VERSIONS AS v WITH (NOLOCK)
 LEFT JOIN remote_monami.monami.dbo.TB_NEW_USERS AS nu WITH (NOLOCK)
     ON nu.USER_ID = v.USER_ID
 WHERE mi.version_sequence < 1000000000
-  AND CONVERT(int, div0.DIVISION_TYPE) = 0
-  AND NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(256), div1.DIVISION_VALUE))), N'') IS NOT NULL
-  AND LOWER(LTRIM(RTRIM(CONVERT(nvarchar(256), div1.DIVISION_VALUE)))) NOT IN (
-        N'bim', N'3-template', N'5-electrical'
-      )
-  AND ISNULL(CONVERT(int, mi.COMPOSITE_YN), 0) <> 0
-  AND (
-        mi.PARENT_INSTANCE_ID IS NULL
-        OR CONVERT(uniqueidentifier, mi.PARENT_INSTANCE_ID)
-           = CONVERT(uniqueidentifier, 0x00000000000000000000000000000000)
-      )
   AND CONVERT(decimal(19,2), mi.POSX) IS NOT NULL
   AND CONVERT(decimal(19,2), mi.POSY) IS NOT NULL
   AND CONVERT(decimal(19,2), mi.POSZ) IS NOT NULL
@@ -141,7 +110,54 @@ WHERE mi.version_sequence < 1000000000
         AND CONVERT(decimal(19,2), mi.POSY) = 0
         AND CONVERT(decimal(19,2), mi.POSZ) = 0
       )
-  AND CONVERT(bigint, ROUND(CONVERT(float, mi.POSZ), 0)) < 100000;
+  AND CONVERT(bigint, ROUND(CONVERT(float, mi.POSZ), 0)) < 100000
+  -- 설비 포함 (OR)
+  AND (
+        CONVERT(int, div0.DIVISION_TYPE) = 0
+        OR CONVERT(bigint, mi.MODEL_TYPE) IN (50594049, 50694048, 50594303) -- Equipment / Equipments / EtcEquipment
+        OR LOWER(LTRIM(RTRIM(CONVERT(nvarchar(256), mt.FAMILY_KEY)))) = N'equipment'
+        OR LOWER(LTRIM(RTRIM(CONVERT(nvarchar(256), div1.DIVISION_VALUE)))) LIKE N'7-%'
+      )
+  -- Sub1 필수(설비 division 맥락). 비어 있으면 제외.
+  AND NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(256), div1.DIVISION_VALUE))), N'') IS NOT NULL
+  AND LOWER(LTRIM(RTRIM(CONVERT(nvarchar(256), div1.DIVISION_VALUE)))) NOT IN (
+        N'bim', N'3-template', N'5-electrical'
+      )
+  AND LOWER(LTRIM(RTRIM(CONVERT(nvarchar(256), div1.DIVISION_VALUE)))) NOT LIKE N'%structure%'
+  AND LOWER(LTRIM(RTRIM(CONVERT(nvarchar(256), div1.DIVISION_VALUE)))) NOT LIKE N'%wall%'
+  AND LOWER(LTRIM(RTRIM(CONVERT(nvarchar(256), div1.DIVISION_VALUE)))) NOT LIKE N'%floor%'
+  AND LOWER(LTRIM(RTRIM(CONVERT(nvarchar(256), div1.DIVISION_VALUE)))) NOT LIKE N'%column%'
+  AND LOWER(LTRIM(RTRIM(CONVERT(nvarchar(256), div1.DIVISION_VALUE)))) NOT LIKE N'%beam%'
+  AND LOWER(LTRIM(RTRIM(CONVERT(nvarchar(256), div1.DIVISION_VALUE)))) NOT IN (N'grating')
+  -- 노즐·댐퍼·건축·구조·피팅형 MODEL_TYPE 제외
+  AND (
+        mi.MODEL_TYPE IS NULL
+        OR CONVERT(bigint, mi.MODEL_TYPE) NOT IN (
+            50856202, -- Nozzle
+            51382287, -- Damper
+            50465023, -- Architecture
+            50462976, -- StructureBim
+            50462977, -- StructureFloor
+            50462978, -- StructureWall
+            50462980, -- StructureColumn
+            50462981, -- Beam
+            50856193, -- Elbow
+            50856194, -- Tee
+            50856198, -- Endcap
+            50856200, -- TakeoffModel
+            50856201, -- Flange
+            50856447, -- EtcFitting
+            50857988, -- Reducer
+            51380481, -- Valve
+            51380484, -- Clamp
+            51380485, -- Connector
+            51380735  -- Accessory
+        )
+      )
+  AND LOWER(COALESCE(NULLIF(CONVERT(nvarchar(512), mi.INSTANCE_NM), N''), CONVERT(nvarchar(512), mt.DISPLAY_NM), N''))
+        NOT LIKE N'%nozzle%'
+  AND LOWER(COALESCE(NULLIF(CONVERT(nvarchar(512), mi.INSTANCE_NM), N''), CONVERT(nvarchar(512), mt.DISPLAY_NM), N''))
+        NOT LIKE N'%노즐%';
 
 CREATE CLUSTERED INDEX ix_eqp ON #eqp(instance_id);
 CREATE NONCLUSTERED INDEX ix_eqp_xyz ON #eqp(key_x, key_y, key_z);
@@ -250,7 +266,7 @@ SELECT
 FROM #dup_xyz AS d
 ORDER BY d.eqp_count DESC, d.latest_model_last_update DESC, d.key_x, d.key_y, d.key_z;
 
--- 결과 2: XYZ 동일 중복 설비 상세 (+ user / last_update)
+-- 결과 2: XYZ 동일 중복 설비 상세
 SELECT
     d.eqp_count,
     e.key_x AS pos_x,
@@ -262,12 +278,9 @@ SELECT
     e.division_name,
     e.sub1 AS subdivision1,
     e.sub2 AS subdivision2,
-    e.model_type,
-    e.family_key,
     e.version_sequence,
     e.model_last_update,
     e.version_last_update,
-    e.user_id,
     e.login_id,
     e.user_name,
     e.company_name,
@@ -299,12 +312,20 @@ SELECT
 FROM #dup_xy AS d
 ORDER BY d.eqp_count DESC, d.key_x, d.key_y;
 
--- 모수 한 줄
+-- 모수 한 줄 (+ Sub1 분포 참고는 결과 5)
 SELECT
     (SELECT COUNT(*) FROM #eqp) AS division_equipment_count,
     (SELECT COUNT(*) FROM #dup_xyz) AS xyz_duplicate_group_count,
     (SELECT ISNULL(SUM(eqp_count), 0) FROM #dup_xyz) AS xyz_duplicate_equipment_count,
     (SELECT COUNT(*) FROM #dup_xy) AS xy_same_z_diff_group_count;
+
+-- 결과 5: 모수 Sub1 분포 (1-main 만 나오는지 바로 확인)
+SELECT
+    ISNULL(e.sub1, N'(null)') AS subdivision1,
+    COUNT(*) AS equipment_count
+FROM #eqp AS e
+GROUP BY e.sub1
+ORDER BY COUNT(*) DESC, e.sub1;
 
 DROP TABLE #dup_xy;
 DROP TABLE #dup_xyz;
