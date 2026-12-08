@@ -7,23 +7,35 @@
   <link rel="icon" href="/assets/jcs-ui/brand/mark.ico" />
   <link rel="stylesheet" href="/assets/jcs-ui/jcs-glass.css" />
 </head>
-<body>
-  <header class="topbar">
-    <a class="back" id="back" href="/">검수 화면</a>
-    <div class="tools">
-      <div class="theme" role="group" aria-label="theme">
-        <button type="button" id="themeBtn" aria-pressed="false">다크</button>
-      </div>
-      <div class="lang" role="group" aria-label="language">
-        <button type="button" id="langKo">한국어</button>
-        <button type="button" id="langZh">中文</button>
+<body class="history-page">
+  <div class="app-shell">
+  <aside class="app-sidebar" id="appSidebar" aria-label="메인 메뉴">
+    <div class="sidebar-head">
+      <img class="mark" src="/assets/jcs-ui/brand/mark.png" width="40" height="40" alt="" />
+      <div class="sidebar-brand">
+        <span class="sidebar-title">M-Link</span>
+        <span class="sidebar-sub" id="navBrand">Pipe 검수</span>
       </div>
     </div>
-  </header>
-  <main class="wrap">
-    <section class="card">
+    <nav class="sidebar-nav" id="sidebarNav" role="navigation">
+      <p class="sidebar-label" id="lblWork">검수</p>
+      <a class="nav-item" href="/#trace" id="navPipe">Pipe 검수</a>
+      <a class="nav-item" href="/#demolition" id="navDemo">철거</a>
+      <a class="nav-item" href="/#nozzle" id="navNozzle">노즐검수</a>
+      <p class="sidebar-label" id="lblMore">기타</p>
+      <a class="nav-item nav-link active" href="/history.html" aria-current="page" id="navHistory">검수 기록</a>
+      <a class="nav-item" href="/#settings" id="navSettings">설정</a>
+    </nav>
+  </aside>
+  <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-expanded="true" aria-controls="appSidebar">☰</button>
+  <div class="app-main">
+    <header class="view-header">
+      <p class="eyebrow" id="eyebrowHistory">기록</p>
       <h1 id="title">검수 기록</h1>
       <p id="lead" class="hint"></p>
+    </header>
+  <main class="wrap app-content">
+    <section class="card">
       <div class="notice" id="sharedNotice" hidden></div>
       <form class="filters" id="filters" autocomplete="off">
         <div>
@@ -77,11 +89,23 @@
       </div>
     </section>
   </main>
+  </div>
+  </div>
   <script>
     var TEXT = {
       ko: {
         title: "검수 기록",
         lead: "모든 사용자의 기록입니다. 같은 검수의 대상은 한 줄에 하나씩 나옵니다.",
+        navBrand: "Pipe 검수",
+        navWork: "검수",
+        navMore: "기타",
+        navPipe: "Pipe 검수",
+        navDemo: "철거",
+        navNozzle: "노즐검수",
+        navHistory: "검수 기록",
+        navSettings: "설정",
+        eyebrowHistory: "기록",
+        sidebarToggle: "메뉴",
         back: "검수 화면",
         when: "날짜", user: "사용자", method: "검수 방식", line: "Line",
         target: "Tag (EQP ID)", construction: "건설코드",
@@ -99,11 +123,21 @@
         deleted: "{n}행을 삭제했습니다.",
         deleteFail: "삭제하지 못했습니다.",
         themeDark: "다크", themeLight: "라이트",
-        methods: { trace: "배관 Trace", batch: "배치 Trace", demolition: "철거검수", nozzle: "노즐추적" }
+        methods: { trace: "Pipe 검수", batch: "배치 Trace", demolition: "철거", nozzle: "노즐검수" }
       },
       zh: {
         title: "检查记录",
         lead: "这是所有用户的记录。同一次检查的对象各占一行。",
+        navBrand: "Pipe 检查",
+        navWork: "检查",
+        navMore: "其他",
+        navPipe: "Pipe 检查",
+        navDemo: "拆除",
+        navNozzle: "管嘴检查",
+        navHistory: "检查记录",
+        navSettings: "设置",
+        eyebrowHistory: "记录",
+        sidebarToggle: "菜单",
         back: "检查画面",
         when: "日期", user: "用户", method: "检查方式", line: "Line",
         target: "Tag (EQP ID)", construction: "建设代码",
@@ -121,7 +155,7 @@
         deleted: "已删除 {n} 行。",
         deleteFail: "删除失败。",
         themeDark: "深色", themeLight: "浅色",
-        methods: { trace: "Pipe Trace", batch: "Batch Trace", demolition: "拆除检验", nozzle: "Nozzle Trace" }
+        methods: { trace: "Pipe 检查", batch: "Batch Trace", demolition: "拆除", nozzle: "管嘴检查" }
       }
     };
     function $(id) { return document.getElementById(id); }
@@ -151,7 +185,15 @@
       document.title = t.title;
       $("title").textContent = t.title;
       $("lead").textContent = t.lead;
-      $("back").textContent = t.back;
+      $("navBrand").textContent = t.navBrand;
+      $("lblWork").textContent = t.navWork;
+      $("lblMore").textContent = t.navMore;
+      $("navPipe").textContent = t.navPipe;
+      $("navDemo").textContent = t.navDemo;
+      $("navNozzle").textContent = t.navNozzle;
+      $("navHistory").textContent = t.navHistory;
+      $("navSettings").textContent = t.navSettings;
+      $("eyebrowHistory").textContent = t.eyebrowHistory;
       $("hWhen").textContent = t.when;
       $("hUser").textContent = t.user;
       $("hMethod").textContent = t.method;
@@ -169,10 +211,8 @@
       $("historyExcel").textContent = t.excel;
       $("historyDelete").textContent = selectedCount() ? t.del + " (" + selectedCount() + ")" : t.del;
       $("selAll").setAttribute("aria-label", t.selAll);
-      $("themeBtn").textContent = mode === "dark" ? t.themeLight : t.themeDark;
-      $("themeBtn").setAttribute("aria-pressed", mode === "dark" ? "true" : "false");
-      $("langKo").className = lang() === "ko" ? "active" : "";
-      $("langZh").className = lang() === "zh" ? "active" : "";
+      var toggle = $("sidebarToggle");
+      if (toggle) toggle.setAttribute("aria-label", t.sidebarToggle);
     }
     function savePrefs() {
       fetch("/api/prefs", {
@@ -380,21 +420,14 @@
         paint(lastData);
       }
     }
-    $("themeBtn").onclick = function () {
-      localStorage.setItem("poc_theme", theme() === "dark" ? "light" : "dark");
-      applyChrome();
-      savePrefs();
-    };
-    $("langKo").onclick = function () {
-      localStorage.setItem("poc_lang", "ko");
-      savePrefs();
-      rerender();
-    };
-    $("langZh").onclick = function () {
-      localStorage.setItem("poc_lang", "zh");
-      savePrefs();
-      rerender();
-    };
+    var sidebarToggle = $("sidebarToggle");
+    if (sidebarToggle) {
+      sidebarToggle.addEventListener("click", function () {
+        var open = document.body.classList.toggle("sidebar-open");
+        sidebarToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        sidebarToggle.textContent = open ? "✕" : "☰";
+      });
+    }
     $("historyFind").onclick = function () { showDeleteMessage("", false); load(true); };
     $("historyDelete").onclick = deleteSelected;
     $("selAll").addEventListener("change", function () {

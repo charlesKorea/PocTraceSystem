@@ -9,63 +9,41 @@
   <link rel="stylesheet" href="/assets/jcs-ui/jcs-glass.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
+  <div class="app-shell">
+  <aside class="app-sidebar" id="appSidebar" aria-label="메인 메뉴">
+    <div class="sidebar-head">
       <img class="mark" src="/assets/jcs-ui/brand/mark.png" width="40" height="40" alt="" />
-      <div>
-        <div class="brand-name">M-Link <span data-i18n="brandSub">Pipe Trace</span><span class="ver" id="appVersion">1.001</span></div>
-        <p class="note" data-i18n="note">이 화면은 현재 PC에서만 열립니다. Viewer exe는 그대로 사용할 수 있습니다.</p>
-        <p class="note" id="licenseLine" data-i18n="licenseLoading">라이선스를 확인하는 중...</p>
+      <div class="sidebar-brand">
+        <span class="sidebar-title">M-Link</span>
+        <span class="sidebar-sub" data-i18n="brandSub">Pipe 검수</span>
+        <span class="ver" id="appVersion">1.001</span>
       </div>
     </div>
-    <div class="tools">
-      <a class="headlink" href="/history.html" data-i18n="historyLink">검수 기록</a>
-      <div class="theme" role="group" aria-label="theme">
-        <button type="button" id="themeBtn" aria-pressed="false">다크</button>
-        <button type="button" id="helpBtn" aria-haspopup="dialog" aria-label="도움말" title="도움말"><span data-i18n="helpOpen">도움말</span></button>
-      </div>
-      <div class="lang" role="group" aria-label="language">
-        <button type="button" data-lang="ko">한국어</button>
-        <button type="button" data-lang="zh">中文</button>
-      </div>
-    </div>
-  </header>
-
-  <main class="wrap">
-  <div class="workbench">
-  <div class="work-main">
-    <section class="card stage" id="lineBar">
-      <p class="eyebrow" data-i18n="stepCache">1 · Line · Cache</p>
-      <h1 data-i18n="pageTitle">Pipe Trace</h1>
-      <p class="hint" data-i18n="lineTitle">Line을 고른 뒤 Cache 불러오기를 누르세요</p>
-      <label for="db" data-i18n="line">Line</label>
-      <select id="db"></select>
-      <div class="actions">
-        <button id="loadCacheBtn" class="primary" type="button" data-i18n="loadCache">Cache 불러오기</button>
-      </div>
-      <div class="status">
-        <div class="status-row">
-          <span id="statusIcon" class="status-icon" aria-hidden="true">·</span>
-          <p id="status" aria-live="polite" data-i18n="statusLoading">Cache 상태를 읽는 중...</p>
-        </div>
-        <div class="bar-row">
-          <div class="bar" id="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="status"><i id="bar"></i></div>
-          <span class="bar-pct" id="barPct">0%</span>
-        </div>
-        <div class="actions">
-          <button id="jobCancel" class="ghost" type="button" data-i18n="demoCancel" hidden>취소</button>
-        </div>
-        <div id="recentJobs" class="recent"></div>
-      </div>
-      <p class="step-error" id="lineError" hidden></p>
-    </section>
-
-    <nav class="tabs" role="tablist" id="tablist">
-      <button type="button" class="active" id="tab-trace" role="tab" aria-selected="true" aria-controls="panel-trace" tabindex="0" data-tab="trace" data-i18n="tabTrace">배관 Trace</button>
-      <button type="button" id="tab-demolition" role="tab" aria-selected="false" aria-controls="panel-demolition" tabindex="-1" data-tab="demolition" data-i18n="tabDemo">철거검수</button>
-      <button type="button" id="tab-nozzle" role="tab" aria-selected="false" aria-controls="panel-nozzle" tabindex="-1" data-tab="nozzle" data-i18n="tabNozzle">노즐추적</button>
+    <nav class="sidebar-nav" id="sidebarNav" role="navigation">
+      <p class="sidebar-label" data-i18n="navWork">검수</p>
+      <button type="button" class="nav-item active" id="nav-trace" data-nav="trace" data-i18n="navPipe">Pipe 검수</button>
+      <button type="button" class="nav-item" id="nav-demolition" data-nav="demolition" data-i18n="navDemo" hidden>철거</button>
+      <button type="button" class="nav-item" id="nav-nozzle" data-nav="nozzle" data-i18n="navNozzle" hidden>노즐검수</button>
+      <p class="sidebar-label" data-i18n="navMore">기타</p>
+      <a class="nav-item nav-link" href="/history.html" data-i18n="historyLink">검수 기록</a>
+      <button type="button" class="nav-item" id="nav-settings" data-nav="settings" data-i18n="navSettings">설정</button>
     </nav>
+    <div class="sidebar-foot">
+      <p class="sidebar-note" id="licenseLine" data-i18n="licenseLoading">라이선스를 확인하는 중...</p>
+    </div>
+  </aside>
+  <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-expanded="true" aria-controls="appSidebar">☰</button>
 
+  <div class="app-main">
+    <header class="view-header" id="viewHeader">
+      <p class="eyebrow" id="viewStep" data-i18n="stepCache">1 · Line · Cache</p>
+      <h1 id="viewTitle" data-i18n="pageTitlePipe">Pipe 검수</h1>
+      <p class="hint" id="viewLead" data-i18n="lineTitle">Line을 고른 뒤 Cache 불러오기를 누르세요</p>
+    </header>
+
+  <main class="wrap app-content">
+  <div class="workbench" id="workbench">
+  <div class="work-main">
     <section class="card jobcard" id="jobCard" hidden aria-live="polite">
       <div class="ring" id="ring">
         <svg viewBox="0 0 120 120" aria-hidden="true">
@@ -104,7 +82,32 @@
       </div>
     </section>
 
-    <section class="grid-2 panel locked" id="panel-trace" role="tabpanel" aria-labelledby="tab-trace" data-panel="trace">
+    <section class="panel-stack panel locked" id="panel-trace" role="tabpanel" data-panel="trace">
+      <div class="cache-mount" data-cache-for="trace">
+    <section class="card stage cache-card" id="lineBar">
+      <label for="db" data-i18n="line">Line</label>
+      <select id="db"></select>
+      <div class="actions">
+        <button id="loadCacheBtn" class="primary" type="button" data-i18n="loadCache">Cache 불러오기</button>
+      </div>
+      <div class="status">
+        <div class="status-row">
+          <span id="statusIcon" class="status-icon" aria-hidden="true">·</span>
+          <p id="status" aria-live="polite" data-i18n="statusLoading">Cache 상태를 읽는 중...</p>
+        </div>
+        <div class="bar-row">
+          <div class="bar" id="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="status"><i id="bar"></i></div>
+          <span class="bar-pct" id="barPct">0%</span>
+        </div>
+        <div class="actions">
+          <button id="jobCancel" class="ghost" type="button" data-i18n="demoCancel" hidden>취소</button>
+        </div>
+        <div id="recentJobs" class="recent"></div>
+      </div>
+      <p class="step-error" id="lineError" hidden></p>
+    </section>
+      </div>
+      <div class="grid-2 panel-body">
       <div class="option-panel" role="group" aria-labelledby="optionTitle">
         <div class="option-title" id="optionTitle" data-i18n="optionTitle">Option</div>
         <div class="option-list">
@@ -146,9 +149,12 @@
           <button id="batchBtn" class="primary" type="button" data-i18n="batchBtn" disabled>배치 Trace</button>
         </div>
       </article>
+      </div>
     </section>
 
-    <section class="card panel" id="panel-demolition" role="tabpanel" aria-labelledby="tab-demolition" data-panel="demolition" hidden>
+    <section class="panel-stack card panel" id="panel-demolition" role="tabpanel" data-panel="demolition" hidden>
+      <div class="cache-mount" data-cache-for="demolition"></div>
+      <p class="eyebrow" data-i18n="stepDemo">2 · 목록 · 검증</p>
       <p class="step-error" id="demoError" hidden></p>
       <p class="hint" data-i18n="demoHint">Excel(Site, 공정, 건설코드, EQPID)을 올리거나 아래에 붙여 넣습니다. 검증 후 노란 행은 빼고 검수합니다. 공정과 건설코드는 생략할 수 있습니다.</p>
       <p class="hint" id="demoLimit"></p>
@@ -207,7 +213,9 @@
       </div>
     </section>
 
-    <section class="card panel" id="panel-nozzle" role="tabpanel" aria-labelledby="tab-nozzle" data-panel="nozzle" hidden>
+    <section class="panel-stack card panel" id="panel-nozzle" role="tabpanel" data-panel="nozzle" hidden>
+      <div class="cache-mount" data-cache-for="nozzle"></div>
+      <p class="eyebrow" data-i18n="stepNozzle">2 · 키 · 추적</p>
       <p class="hint" id="nozzleLimit"></p>
       <div class="choices">
         <label><input type="radio" name="keyKind" value="bim" checked /> BIM ID</label>
@@ -264,6 +272,38 @@
       </table>
       </div>
     </section>
+
+    <section class="card panel settings-panel" id="panel-settings" data-panel="settings" hidden>
+      <p class="eyebrow" data-i18n="settingsEyebrow">환경</p>
+      <h2 class="settings-title" data-i18n="navSettings">설정</h2>
+      <div class="settings-grid">
+        <div class="settings-block card">
+          <h3 data-i18n="settingsTheme">테마</h3>
+          <p class="hint" data-i18n="settingsThemeHint">라이트·다크 모드를 전환합니다.</p>
+          <div class="theme settings-theme" role="group" aria-label="theme">
+            <button type="button" id="themeBtn" aria-pressed="false">다크</button>
+          </div>
+        </div>
+        <div class="settings-block card">
+          <h3 data-i18n="settingsLang">언어</h3>
+          <p class="hint" data-i18n="settingsLangHint">화면 문구와 도움말 언어입니다.</p>
+          <div class="lang settings-lang" role="group" aria-label="language">
+            <button type="button" data-lang="ko">한국어</button>
+            <button type="button" data-lang="zh">中文</button>
+          </div>
+        </div>
+        <div class="settings-block card">
+          <h3 data-i18n="helpOpen">도움말</h3>
+          <p class="hint" data-i18n="settingsHelpHint">기능별 단계 안내를 엽니다.</p>
+          <button type="button" id="helpBtn" class="primary" data-i18n="helpOpen">도움말</button>
+        </div>
+        <div class="settings-block card">
+          <h3 data-i18n="settingsAbout">정보</h3>
+          <p class="hint" data-i18n="note">이 화면은 현재 PC에서만 열립니다. Viewer exe는 그대로 사용할 수 있습니다.</p>
+          <p class="hint settings-reserved" data-i18n="settingsReserved">추가 설정 항목은 이 영역에 배치됩니다.</p>
+        </div>
+      </div>
+    </section>
   </div>
   <aside class="card work-side" id="workSide">
     <p class="hint" id="lineHint"></p>
@@ -288,6 +328,8 @@
   </aside>
   </div>
   </main>
+  </div>
+  </div>
 
   <div class="modal-back" id="helpModal" hidden>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
@@ -303,7 +345,30 @@
   <script>
     var I18N = {
       ko: {
-        brandSub: "Pipe Trace",
+        brandSub: "Pipe 검수",
+        navWork: "검수",
+        navMore: "기타",
+        navPipe: "Pipe 검수",
+        navDemo: "철거",
+        navNozzle: "노즐검수",
+        navSettings: "설정",
+        pageTitlePipe: "Pipe 검수",
+        pageTitleDemo: "철거",
+        pageTitleNozzle: "노즐검수",
+        demoLead: "Line Cache를 올린 뒤 목록을 검증·실행합니다.",
+        nozzleLead: "Line Cache를 올린 뒤 노즐 키를 입력합니다.",
+        stepDemo: "2 · 목록 · 검증",
+        stepNozzle: "2 · 키 · 추적",
+        settingsEyebrow: "환경",
+        settingsTheme: "테마",
+        settingsThemeHint: "라이트·다크 모드를 전환합니다.",
+        settingsLang: "언어",
+        settingsLangHint: "화면 문구와 도움말 언어입니다.",
+        settingsHelpHint: "기능별 단계 안내를 엽니다.",
+        settingsAbout: "정보",
+        settingsReserved: "추가 설정 항목은 이 영역에 배치됩니다.",
+        settingsLead: "테마·언어·도움말을 한곳에서 바꿉니다.",
+        sidebarToggle: "메뉴",
         note: "이 화면은 현재 PC에서만 열립니다. Viewer exe는 그대로 사용할 수 있습니다.",
         licenseLoading: "라이선스를 확인하는 중...",
         licenseFail: "라이선스가 없습니다.",
@@ -444,7 +509,30 @@
         batchFileOver: "{count}건을 불러왔지만 한 번에 {max}개까지입니다. 파일을 나누어 주세요."
       },
       zh: {
-        brandSub: "Pipe Trace",
+        brandSub: "Pipe 检查",
+        navWork: "检查",
+        navMore: "其他",
+        navPipe: "Pipe 检查",
+        navDemo: "拆除",
+        navNozzle: "管嘴检查",
+        navSettings: "设置",
+        pageTitlePipe: "Pipe 检查",
+        pageTitleDemo: "拆除",
+        pageTitleNozzle: "管嘴检查",
+        demoLead: "载入 Line Cache 后再校验并执行列表。",
+        nozzleLead: "载入 Line Cache 后再输入管嘴 Key。",
+        stepDemo: "2 · 列表 · 校验",
+        stepNozzle: "2 · Key · 追踪",
+        settingsEyebrow: "环境",
+        settingsTheme: "主题",
+        settingsThemeHint: "切换浅色·深色模式。",
+        settingsLang: "语言",
+        settingsLangHint: "界面与帮助的语言。",
+        settingsHelpHint: "打开分步骤使用说明。",
+        settingsAbout: "信息",
+        settingsReserved: "更多设置项将放在此区域。",
+        settingsLead: "在此统一修改主题、语言与帮助。",
+        sidebarToggle: "菜单",
         note: "此页面只在当前电脑打开。Viewer 程序仍可继续使用。",
         licenseLoading: "正在确认许可证...",
         licenseFail: "没有许可证。",
@@ -732,6 +820,12 @@
     var demoSeq = 0;
     var demoTimer = null;
     var activeTab = "trace";
+    var VIEW_META = {
+      trace: { step: "stepCache", title: "pageTitlePipe", lead: "lineTitle" },
+      demolition: { step: "stepCache", title: "pageTitleDemo", lead: "demoLead" },
+      nozzle: { step: "stepCache", title: "pageTitleNozzle", lead: "nozzleLead" },
+      settings: { step: "settingsEyebrow", title: "navSettings", lead: "settingsLead" }
+    };
     var busy = false;
     var batchRows = null;
     var fillingBatch = false;
@@ -773,7 +867,7 @@
       applyTheme();
       var nodes = document.querySelectorAll("[data-i18n]");
       for (var i = 0; i < nodes.length; i++) {
-        if (nodes[i].id === "status") continue;
+        if (nodes[i].id === "status" || nodes[i].id === "viewStep" || nodes[i].id === "viewTitle" || nodes[i].id === "viewLead") continue;
         nodes[i].textContent = t(nodes[i].getAttribute("data-i18n"));
       }
       var ph = document.querySelectorAll("[data-i18n-placeholder]");
@@ -792,6 +886,30 @@
       paintMemory();
       paintHelpChrome();
       if (lastJob) render(lastJob);
+      paintViewHeader();
+    }
+
+    function paintViewHeader() {
+      var meta = VIEW_META[activeTab] || VIEW_META.trace;
+      var step = $("viewStep");
+      var title = $("viewTitle");
+      var lead = $("viewLead");
+      if (step) step.textContent = t(meta.step);
+      if (title) title.textContent = t(meta.title);
+      if (lead) {
+        if (activeTab === "trace") lead.textContent = cacheReady ? t("traceGateReady") : t(meta.lead);
+        else lead.textContent = t(meta.lead);
+      }
+      var header = $("viewHeader");
+      if (header) header.hidden = activeTab === "settings";
+    }
+
+    function mountCacheBar(name) {
+      var bar = $("lineBar");
+      if (!bar || name === "settings") return;
+      var mount = document.querySelector('.cache-mount[data-cache-for="' + name + '"]');
+      if (mount && bar.parentElement !== mount) mount.appendChild(bar);
+      bar.hidden = false;
     }
 
     function cacheMatchesSelection() {
@@ -802,6 +920,7 @@
       var gate = $("traceGate");
       if (!gate) return;
       gate.textContent = cacheReady ? t("traceGateReady") : t("traceGate");
+      paintViewHeader();
     }
     function syncInputs() {
       var lock = busy || !cacheReady;
@@ -963,8 +1082,8 @@
     function paintLicense(data) {
       lastLicense = data || lastLicense;
       var lic = lastLicense || { ok: false };
-      var demoTab = document.querySelector('.tabs button[data-tab="demolition"]');
-      var nozzleTab = document.querySelector('.tabs button[data-tab="nozzle"]');
+      var demoTab = $("nav-demolition");
+      var nozzleTab = $("nav-nozzle");
       if (demoTab) demoTab.hidden = !lic.canDemo;
       if (nozzleTab) nozzleTab.hidden = !lic.canNozzle;
       if (!lic.canDemo && activeTab === "demolition") switchTab("trace");
@@ -1916,8 +2035,8 @@
         .catch(function () { $("status").textContent = t("requestFail"); });
     };
     $("nozzleBtn").onclick = startNozzle;
-    function visibleTabs() {
-      return Array.prototype.filter.call(document.querySelectorAll(".tabs button"), function (button) {
+    function visibleNav() {
+      return Array.prototype.filter.call(document.querySelectorAll(".sidebar-nav .nav-item[data-nav]"), function (button) {
         return !button.hidden;
       });
     }
@@ -1927,39 +2046,54 @@
       var nextTab = name || "trace";
       if (nextTab !== activeTab) resetProgressForTab(nextTab);
       activeTab = nextTab;
-      var tabs = document.querySelectorAll(".tabs button");
-      for (var i = 0; i < tabs.length; i++) {
-        var on = tabs[i].getAttribute("data-tab") === activeTab;
-        tabs[i].className = on ? "active" : "";
-        tabs[i].setAttribute("aria-selected", on ? "true" : "false");
-        tabs[i].tabIndex = on ? 0 : -1;
+      var navItems = document.querySelectorAll(".sidebar-nav .nav-item[data-nav]");
+      for (var i = 0; i < navItems.length; i++) {
+        var on = navItems[i].getAttribute("data-nav") === activeTab;
+        navItems[i].classList.toggle("active", on);
+        navItems[i].setAttribute("aria-current", on ? "page" : "false");
       }
-      var panels = document.querySelectorAll(".panel");
+      var panels = document.querySelectorAll("[data-panel]");
       for (var j = 0; j < panels.length; j++) panels[j].hidden = panels[j].getAttribute("data-panel") !== activeTab;
+      var work = activeTab !== "settings";
+      $("workbench").hidden = !work;
       $("traceKpis").hidden = activeTab !== "trace";
-      $("resultCard").hidden = activeTab === "demolition";
-      $("lineBar").hidden = activeTab === "demolition";
-      if ($("workSide")) $("workSide").hidden = activeTab === "demolition";
+      $("resultCard").hidden = activeTab === "demolition" || activeTab === "settings";
+      if ($("workSide")) $("workSide").hidden = activeTab === "demolition" || activeTab === "settings";
+      if (work) mountCacheBar(activeTab);
+      else if ($("lineBar")) $("lineBar").hidden = true;
+      paintViewHeader();
       syncDemoResult();
       paintJobCard(lastJob);
+      if (window.location.hash !== "#" + activeTab) {
+        try { history.replaceState(null, "", "#" + activeTab); } catch (e) { window.location.hash = activeTab; }
+      }
     }
-    document.querySelector(".tabs").addEventListener("click", function (event) {
-      var button = event.target.closest("button");
+    document.getElementById("sidebarNav").addEventListener("click", function (event) {
+      var button = event.target.closest("button[data-nav]");
       if (!button || button.hidden) return;
-      switchTab(button.getAttribute("data-tab"));
+      switchTab(button.getAttribute("data-nav"));
     });
-    document.querySelector(".tabs").addEventListener("keydown", function (event) {
-      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-      var tabs = visibleTabs();
+    document.getElementById("sidebarNav").addEventListener("keydown", function (event) {
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      var tabs = visibleNav();
       if (!tabs.length) return;
-      var current = event.target.closest("button");
+      var current = event.target.closest("button[data-nav]");
       var index = tabs.indexOf(current);
       if (index < 0) index = 0;
-      var next = event.key === "ArrowRight" ? (index + 1) % tabs.length : (index - 1 + tabs.length) % tabs.length;
+      var next = event.key === "ArrowDown" ? (index + 1) % tabs.length : (index - 1 + tabs.length) % tabs.length;
       event.preventDefault();
       tabs[next].focus();
-      switchTab(tabs[next].getAttribute("data-tab"));
+      switchTab(tabs[next].getAttribute("data-nav"));
     });
+    var sidebarToggle = $("sidebarToggle");
+    if (sidebarToggle) {
+      sidebarToggle.addEventListener("click", function () {
+        var open = document.body.classList.toggle("sidebar-open");
+        sidebarToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        sidebarToggle.textContent = open ? "✕" : "☰";
+      });
+      sidebarToggle.setAttribute("aria-label", t("sidebarToggle"));
+    }
 
     function fmtMb(mb) {
       mb = Number(mb) || 0;
@@ -2096,8 +2230,16 @@
       if (event.key === "Escape" && !$("helpModal").hidden) closeHelp();
     });
 
+    function bootViewFromHash() {
+      var raw = (window.location.hash || "").replace(/^#/, "");
+      if (raw && (VIEW_META[raw] || raw === "demolition" || raw === "nozzle" || raw === "settings")) switchTab(raw);
+      else switchTab(activeTab);
+    }
+    window.addEventListener("hashchange", function () { bootViewFromHash(); });
+
     async function boot() {
       applyLanguage();
+      bootViewFromHash();
       try {
         await loadLicense();
         await loadPrefs();
