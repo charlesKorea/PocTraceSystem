@@ -27,9 +27,10 @@
 | `PocTrace.Admin` | DB → 공유 캐시 쓰기 (단독 실행 위치 `D:\PocAdmin`) |
 | `PocTrace.UI` | WPF Viewer |
 | `PocTrace.Web` | 검수 포털 (`127.0.0.1:5088`) |
-| `PocTrace.Demolition`, `PocTrace.NozzleTrace`, `PocTrace.DeletedPipeLength` | 공유 폴더에서 Core.dll 공유 실행 |
-| `PocTrace.DdwTraceBench` | DDW SQL·추적 시험 |
+| `PocTrace.Demolition`, `PocTrace.NozzleTrace` | 공유 폴더에서 Core.dll 공유 실행 |
 | `JLic.Core` | 라이선스 (Costura로 exe에 포함) |
+
+제외된 프로젝트·폴더 복구 SHA: `docs/REMOVED_PROJECTS_REVISION.txt` (`DeletedPipeLength`, `DdwTraceBench`, `tools`, `shared`).
 
 ## 고위험 변경 (반영 전 요약에 위험 기술)
 

@@ -7,9 +7,8 @@
 | Admin | `D:\PocAdmin` 에서만 실행 | 그 빌드를 D:에 둔 복사본. 캐시를 만든다 |
 | UI, 철거, 노즐추적 | 같은 공유 폴더의 같은 경로 | 그 폴더의 `PocTrace.Core.dll` 하나 |
 | Web | 그 공유 폴더 | 같은 `PocTrace.Core.dll`. 철거·노즐 exe를 그 자리에서 연다 |
-| 삭제 배관 길이 | `D:\` 에서 실행한다. Admin과 같이 그 PC 디스크를 쓴다 | 공유 GraphCache가 아니다. exe 옆 `cache\deleted-pipe` 스냅샷을 읽고, 없을 때 DB 로그를 한 번 읽어 그 파일에 쓴다 |
 
-UI, 철거, 노즐추적은 같은 캐시를 보므로 폴더를 나누지 않는다. Admin은 캐시를 만드는 쪽이라 D:에서 따로 실행한다. Admin용 `PocTrace.Core.dll`은 D:에 두고, 공유 폴더의 Core.dll과 빌드를 섞지 않는다.
+UI, 철거, 노즐추적은 같은 캐시를 보므로 폴더를 나누지 않는다. Admin은 캐시를 만드는 쪽이라 D:에서 따로 실행한다. Admin용 `PocTrace.Core.dll`은 D:에 두고, 공유 폴더의 Core.dll과 빌드를 섞지 않는다. (`PocTrace.DeletedPipeLength`는 저장소에서 제외 — `docs/REMOVED_PROJECTS_REVISION.txt`)
 
 `docs/SVDI_XDrive_Manual_Deploy_KO.md`의 캐시·DailyReport 경로와 Admin의 D: 실행은 현재 기준이다. 그 문서에서 폴더마다 NuGet DLL과 `JLic.Core.dll`을 두라는 목록은 예전 배포다.
 
@@ -18,8 +17,6 @@ UI, 철거, 노즐추적은 같은 캐시를 보므로 폴더를 나누지 않�
 - 캐시 폴더는 하나다. `SharedCachePath` 기본값은 `X:\jHOOK\PocTraceData`.
 - 사용자별, exe별 GraphCache를 만들지 않는다.
 - 캐시를 읽는 코드는 이 공유 경로만 본다. Admin만 그 경로에 쓴다.
-- 삭제 배관 길이의 `cache\deleted-pipe`는 그 공유 캐시의 복사본이 아니다. 삭제된 배관은 GraphCache에 없다. 파일은 그 exe 폴더에만 두고, 사용자별 LocalAppData에는 만들지 않는다. 같은 DB와 기준일이고 만든 지 24시간이 지나지 않았으면 그 파일을 읽는다. 그 뒤에는 DB 로그를 다시 읽어 파일을 바꾼다.
-
 ## 배포 DLL
 
 공유 폴더와 `D:\PocAdmin` 모두 NuGet DLL을 늘어놓지 않는다. Costura가 Serilog, EPPlus, Dapper, SqlClient, JLic.Core를 각 exe 안에 넣는다. 한 폴더에 두는 공용 어셈블리는 **그 빌드의 `PocTrace.Core.dll` 하나**다.

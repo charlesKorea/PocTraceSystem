@@ -15,7 +15,7 @@ PocTrace는 S5D 및 DDW 설계 DB에서 설비 Tag를 시작점으로 POC·배�
 | 항목 | 현재 기준 |
 |------|-----------|
 | 저장소/솔루션 | `charlesKorea/PocTraceSystem` · `PocTraceSystem.sln` |
-| 프로젝트 | Core, Admin, UI(Viewer), Web, Demolition, NozzleTrace, DeletedPipeLength, DdwTraceBench, JLic.Core |
+| 프로젝트 | Core, Admin, UI(Viewer), Web, Demolition, NozzleTrace, JLic.Core (`docs/REMOVED_PROJECTS_REVISION.txt`에 제외분 복구 SHA) |
 | Admin | `D:\PocAdmin` |
 | UI/Web/철거/노즐 | 동일 공유 폴더, **동일 빌드**의 `PocTrace.Core.dll` |
 | GraphCache | `X:\jHOOK\PocTraceData` |
@@ -133,7 +133,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 - Pipe-owner POC 제거·dynprops dedup은 Trace/철거/노즐 **동등성 검증 전 적용 금지**.
 - DDW 전체 설비 일배치, Water/MainLine, Takeoff, 남은 SVDI 조회.
 - 캐시 v16 문자열 사전·presence bit·3슬롯 압축 미구현.
-- **VOC 설비→빈 노즐 최근접**: 규칙 `docs/VOC_Nearest_Spare_Nozzle_Analysis_KO.md` §9. 혁신 **8항 전부** 제품 범위(§7). **Web 사이드바** `Spare 용량 히트맵`(`spare-heatmap`)·`What-if 배치`(`what-if`). 기초: eqpid=Tag, 다중·부분일치, Delete 제외, POC→노즐 POC 50 m Top-1, UT+UtMapping, spare contains∨공백/null and Outlet 빈 Nozzle, exhaust/foreline 제외, Size 용량, 단독 exe+canvas·Core.dll. **남음:** 캐시 v15·건수·단위, E-05, Size/UtMapping 샘플, 타일·What-if UX, Core↔Web API. `NozzleStartResolver` 재사용 금지.
+- **VOC 설비→빈 노즐 최근접**: `VOC_Nearest_Spare_Nozzle_Analysis_KO.md` + **구현 가이드** `VOC_Spare_Nozzle_Impl_Guide_KO.md`. Sub1 **main/sub**만. UX는 **기존 Web 통합**. 사이드바 히트맵·What-if. 혁신 8항. `NozzleStartResolver` 금지.
 
 ## 다음 작업 우선순위
 
@@ -145,7 +145,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 | 4 | DDW 운영 마감 | x2_m 전체 설비 배치 SQL, SVDI 쿼리, TraceBench 대조 |
 | 5 | SpatialCache 파일럿 | 1만~10만 객체 float64 AABB, brute-force 대비 false negative 0 |
 | 6 | 캐시 v16 확정 | 계측 ROI 후 reader/writer·Admin full save 계획 |
-| 7 | VOC 빈 노즐 매칭 | Core matcher·단독 exe·Excel/canvas + Web 사이드바 히트맵/What-if + §7 나머지 혁신. §8 열림 항목은 구현 중 닫음 |
+| 7 | VOC 빈 노즐 매칭 | Impl Guide Step A→F: Core matcher → 보고 → Web API(히트맵/What-if) → 혁신 → SVDI 스모크 |
 
 ## 반드시 유지할 개발 규칙
 

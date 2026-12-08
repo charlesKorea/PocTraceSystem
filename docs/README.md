@@ -15,8 +15,6 @@
 | `SVDI_XDrive_Manual_Deploy_KO.md` | 한국어 | **SVDI X: 수동 배포·Admin 영향** |
 | `PocTrace.Web/README.md` | 한국어 | **PocTrace.Web 실행** (Viewer와 병행, X: 배포, UiAssets 파일 목록) |
 | `Web_Table_Layout_Guide_KO.md` | 한국어 | **Web 표가 머리글을 벗어나는 문제**의 원인과 표 작성 규칙 |
-| `../tools/Make-UpdateZip.ps1` | PowerShell | **변경 파일만 zip**. `updates/`의 과거 zip은 적용이 끝나 2026-11-12에 삭제했다. 다음에 필요하면 이 스크립트가 `updates/`를 다시 만든다 |
-| `PocTrace.DeletedPipeLength/가이드.md` | 한국어 | **삭제 배관 길이 Excel** 열 뜻, 순서 열, 탐색 상한 |
 | `BinaryCache_Easy_Guide_KO.md` | 한국어 | **공유 캐시 쉬운 설명**（비개발자·동료 공유） |
 | `BinaryCache_Easy_Guide_ZH.md` | 中文 | **共享缓存简明说明**（非开发同事共享） |
 | `CACHE_SIZE_AND_BOUNDARY_STUDY_KO.md` | 한국어 | **S5D/DDW 캐시 용량 차이와 경량화, 경계상자·설계 밀집도 공간 캐시 검토** |
@@ -27,7 +25,9 @@
 | `DDW_SVDI_Results_KO.md` | 한국어 | **SVDI에서 받은 DDW 조회 결과와 결정 기록**. 확정 사실, 진행 표, 코드 영향, 열린 질문을 쌓는다 |
 | `WORKFLOW_KO.md` | 한국어 | **작업 반영 방식**. 별도 요청이 없는 한 저장소·문서를 고치면 main에 반영한다(2026-11-12 지시). 답변은 코드 위주이고 고화질 화면 이미지는 넣지 않는다 |
 | `DEVELOPER_HANDOFF_KO.md` | 한국어 | **개발 인계서**. 아키텍처, DB, 최근 변경, 미검증·금지, 우선순위. 새 채팅·에이전트는 코드 수정 전에 본다 |
-| `VOC_Nearest_Spare_Nozzle_Analysis_KO.md` | 한국어 | **VOC 설비→빈 노즐**. §9 기초 규칙 + §7 혁신 전부(Web 사이드바 What-if·Spare 히트맵). §8 열림 |
+| `VOC_Nearest_Spare_Nozzle_Analysis_KO.md` | 한국어 | **VOC 설비→빈 노즐** 확정 규칙(§9)·혁신(§7)·Web 통합(§10)·Sub1 main/sub |
+| `VOC_Spare_Nozzle_Impl_Guide_KO.md` | 한국어 | **구현 Step·테스트·트러블슈팅** + Web 통합 검토 |
+| `REMOVED_PROJECTS_REVISION.txt` | 한국어 | DeletedPipeLength·DdwTraceBench·tools·shared **복구용 SHA** |
 | `../AGENTS.md` | 한국어 | **Cursor/Cloud Agent 진입점**. 읽을 순서와 고위험 변경 안내 |
 
 CSV는 UTF-8 BOM이라 Excel에서 한글/중국어가 깨지지 않습니다.

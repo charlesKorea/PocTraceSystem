@@ -2,18 +2,19 @@
 
 작성일: 2026-12-08.  
 개정: 2026-12-08 — 담당자 확인 답변을 **§9 확정 규칙**에 반영.  
-개정: 2026-12-08 — **§7 혁신 아이디어 전부 제품 범위**로 확정. What-if·Spare 용량 히트맵은 **Web 사이드바 메뉴**로 제공. Cloud VM에서는 현장 캐시·매칭 API를 검증하지 못했다.
+개정: 2026-12-08 — **§7 혁신 아이디어 전부 제품 범위**로 확정. What-if·Spare 용량 히트맵은 **Web 사이드바 메뉴**로 제공.  
+개정: 2026-12-08 — 입력 설비는 Sub1에 **main/sub** 포함만(S-01). UX는 **기존 Web 통합** 권고(§10). 구현·테스트는 `VOC_Spare_Nozzle_Impl_Guide_KO.md`. Cloud에서는 현장 캐시·API 미검증.
 
 ## 1. VOC 요약
 
 | # | 요구 |
 |---|------|
 | 1 | 기반: X2-M DDW 스키마 → 운영 캐시 `GraphCache_x2_m` |
-| 2 | 입력: 설비정보 `eqpid`(**= 설비 Tag**) 또는 건설코드 |
+| 2 | 입력: 설비정보 `eqpid`(**= 설비 Tag**) 또는 건설코드. 대상 설비는 Sub1에 **main 또는 sub** 포함만 |
 | 3 | 입력 설비의 **각 POC UT**와 일치하는 **가장 가까운 빈 노즐**까지 3D 직선거리 `(x,y,z)` |
 | 4 | 빈 노즐: Connection Tag가 `spare`(**contains**)이거나 **비어 있음**(공백·null), **그리고** Outlet 미연결 |
-| 5 | HTML 3D(canvas 확장, 오프라인) + 표 + Excel. 단독 exe. UT Group에 `exhaust`/`foreline`(표기 4종)이면 POC 스킵·후보 제외 |
-| 6 | 혁신 아이디어 **전부 구현 범위**(§7). 특히 **Spare 용량 히트맵**·**What-if 배치**는 Web 좌측 사이드바 메뉴 |
+| 5 | HTML 3D(canvas 확장, 오프라인) + 표 + Excel. **1순위 UX=기존 PocTrace.Web 통합**(§10). UT Group exhaust/foreline이면 POC 스킵·후보 제외 |
+| 6 | 혁신 아이디어 **전부 구현 범위**(§7). **Spare 용량 히트맵**·**What-if 배치**는 Web 사이드바 메뉴 |
 
 기존 `PocTrace.NozzleTrace`(노즐 → 설비 **역추적**)과 방향이 반대다. 새 기능은 **설비 → 빈 노즐 공간 매칭**이다. 설비와 노즐은 **완전 별개 객체**다.
 
@@ -59,7 +60,8 @@
 | I-03 / 3.2.3 | 부분일치 | **같은 설비로 간주** (Viewer식 콤마 토큰·부분일치) |
 | I-04 / 3.2.4 | 건설코드 Delete | **제외** |
 
-구현: `ConstructionCode` → `List<Guid>` 메모리 인덱스. Delete는 `ConstructionCode`에 `Delete` 포함(기존 분류와 동일, 대소문자 무시)이면 입력·결과에서 뺀다.
+구현: `ConstructionCode` → `List<Guid>` 메모리 인덱스. Delete는 `ConstructionCode`에 `Delete` 포함(기존 분류와 동일, 대소문자 무시)이면 입력·결과에서 뺀다.  
+**S-01:** `Sub1Name`에 `main` 또는 `sub` **contains**(OrdinalIgnoreCase)가 아니면 노즐 매칭 대상 설비가 아니다(Skipped).
 
 ### 3.3 거리·매칭 (VOC-3) — **확정**
 
@@ -148,8 +150,8 @@ IsEmptyNozzlePoc(poc, cache) =
 
 | 영역 | 내용 | 위험 |
 |------|------|------|
-| 신규 프로젝트 | 단독 exe(가칭 `PocTrace.SpareNozzle` 등) — 기초 매칭·Excel·canvas HTML | SVDI 공유 폴더·Core.dll |
-| Web | **사이드바** `Spare 용량 히트맵`, `What-if 배치` + 기타 혁신 UX(스코어·SLA·증감·모바일 표) | `web-portal-ui.mdc` 메뉴 확장 |
+| Web (1순위) | 기존 `PocTrace.Web`에 매칭·히트맵·What-if·Excel/HTML 다운로드 | `web-portal-ui.mdc` |
+| CLI/exe (2순위) | 배치·무인 Excel만 필요할 때 동일 Core 호출 | 필수 아님 |
 | Core 서비스 | NearestSpareNozzleMatcher, Size 용량, UtMapping, 50 m, 스코어·SLA·경로하한 | Trace/NozzleTrace와 분리 |
 | Cache | ConstructionCode 인덱스, UT·XY 타일(히트맵·50 m) | SpatialCache 전면 없이도 타일 집계 가능 |
 | 보고 | canvas HTML + Excel + Web 패널 | `HtmlReportGenerator` / wwwroot |
@@ -196,6 +198,8 @@ IsEmptyNozzlePoc(poc, cache) =
 - [x] H-01~H-06 오프라인·canvas·단독 exe  
 - [x] §7 혁신 8항 전부 제품 범위  
 - [x] What-if·Spare 히트맵 = Web 사이드바 메뉴  
+- [x] S-01 Sub1 main/sub 한정  
+- [x] Web 통합 권고(§10)·구현 가이드  
 
 ### 열림 (현장·구현 직전)
 
@@ -238,3 +242,11 @@ IsEmptyNozzlePoc(poc, cache) =
 | 3.6.5 | 단독 exe + HTML, SVDI·Core.dll 공통 |
 | 3.6.6 | 라이선스 무시(요청) |
 | §7 전부 | 혁신 8항 제품 반영. What-if·Spare 용량 히트맵 = **Web 사이드바** |
+| S-01 | 입력 설비 Sub1에 **main 또는 sub** contains만 |
+| §10 | **기존 Web 통합** 권고(단독 UI 분리 비권장) |
+
+## 10. Web 통합 결정
+
+상세 비교·Step·테스트·트러블슈팅: `docs/VOC_Spare_Nozzle_Impl_Guide_KO.md`.
+
+**결정:** 기존 POC Trace Web(`PocTrace.Web`)에 통합. Cache·사이드바·라이선스·오프라인을 재사용하고 Core에 matcher만 둔다. 단독 Spare UI/exe는 기본 경로가 아니다.

@@ -1,0 +1,37 @@
+PocTraceSystem — 제외 코드 복구용 revision 메모
+작성: 2026-12-08
+
+목적
+  경량화를 위해 아래 경로를 저장소에서 제거했다.
+  복구가 필요하면 이 문서의 커밋에서 해당 경로만 checkout 한다.
+
+제거 직전 tip (제거 커밋의 부모)
+  브랜치 작업 시점 tip: df67bcd03ea77c1fcf87c81893ae5211586c0cda
+  (제거 커밋이 main에 올라간 뒤에는: git log --diff-filter=D --summary 로 확인)
+
+복구 예
+  git checkout df67bcd03ea77c1fcf87c81893ae5211586c0cda -- PocTrace.DeletedPipeLength
+  git checkout df67bcd03ea77c1fcf87c81893ae5211586c0cda -- PocTrace.DdwTraceBench
+  git checkout df67bcd03ea77c1fcf87c81893ae5211586c0cda -- tools
+  git checkout df67bcd03ea77c1fcf87c81893ae5211586c0cda -- shared
+  git checkout df67bcd03ea77c1fcf87c81893ae5211586c0cda -- PocTrace.Core/Engine/DeletedPipe
+
+제외 목록
+  1) PocTrace.DeletedPipeLength/
+     - 마지막 관련 커밋 예: cc67f1782945a10f0f0daceadfe72e473f5a21aa
+     - Core 엔진도 함께 제거: PocTrace.Core/Engine/DeletedPipe/*
+  2) PocTrace.DdwTraceBench/
+     - 마지막 관련 커밋 예: 595a3b051f0c5ceffd82eb33655044dcd51b7000
+  3) tools/ (Make-UpdateZip.ps1)
+     - 마지막 관련 커밋 예: 39abba14fbb9ecdcbfd240b204a7901c64455c81
+  4) shared/
+     - ExeBootFile.cs → host-support/ExeBootFile.cs 로 이전 (호스트 exe가 링크 컴파일)
+     - Jcs.UiAssets 원본 패키지 트리 제거 (Web wwwroot/assets/jcs-ui 가 실운영 자산)
+
+솔루션
+  PocTraceSystem.sln 에서 DeletedPipeLength · DdwTraceBench 프로젝트 엔트리 삭제.
+  남은 프로젝트: Core, Viewer(UI), Admin, Demolition, NozzleTrace, Web, JLic.Core
+
+문서
+  과거 DDW_Trace_Flow 등의 DdwTraceBench 언급은 역사 기록이다.
+  실행·빌드 목록은 AGENTS.md · DEVELOPER_HANDOFF_KO.md · 이 파일을 본다.
