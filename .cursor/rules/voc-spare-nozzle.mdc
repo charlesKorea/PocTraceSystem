@@ -1,0 +1,19 @@
+# VOC: 설비 → 빈 노즐 최근접
+
+확정 본문은 `docs/VOC_Nearest_Spare_Nozzle_Analysis_KO.md` §9다. 구현·후속 대화는 그 문서를 따른다.
+
+## 확정 요약
+
+- 라인 `GraphCache_x2_m`, 캐시 v15+ 전제.
+- 입력: eqpid = **설비 Tag** 또는 건설코드. **다중 전부**, **부분일치** 동일 설비. 건설코드 Delete 포함 설비 **제외**.
+- 거리: 설비 **POC XYZ** → 노즐 **POC XYZ**, 같은 라인 **50 m** 이내 **Top-1**.
+- UT: `UtilityName` exact(무시 대소문자) + **UtMapping 허용**.
+- 빈 노즐: owner `NodeType.Nozzle`만. ConnTag **spare contains** 또는 공백/null, **그리고** Outlet 미연결.
+- `UtilityGroupName`에 exhaust 또는 foreline(`foreline`/`fore-line`/`fore line`/`FORE LINE`) → 입력 POC 스킵 + 후보 제외. Water/MainLine 특수 규칙 미적용.
+- Size: 노즐이 더 큰 쪽이 보통 약 4배. 용량 ≈ NozzleSize/EquipPocSize(예 100→25×4).
+- 설비와 노즐은 별개 객체. `NozzleStartResolver`(ConnTag 필수)와 조건이 반대 → **재사용 금지**.
+- 산출: **단독 exe** + canvas HTML(오프라인, 제외 POC 회색) + Excel. SVDI 공유 폴더·**동일 Core.dll**.
+
+## 구현 전 열린 항목
+
+캐시 v15·노즐 건수·(0,0,0)·좌표 단위, ConnTag 충전율, Size 나눗셈·용량 초과 처리, UtMapping 적용 방향.
