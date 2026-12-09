@@ -12,6 +12,7 @@
 | `DDW_OVERVIEW_KO.md` | DDW `x2_m`·캐시 v16 요약 |
 | `SPARE_NOZZLE_KO.md` | Spare Hitmap / Nozzle Matching 확정 규칙 |
 | `DIGITAL_TWIN_FEASIBILITY_KO.md` | Digital Twin 설계서 ↔ 현재 코드 난이도·가능·오프라인 반입 |
+| `UPGRADE_IDEAS_10_DESIGN_KO.md` | Claude 업그레이드 아이디어 10가지 — 반영 가능 분석·설계 |
 | `../AGENTS.md` | Cursor Agent 진입점 |
 
 ## 사용자·검수 카탈로그

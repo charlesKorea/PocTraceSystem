@@ -149,6 +149,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 | 6 | 캐시 v16 확정 | 계측 ROI 후 reader/writer·Admin full save 계획 |
 | 7 | VOC 빈 노즐 매칭 | Impl Guide Step A→F: Core matcher → 보고 → Web API(히트맵/What-if) → 혁신 → SVDI 스모크 |
 | — | Digital Twin MVP (코드) | Web 메뉴 `twin` · `/api/twin/scene|object|trace|spaces` · Three vendor `wwwroot/assets/jcs-ui/vendor/three/0.170.0/` · x2_m·직선·박스. SVDI 실기동·WebGL **미검증**. |
+| — | 업그레이드 10안 설계 | Claude 아이디어 분석·로드맵: `docs/UPGRADE_IDEAS_10_DESIGN_KO.md`. 구현 미착수. 허브 후보=#2 이슈 원장. |
 
 ## 반드시 유지할 개발 규칙
 
