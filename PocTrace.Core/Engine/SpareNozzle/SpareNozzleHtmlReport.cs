@@ -31,13 +31,15 @@ namespace PocTrace.Core.Engine.SpareNozzle
             sb.Append(report != null ? report.SkippedCount : 0);
             sb.Append(" / 미매칭 ");
             sb.Append(report != null ? report.UnmatchedCount : 0);
+            sb.Append(" / SLA초과 ");
+            sb.Append(report != null ? report.SlaExceededCount : 0);
             sb.Append("</div>");
 
             sb.Append("<table><thead><tr>");
             string[] heads =
             {
                 "상태", "사유", "설비Tag", "설비Name", "건설코드", "설비POC", "UT", "설비Size",
-                "POC_XYZ", "노즐Name", "노즐Numeric", "노즐Size", "거리(m)", "점수"
+                "POC_XYZ", "노즐Name", "노즐Numeric", "노즐Size", "거리(m)", "점수", "SLA"
             };
             for (int i = 0; i < heads.Length; i++)
                 sb.Append("<th>").Append(heads[i]).Append("</th>");
@@ -53,7 +55,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     var r = report.Rows[i];
                     string status = string.IsNullOrEmpty(r.StatusTextKo) ? r.StatusText : r.StatusTextKo;
                     string reason = string.IsNullOrEmpty(r.ExcludeReasonKo) ? r.ExcludeReason : r.ExcludeReasonKo;
-                    string cls = r.Status == SpareMatchStatus.Matched ? ""
+                    string cls = r.Status == SpareMatchStatus.Matched
+                        ? (r.SlaExceeded ? "fail" : "")
                         : (r.Status == SpareMatchStatus.Skipped || r.GrayExcluded ? "skip" : "fail");
                     sb.Append("<tr class=\"").Append(cls).Append("\">");
                     sb.Append("<td>").Append(Esc(status)).Append("</td>");
@@ -70,6 +73,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     sb.Append("<td>").Append(r.Status == SpareMatchStatus.Matched ? Num(r.NozzleSize) : "").Append("</td>");
                     sb.Append("<td>").Append(r.Status == SpareMatchStatus.Matched ? r.DistanceM.ToString("0.000", CultureInfo.InvariantCulture) : "").Append("</td>");
                     sb.Append("<td>").Append(r.Status == SpareMatchStatus.Matched ? r.Score.ToString() : "").Append("</td>");
+                    sb.Append("<td>").Append(r.Status == SpareMatchStatus.Matched && r.SlaExceeded ? "Y" : "").Append("</td>");
                     sb.Append("</tr>");
 
                     if (r.Status == SpareMatchStatus.Matched || r.GrayExcluded)

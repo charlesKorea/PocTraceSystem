@@ -133,7 +133,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 - Pipe-owner POC 제거·dynprops dedup은 Trace/철거/노즐 **동등성 검증 전 적용 금지**.
 - DDW 전체 설비 일배치, Water/MainLine, Takeoff, 남은 SVDI 조회.
 - 캐시 v16 문자열 사전·presence bit·3슬롯 압축 미구현.
-- **VOC 설비→빈 노즐 최근접**: Core `Engine/SpareNozzle/*` + Web `/api/spare/*`(heatmap·preview·what-if·excel·html). 사이드바 **Spare Nozzle Hitmap** canvas + **노즐 매칭 시뮬레이터**(구 What-if, main 좌표 기본·한글 표·HTML 3D 라벨/회전). UX: `VOC_Web_UX_Review_KO.md`. 혁신 4·5·6·SLA 대시보드 **미완**. **Cloud 미검증**. `NozzleStartResolver` 금지.
+- **VOC 설비→빈 노즐 최근접**: Core `Engine/SpareNozzle/*` + Web `/api/spare/*`. Hitmap canvas·KPI + 시뮬레이터(main 좌표·한글 표·SLA KPI/열·HTML 3D). UX 10항: `VOC_Web_UX_Review_KO.md`. 혁신 4·5·6·히트맵 SLA 오버레이 **미완**. **Cloud 미검증**. `NozzleStartResolver` 금지.
 
 ## 다음 작업 우선순위
 
