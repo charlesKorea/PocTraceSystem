@@ -143,7 +143,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
 
         /// <summary>
         /// Matching 대상 설비 POC: 배관설계가 노즐 연결이 필요한 POC.
-        /// exhaust/foreline/electric UT Group·좌표 0,0,0 제외 (Pipe Trace 제외 계열).
+        /// exhaust/foreline/electric UT Group·좌표 0,0,0·POC Name에 미사용 제외.
         /// </summary>
         public static bool IsMatchingTargetEquipPoc(PocData poc)
         {
@@ -151,9 +151,17 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 return false;
             if (IsExcludedUtGroup(poc.UtilityGroupName))
                 return false;
+            if (IsUnusedPocName(poc.PocName))
+                return false;
             if (!HasValidCoords(poc))
                 return false;
             return true;
+        }
+
+        /// <summary>설비 POC Name에 "미사용" 포함 시 Matching 제외.</summary>
+        public static bool IsUnusedPocName(string pocName)
+        {
+            return ContainsIgnoreCase(pocName, "미사용");
         }
 
         public static string NormalizeForeline(string text)
@@ -340,6 +348,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 case "Sub1NotMainOrSub": return "Sub1에 main/sub 없음";
                 case "TemplateExcluded": return "3-template 또는 명칭 template 제외";
                 case "NoPocs": return "설비 POC 없음";
+                case "UnusedPocName": return "POC Name 미사용 제외";
                 case "ExcludedUtGroup": return "UT Group exhaust/foreline/electric 제외";
                 case "InvalidCoords": return "POC 좌표 없음(0,0,0)";
                 case "NoCandidateInRadius": return "반경 내 빈 노즐 없음";

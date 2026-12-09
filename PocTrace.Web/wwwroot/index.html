@@ -463,6 +463,7 @@
               <th data-sort="equipSize" data-i18n="spareColEqpSize">설비Size</th>
               <th data-i18n="spareColEqpXyz">POC XYZ</th>
               <th data-sort="nozzleName" data-i18n="spareColNozName">노즐Name</th>
+              <th data-sort="nozzlePocId" data-i18n="spareColNozPocId">노즐Poc InstanceId</th>
               <th data-sort="nozzleNumericId" data-i18n="spareColNozNum">노즐Numeric</th>
               <th data-sort="nozzleSize" data-i18n="spareColNozSize">노즐Size</th>
               <th data-sort="distanceM" data-i18n="spareColDist">거리(m)</th>
@@ -610,7 +611,7 @@
         spareHeatmapLead: "X2-M Cache를 올린 뒤 Spare Nozzle Hitmap으로 빈 nozzle 용량을 봅니다.",
         whatIfLead: "X2-M Cache를 올린 뒤 main 설비 좌표로 빈 nozzle을 매칭합니다.",
         spareHeatmapBody: "X2-M Cache를 올린 뒤 Spare Nozzle Hitmap으로 빈 nozzle 용량을 봅니다. Spare가 많을수록 녹색입니다.",
-        whatIfBody: "설비 Tag/건설코드로 빈 nozzle을 매칭합니다. exhaust/foreline/electric·template·0,0,0 제외. BDI 일치 시 거리 제한 없음.",
+        whatIfBody: "설비 Tag/건설코드로 빈 nozzle을 매칭합니다. exhaust/foreline/electric·template·0,0,0·POC없음·Name 미사용 제외. BDI 일치 시 거리 제한 없음.",
         spareHeatmapPending: "",
         whatIfPending: "",
         spareUtFilter: "UT Filter",
@@ -647,6 +648,7 @@
         spareColEqpSize: "설비Size",
         spareColEqpXyz: "POC XYZ",
         spareColNozName: "노즐Name",
+        spareColNozPocId: "노즐Poc InstanceId",
         spareColNozNum: "노즐Numeric",
         spareColNozSize: "노즐Size",
         spareColDist: "거리(m)",
@@ -896,6 +898,7 @@
         spareColEqpSize: "设备Size",
         spareColEqpXyz: "POC XYZ",
         spareColNozName: "管嘴Name",
+        spareColNozPocId: "管嘴Poc InstanceId",
         spareColNozNum: "管嘴Numeric",
         spareColNozSize: "管嘴Size",
         spareColDist: "距离(m)",
@@ -3060,7 +3063,7 @@
         if (spareMatchFilter === "sla" && !(matched && r.slaExceeded)) return;
         var blob = [
           r.status, r.reason, r.eqpName, r.eqpTag, r.constructionCode, r.sub1, r.sub2,
-          r.equipPocName, r.ut, r.utGroup, r.nozzleName, r.nozzleTag, r.nozzleBdi
+          r.equipPocName, r.ut, r.utGroup, r.nozzleName, r.nozzleTag, r.nozzlePocId, r.nozzleBdi
         ].join(" ").toLowerCase();
         if (q && blob.indexOf(q) < 0) return;
         var tr = document.createElement("tr");
@@ -3078,6 +3081,7 @@
           + "</td><td>" + (r.equipSize != null ? fmtNum(r.equipSize) : "")
           + "</td><td>" + xyz
           + "</td><td>" + esc(r.nozzleName || r.nozzleTag || "")
+          + "</td><td>" + esc(r.nozzlePocId || "")
           + "</td><td>" + (r.nozzleNumericId != null ? r.nozzleNumericId : "")
           + "</td><td>" + (matched && r.nozzleSize != null ? fmtNum(r.nozzleSize) : "")
           + "</td><td>" + (matched && r.distanceM != null ? r.distanceM : "")

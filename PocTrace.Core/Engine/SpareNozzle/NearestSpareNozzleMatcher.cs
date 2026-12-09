@@ -70,8 +70,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
 
                 if (pocs.Count == 0)
                 {
-                    report.Rows.Add(UnmatchedEquipmentRow(eq, "NoPocs"));
-                    report.UnmatchedCount++;
+                    // 설비 POC 없음 → 제외(표 미표시)
+                    report.SkippedCount++;
                     continue;
                 }
 

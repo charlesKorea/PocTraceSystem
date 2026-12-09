@@ -1338,6 +1338,7 @@ namespace PocTrace.Web
                     equipNodeZ = r.EquipNodeZ,
                     nozzleTag = r.NozzleTag,
                     nozzleName = r.NozzleName,
+                    nozzlePocId = r.NozzlePocId == Guid.Empty ? null : r.NozzlePocId.ToString(),
                     nozzleNumericId = r.NozzleNumericId == 0 ? (long?)null : r.NozzleNumericId,
                     nozzleConnTag = r.NozzleConnTag,
                     nozzleSize = r.NozzleSize,

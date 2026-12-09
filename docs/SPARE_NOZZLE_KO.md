@@ -19,7 +19,8 @@
 ## Nozzle Matching
 
 - 제외(표에 안 보임): Sub1 `3-template`, Name에 `template`, POC XYZ `0,0,0`, Delete, Sub1에 main/sub 없음,
-  UT Group에 **exhaust / foreline / electric** (Pipe Trace 노즐연결 대상만 매칭).
+  UT Group에 **exhaust / foreline / electric**, **설비 POC 없음**, POC Name에 **미사용**.
+- 표: 노즐 POC InstanceId 열 포함.
 - UT 일치: 동일 이름 + **UtMapping.csv** (A→B, B→A, 동일 표준 UT).
 - 표: UT Group·Subdivision1/2. 헤더 클릭 정렬. KPI 버튼으로 매칭/미매칭/SLA 필터.
 - BDI: `TB_ATTRIBUTES` `BIM_DESIGN_INFO`, `OWNER_ID` = POC InstanceId.

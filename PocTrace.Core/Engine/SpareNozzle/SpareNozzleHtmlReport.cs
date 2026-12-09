@@ -50,7 +50,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
             {
                 "상태", "사유", "설비Tag", "설비Name", "건설코드", "Subdivision1", "Subdivision2",
                 "설비POC", "UT", "UT Group", "설비Size",
-                "POC_XYZ", "노즐Name", "노즐Numeric", "노즐Size", "거리(m)", "점수", "SLA", "BDI", "노즐BDI"
+                "POC_XYZ", "노즐Name", "노즐PocInstanceId", "노즐Numeric", "노즐Size", "거리(m)", "점수", "SLA", "BDI", "노즐BDI"
             };
             for (int i = 0; i < heads.Length; i++)
                 sb.Append("<th>").Append(heads[i]).Append("</th>");
@@ -85,6 +85,9 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     sb.Append("<td>").Append(Num(r.EquipSize)).Append("</td>");
                     sb.Append("<td>").Append(Num(r.EquipX)).Append(", ").Append(Num(r.EquipY)).Append(", ").Append(Num(r.EquipZ)).Append("</td>");
                     sb.Append("<td>").Append(Esc(r.NozzleName)).Append("</td>");
+                    sb.Append("<td>").Append(r.NozzlePocId == System.Guid.Empty
+                        ? ""
+                        : Esc(r.NozzlePocId.ToString())).Append("</td>");
                     sb.Append("<td>").Append(r.NozzleNumericId == 0 ? "" : r.NozzleNumericId.ToString(CultureInfo.InvariantCulture)).Append("</td>");
                     sb.Append("<td>").Append(matched ? Num(r.NozzleSize) : "").Append("</td>");
                     sb.Append("<td>").Append(matched ? r.DistanceM.ToString("0.000", CultureInfo.InvariantCulture) : "").Append("</td>");

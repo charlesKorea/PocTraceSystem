@@ -17,7 +17,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     "설비POC", "UT", "UTGroup", "설비POC_Size",
                     "설비POC_X", "설비POC_Y", "설비POC_Z",
                     "설비삽입점_X", "설비삽입점_Y", "설비삽입점_Z",
-                    "노즐Tag", "노즐Name", "노즐NumericId", "ConnTag", "노즐Size",
+                    "노즐Tag", "노즐Name", "노즐PocInstanceId", "노즐NumericId", "ConnTag", "노즐Size",
                     "노즐X", "노즐Y", "노즐Z",
                     "거리(m)", "점수", "SLA초과", "BDI매칭", "노즐BDI건설코드",
                     "용량슬롯", "용량사용"
@@ -58,6 +58,9 @@ namespace PocTrace.Core.Engine.SpareNozzle
                         ws.Cells[row, col++].Value = r.EquipNodeZ;
                         ws.Cells[row, col++].Value = r.NozzleTag;
                         ws.Cells[row, col++].Value = r.NozzleName;
+                        ws.Cells[row, col++].Value = r.NozzlePocId == System.Guid.Empty
+                            ? ""
+                            : r.NozzlePocId.ToString();
                         ws.Cells[row, col++].Value = r.NozzleNumericId == 0 ? "" : (object)r.NozzleNumericId;
                         ws.Cells[row, col++].Value = r.NozzleConnTag;
                         ws.Cells[row, col++].Value = r.NozzleSize;
