@@ -345,6 +345,17 @@ namespace PocTrace.Web
                     return;
                 }
 
+                if (method == "POST" && path == "/api/twin/search")
+                {
+                    var body = ReadJson(context.Request);
+                    WriteJson(context, 200, _portal.SearchTwinEquipment(
+                        Value(body, "db"),
+                        Value(body, "lookupKind"),
+                        Value(body, "key"),
+                        (int)Num(body, "limit")));
+                    return;
+                }
+
                 if (method == "GET" && path == "/api/twin/object")
                 {
                     WriteJson(context, 200, _portal.GetTwinObject(
@@ -367,6 +378,27 @@ namespace PocTrace.Web
                 if (method == "GET" && path == "/api/twin/spaces")
                 {
                     WriteJson(context, 200, _portal.GetTwinSpaces(context.Request.QueryString["db"]));
+                    return;
+                }
+
+                if (method == "GET" && path == "/api/twin/changes")
+                {
+                    WriteJson(context, 200, _portal.GetTwinChanges(
+                        context.Request.QueryString["db"],
+                        context.Request.QueryString["since"],
+                        (int)ParseDouble(context.Request.QueryString["limit"], 200)));
+                    return;
+                }
+
+                if (method == "POST" && path == "/api/twin/review-pack")
+                {
+                    var body = ReadJson(context.Request);
+                    WriteJson(context, 200, _portal.BuildTwinReviewPack(
+                        Value(body, "db"),
+                        Value(body, "title"),
+                        body["scene"],
+                        body["trace"],
+                        body["notes"]));
                     return;
                 }
 

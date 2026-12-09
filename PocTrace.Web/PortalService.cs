@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -1356,7 +1357,7 @@ namespace PocTrace.Web
             };
         }
 
-        /// <summary>Digital Twin MVP. x2_m Cache 필수. TraceEngine 재사용, Excel job 없음.</summary>
+        /// <summary>Digital Twin. x2_m Cache 필수. TraceEngine 재사용, Excel job 없음.</summary>
         public object BuildTwinScene(string db, string lookupKind, string key, int maxHops, int maxPipes)
         {
             db = RequireTwinDb(db);
@@ -1370,6 +1371,15 @@ namespace PocTrace.Web
                     "설비를 찾지 못했습니다: " + key,
                     "未找到设备: " + key));
             return TwinSceneBuilder.BuildScene(_services.CacheManager, eq, maxHops, maxPipes);
+        }
+
+        public object SearchTwinEquipment(string db, string lookupKind, string key, int limit)
+        {
+            db = RequireTwinDb(db);
+            key = RequireTwinKey(key);
+            EnsureCacheReady(db);
+            bool byCode = IsConstructionLookup(lookupKind);
+            return TwinSceneBuilder.SearchEquipment(_services.CacheManager, byCode, key.Trim(), limit);
         }
 
         public object GetTwinObject(string db, string objectType, string id)
@@ -1397,7 +1407,7 @@ namespace PocTrace.Web
                     includePartialTagMatch: true,
                     byConstructionCode: byCode)
                 ?? new List<TraceResult>();
-            return TwinSceneBuilder.BuildTraceDto(results, key.Trim());
+            return TwinSceneBuilder.BuildTraceDto(results, key.Trim(), _services.CacheManager);
         }
 
         public object GetTwinSpaces(string db)
@@ -1405,6 +1415,44 @@ namespace PocTrace.Web
             db = RequireTwinDb(db);
             EnsureCacheReady(db);
             return TwinSceneBuilder.BuildSpaces(_services.CacheManager);
+        }
+
+        public object GetTwinChanges(string db, string since, int limit)
+        {
+            db = RequireTwinDb(db);
+            EnsureCacheReady(db);
+            DateTime? sinceDt = null;
+            DateTime parsed;
+            if (!string.IsNullOrWhiteSpace(since)
+                && DateTime.TryParse(since, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out parsed))
+                sinceDt = parsed;
+            return TwinSceneBuilder.BuildChangeRadar(_services.CacheManager, sinceDt, limit);
+        }
+
+        public object BuildTwinReviewPack(string db, string title, JToken scene, JToken trace, JToken notes)
+        {
+            db = RequireTwinDb(db);
+            string cacheLabel = db;
+            DateTime savedAt;
+            int version;
+            string source;
+            if (CacheFreshnessGuard.TryGetSavedAt(db, out savedAt, out version, out source))
+                cacheLabel = db + " · cache " + savedAt.ToString("yyyy-MM-dd HH:mm") + " · v" + version;
+
+            var noteList = new List<object>();
+            if (notes != null && notes.Type == JTokenType.Array)
+            {
+                foreach (var n in (JArray)notes)
+                    noteList.Add(n);
+            }
+
+            string html = TwinSceneBuilder.BuildReviewHtml(
+                string.IsNullOrWhiteSpace(title) ? "Twin Review Pack" : title.Trim(),
+                scene,
+                trace,
+                noteList,
+                cacheLabel);
+            return new { html, cacheLabel };
         }
 
         private string RequireTwinDb(string db)

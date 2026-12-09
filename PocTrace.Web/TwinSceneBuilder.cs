@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text;
 using PocTrace.Core.Engine.Cache;
 using PocTrace.Core.Enums;
 using PocTrace.Core.Models;
@@ -9,8 +10,8 @@ using PocTrace.Core.Models;
 namespace PocTrace.Web
 {
     /// <summary>
-    /// Digital Twin MVP: GraphCache → Scene/Object/Trace DTO.
-    /// Pipe는 POC↔POC 직선 근사, 장비는 박스용 삽입점만. 엔진 재작성 없음.
+    /// Digital Twin Scene/Trace/Health DTO. TraceEngine·GraphCache 포맷을 변경하지 않는다.
+    /// Pipe=POC↔POC 직선 근사, Equipment=placeholder 박스.
     /// </summary>
     internal static class TwinSceneBuilder
     {
@@ -18,6 +19,104 @@ namespace PocTrace.Web
         public const int DefaultMaxPipes = 400;
         public const int HardMaxPipes = 2000;
         public const double EquipBoxMm = 800;
+        public const double NearZeroEps = 0.05;
+
+        public static string ObjectId(string kind, Guid id)
+        {
+            return kind + ":" + id.ToString("D");
+        }
+
+        public static bool TryParseObjectId(string objectId, out string kind, out Guid id)
+        {
+            kind = null;
+            id = Guid.Empty;
+            if (string.IsNullOrWhiteSpace(objectId))
+                return false;
+            int colon = objectId.IndexOf(':');
+            if (colon <= 0 || colon >= objectId.Length - 1)
+                return false;
+            kind = objectId.Substring(0, colon).Trim().ToLowerInvariant();
+            return Guid.TryParse(objectId.Substring(colon + 1).Trim(), out id) && id != Guid.Empty;
+        }
+
+        /// <summary>Trace step objectId → Scene에서 강조 가능한 ID 목록.</summary>
+        public static List<string> NormalizeToSceneIds(string objectId, IGraphCache cache)
+        {
+            var list = new List<string>();
+            string kind;
+            Guid id;
+            if (!TryParseObjectId(objectId, out kind, out id))
+                return list;
+
+            if (kind == "pipe" || kind == "poc" || kind == "equipment")
+            {
+                list.Add(ObjectId(kind, id));
+                return list;
+            }
+
+            if (kind == "node")
+            {
+                NodeInfo node;
+                if (cache != null && cache.TryGetNode(id, out node) && node != null)
+                {
+                    if (node.Type == NodeType.Equipment || node.Type == NodeType.Unknown)
+                        list.Add(ObjectId("equipment", id));
+                    else if (node.Type == NodeType.Nozzle)
+                        list.Add(ObjectId("poc", id));
+                }
+                list.Add(ObjectId("node", id));
+                list.Add(ObjectId("equipment", id));
+                list.Add(ObjectId("poc", id));
+                return list.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            }
+
+            list.Add(objectId);
+            return list;
+        }
+
+        public static object SearchEquipment(IGraphCache cache, bool byCode, string key, int limit)
+        {
+            if (limit < 1) limit = 20;
+            if (limit > 100) limit = 100;
+            key = (key ?? "").Trim();
+            var nodes = byCode
+                ? cache.FindNodesByConstructionCode(key, true)
+                : cache.FindNodesByTag(key, true);
+            var rows = new List<object>();
+            if (nodes != null)
+            {
+                for (int i = 0; i < nodes.Count && rows.Count < limit; i++)
+                {
+                    var n = nodes[i];
+                    if (n == null) continue;
+                    if (n.Type != NodeType.Equipment && n.Type != NodeType.Unknown)
+                        continue;
+                    rows.Add(new
+                    {
+                        objectId = ObjectId("equipment", n.InstanceId),
+                        sourceId = n.InstanceId.ToString("D"),
+                        tag = n.Tag,
+                        name = n.Name,
+                        constructionCode = n.ConstructionCode,
+                        sub1 = n.Sub1Name,
+                        sub2 = n.Sub2Name,
+                        isMainSub1 = IsMainSub1(n.Sub1Name),
+                        posX = n.PosX,
+                        posY = n.PosY,
+                        posZ = n.PosZ,
+                        missingCoord = IsNearZero(n.PosX, n.PosY, n.PosZ)
+                    });
+                }
+            }
+            return new
+            {
+                db = cache.DbName,
+                key,
+                byConstructionCode = byCode,
+                count = rows.Count,
+                equipment = rows
+            };
+        }
 
         public static object BuildScene(
             IGraphCache cache,
@@ -25,10 +124,8 @@ namespace PocTrace.Web
             int maxHops,
             int maxPipes)
         {
-            if (cache == null)
-                throw new ArgumentNullException("cache");
-            if (equipment == null)
-                throw new ArgumentNullException("equipment");
+            if (cache == null) throw new ArgumentNullException("cache");
+            if (equipment == null) throw new ArgumentNullException("equipment");
 
             if (maxHops < 1) maxHops = DefaultMaxHops;
             if (maxHops > 12) maxHops = 12;
@@ -36,6 +133,7 @@ namespace PocTrace.Web
             if (maxPipes > HardMaxPipes) maxPipes = HardMaxPipes;
 
             var warnings = new List<string>();
+            var issues = new List<TwinHealthIssue>();
             var ownerIds = CollectOwnerIds(cache, equipment);
             var seedPocs = new List<PocData>();
             foreach (Guid ownerId in ownerIds)
@@ -48,11 +146,18 @@ namespace PocTrace.Web
             }
 
             if (seedPocs.Count == 0)
+            {
                 warnings.Add("equipment-has-no-poc");
+                issues.Add(Issue("equipment-has-no-poc", "error",
+                    ObjectId("equipment", equipment.InstanceId),
+                    "설비에 POC 없음", "设备无 POC",
+                    "선택한 설비(및 콤비 부속)에 POC가 없습니다.", "所选设备(含组合附属)没有 POC。"));
+            }
 
             var pocMap = new Dictionary<Guid, PocData>();
             var pipeMap = new Dictionary<Guid, PipeData>();
             var hopOfPipe = new Dictionary<Guid, int>();
+            var enqueuedHop = new Dictionary<Guid, int>();
             var queue = new Queue<Tuple<Guid, int>>();
 
             foreach (var poc in seedPocs)
@@ -60,11 +165,19 @@ namespace PocTrace.Web
                 if (poc == null || poc.InstanceId == Guid.Empty)
                     continue;
                 pocMap[poc.InstanceId] = poc;
+                enqueuedHop[poc.InstanceId] = 0;
                 queue.Enqueue(Tuple.Create(poc.InstanceId, 0));
             }
 
-            while (queue.Count > 0 && pipeMap.Count < maxPipes)
+            bool pipeLimitHit = false;
+            while (queue.Count > 0)
             {
+                if (pipeMap.Count >= maxPipes)
+                {
+                    pipeLimitHit = true;
+                    break;
+                }
+
                 var item = queue.Dequeue();
                 Guid pocId = item.Item1;
                 int hop = item.Item2;
@@ -98,6 +211,17 @@ namespace PocTrace.Web
                 pipeMap[pipeId] = pipe;
                 hopOfPipe[pipeId] = hop + 1;
 
+                int endpointCount = CountConnectedEnds(pipe);
+                if (endpointCount >= 3)
+                {
+                    warnings.Add("pipe-multi-endpoint:" + pipe.PipeId.ToString("D"));
+                    issues.Add(Issue("pipe-multi-endpoint", "warn",
+                        ObjectId("pipe", pipe.PipeId),
+                        "다중 endpoint Pipe", "多端点 Pipe",
+                        "유효 endpoint가 " + endpointCount + "개입니다. Scene은 첫 두 점만 직선으로 표시합니다.",
+                        "有效端点 " + endpointCount + " 个。Scene 仅用前两点画直线。"));
+                }
+
                 foreach (var ep in pipe.Endpoints)
                 {
                     if (ep == null || !ep.NormalizedTarget.HasValue)
@@ -113,20 +237,46 @@ namespace PocTrace.Web
                         else
                             continue;
                     }
-                    if (hop + 1 < maxHops)
-                        queue.Enqueue(Tuple.Create(next, hop + 1));
+                    int nextHop = hop + 1;
+                    if (nextHop >= maxHops)
+                        continue;
+                    int prev;
+                    if (enqueuedHop.TryGetValue(next, out prev) && prev <= nextHop)
+                        continue;
+                    enqueuedHop[next] = nextHop;
+                    queue.Enqueue(Tuple.Create(next, nextHop));
                 }
             }
 
-            if (pipeMap.Count >= maxPipes)
+            if (pipeLimitHit)
+            {
                 warnings.Add("pipe-limit-reached");
+                issues.Add(Issue("pipe-limit-reached", "info",
+                    ObjectId("equipment", equipment.InstanceId),
+                    "Scene Pipe 상한", "Scene Pipe 上限",
+                    "maxPipes=" + maxPipes + "에 도달해 일부만 표시됩니다.",
+                    "已达 maxPipes=" + maxPipes + "，仅显示部分。"));
+            }
 
             var objects = new List<object>();
             var geometry = new List<object>();
+            var treePocs = new List<object>();
+            var treePipes = new List<object>();
+
+            bool eqZero = IsNearZero(equipment.PosX, equipment.PosY, equipment.PosZ);
+            if (eqZero)
+            {
+                warnings.Add("equipment-coordinate-suspect");
+                issues.Add(Issue("coordinate-suspect", "warn",
+                    ObjectId("equipment", equipment.InstanceId),
+                    "설비 좌표 의심", "设备坐标存疑",
+                    "Pos가 (0,0,0) 근처입니다. 원점 실배치일 수도 있어 누락으로 단정하지 않습니다.",
+                    "坐标接近 (0,0,0)。可能是原点实位，不断定为缺失。"));
+            }
 
             objects.Add(new
             {
-                objectId = "equipment:" + equipment.InstanceId.ToString("D"),
+                objectId = ObjectId("equipment", equipment.InstanceId),
                 sourceType = "NodeInfo",
                 sourceId = equipment.InstanceId.ToString("D"),
                 objectType = "EQUIPMENT",
@@ -136,11 +286,14 @@ namespace PocTrace.Web
                 sub1 = equipment.Sub1Name,
                 posX = equipment.PosX,
                 posY = equipment.PosY,
-                posZ = equipment.PosZ
+                posZ = equipment.PosZ,
+                geometryQuality = "PlaceholderBox",
+                isApproximate = true,
+                missingCoord = eqZero
             });
             geometry.Add(new
             {
-                objectId = "equipment:" + equipment.InstanceId.ToString("D"),
+                objectId = ObjectId("equipment", equipment.InstanceId),
                 primitive = "box",
                 isApproximate = true,
                 geometryQuality = "PlaceholderBox",
@@ -156,11 +309,24 @@ namespace PocTrace.Web
             {
                 var poc = kv.Value;
                 bool zero = IsNearZero(poc.PosX, poc.PosY, poc.PosZ);
+                string oid = ObjectId("poc", poc.InstanceId);
                 if (zero)
-                    warnings.Add("poc-zero-coord:" + poc.InstanceId.ToString("D"));
+                {
+                    warnings.Add("poc-coordinate-suspect:" + poc.InstanceId.ToString("D"));
+                    issues.Add(Issue("coordinate-suspect", "warn", oid,
+                        "POC 좌표 의심", "POC 坐标存疑",
+                        "Pos가 (0,0,0) 근처입니다.", "坐标接近 (0,0,0)。"));
+                }
+                if (!poc.Outlet.HasValue || poc.Outlet.Value == Guid.Empty)
+                {
+                    issues.Add(Issue("open-poc", "error", oid,
+                        "Open POC", "Open POC",
+                        "Outlet이 비어 있습니다.", "Outlet 为空。"));
+                }
+
                 objects.Add(new
                 {
-                    objectId = "poc:" + poc.InstanceId.ToString("D"),
+                    objectId = oid,
                     sourceType = "PocData",
                     sourceId = poc.InstanceId.ToString("D"),
                     objectType = "POC",
@@ -174,14 +340,17 @@ namespace PocTrace.Web
                     posX = poc.PosX,
                     posY = poc.PosY,
                     posZ = poc.PosZ,
-                    missingCoord = zero
+                    missingCoord = zero,
+                    geometryQuality = "PocPoint",
+                    isApproximate = true
                 });
+                treePocs.Add(new { objectId = oid, name = poc.PocName ?? poc.Tag, utility = poc.UtilityName });
                 if (!zero)
                 {
                     double r = poc.Size > 0 ? Math.Max(20, poc.Size * 0.5) : 40;
                     geometry.Add(new
                     {
-                        objectId = "poc:" + poc.InstanceId.ToString("D"),
+                        objectId = oid,
                         primitive = "sphere",
                         isApproximate = true,
                         geometryQuality = "PocPoint",
@@ -196,10 +365,29 @@ namespace PocTrace.Web
             foreach (var kv in pipeMap)
             {
                 var pipe = kv.Value;
+                string oid = ObjectId("pipe", pipe.PipeId);
+                int epCount = CountConnectedEnds(pipe);
                 Guid aId, bId;
                 if (!TryPipeEnds(pipe, out aId, out bId))
                 {
-                    warnings.Add("pipe-missing-ends:" + pipe.PipeId.ToString("D"));
+                    warnings.Add("pipe-incomplete-ends:" + pipe.PipeId.ToString("D"));
+                    issues.Add(Issue("pipe-incomplete-ends", "error", oid,
+                        "Pipe endpoint 부족", "Pipe 端点不足",
+                        "유효 endpoint가 2개 미만입니다.", "有效端点少于 2 个。"));
+                    objects.Add(new
+                    {
+                        objectId = oid,
+                        sourceType = "PipeData",
+                        sourceId = pipe.PipeId.ToString("D"),
+                        objectType = "PIPE",
+                        name = string.IsNullOrWhiteSpace(pipe.UtilityName) ? "기본 배관" : pipe.UtilityName,
+                        utility = pipe.UtilityName,
+                        length = pipe.Length,
+                        diameterInnerMm = pipe.PipeSizeMm,
+                        endpointCount = epCount,
+                        geometryQuality = "Unavailable",
+                        isApproximate = true
+                    });
                     continue;
                 }
 
@@ -208,7 +396,9 @@ namespace PocTrace.Web
                 bool hasB = pocMap.TryGetValue(bId, out bPoc) || (cache.TryGetPoc(bId, out bPoc) && bPoc != null);
                 if (!hasA || !hasB || aPoc == null || bPoc == null)
                 {
-                    warnings.Add("pipe-end-poc-missing:" + pipe.PipeId.ToString("D"));
+                    issues.Add(Issue("pipe-end-poc-missing", "error", oid,
+                        "Pipe 끝 POC 없음", "Pipe 端点 POC 缺失",
+                        "endpoint POC를 캐시에서 찾지 못했습니다.", "缓存中找不到端点 POC。"));
                     continue;
                 }
 
@@ -216,18 +406,29 @@ namespace PocTrace.Web
                 bool bZero = IsNearZero(bPoc.PosX, bPoc.PosY, bPoc.PosZ);
                 if (aZero || bZero)
                 {
-                    warnings.Add("pipe-end-zero-coord:" + pipe.PipeId.ToString("D"));
+                    issues.Add(Issue("pipe-end-coordinate-suspect", "warn", oid,
+                        "Pipe 끝 좌표 의심", "Pipe 端点坐标存疑",
+                        "한쪽 끝 POC 좌표가 (0,0,0) 근처라 직선을 생략합니다.",
+                        "一端坐标接近 (0,0,0)，省略直线。"));
                     continue;
+                }
+
+                if (pipe.PipeSizeMm <= 0)
+                {
+                    issues.Add(Issue("diameter-missing", "warn", oid,
+                        "직경 누락", "缺直径",
+                        "PipeSizeMm(내경)이 없거나 0입니다. 표시는 50mm 가정.",
+                        "PipeSizeMm(内径)为空或0。显示假定 50mm。"));
                 }
 
                 double diameter = pipe.PipeSizeMm > 0 ? pipe.PipeSizeMm : 50;
                 int hop;
                 hopOfPipe.TryGetValue(pipe.PipeId, out hop);
-
                 string pipeName = string.IsNullOrWhiteSpace(pipe.UtilityName) ? "기본 배관" : pipe.UtilityName;
+
                 objects.Add(new
                 {
-                    objectId = "pipe:" + pipe.PipeId.ToString("D"),
+                    objectId = oid,
                     sourceType = "PipeData",
                     sourceId = pipe.PipeId.ToString("D"),
                     objectType = "PIPE",
@@ -235,14 +436,21 @@ namespace PocTrace.Web
                     name = pipeName,
                     utility = pipe.UtilityName,
                     length = pipe.Length,
-                    diameterInnerMm = diameter,
+                    diameterInnerMm = pipe.PipeSizeMm,
+                    endpointCount = epCount,
                     hop = hop,
                     outlet1 = aId.ToString("D"),
-                    outlet2 = bId.ToString("D")
+                    outlet2 = bId.ToString("D"),
+                    userName = pipe.UserName,
+                    companyName = pipe.CompanyName,
+                    opTime = pipe.OpTime.HasValue ? pipe.OpTime.Value.ToString("yyyy-MM-dd HH:mm") : null,
+                    geometryQuality = "PocToPocStraight",
+                    isApproximate = true
                 });
+                treePipes.Add(new { objectId = oid, name = pipeName, length = pipe.Length, hop });
                 geometry.Add(new
                 {
-                    objectId = "pipe:" + pipe.PipeId.ToString("D"),
+                    objectId = oid,
                     primitive = "cylinder",
                     isApproximate = true,
                     geometryQuality = "PocToPocStraight",
@@ -256,7 +464,31 @@ namespace PocTrace.Web
                 });
             }
 
-            var quality = BuildQuality(cache, seedPocs, pipeMap);
+            int errN = 0, warnN = 0, infoN = 0, openN = 0, coordN = 0, diamN = 0;
+            for (int i = 0; i < issues.Count; i++)
+            {
+                var it = issues[i];
+                if (it.Severity == "error") errN++;
+                else if (it.Severity == "warn") warnN++;
+                else infoN++;
+                if (it.Code == "open-poc") openN++;
+                if (it.Code == "coordinate-suspect" || it.Code == "pipe-end-coordinate-suspect") coordN++;
+                if (it.Code == "diameter-missing") diamN++;
+            }
+
+            var health = new
+            {
+                label = "Connection/Data Readiness",
+                note = "설계 완료율·설치 품질 점수가 아닙니다.",
+                issueCount = issues.Count,
+                errorCount = errN,
+                warnCount = warnN,
+                infoCount = infoN,
+                openPocCount = openN,
+                coordinateSuspectCount = coordN,
+                pipeWithoutDiameterCount = diamN,
+                pipeLimitReached = pipeLimitHit
+            };
 
             return new
             {
@@ -270,12 +502,29 @@ namespace PocTrace.Web
                     unit = "mm",
                     upAxis = "unverified",
                     handedness = "unverified",
-                    origin = "world-or-fab-unverified",
-                    diameterMeaning = "inner"
+                    origin = "unverified",
+                    diameterMeaning = "inner",
+                    trust = "unverified",
+                    note = "축·원점은 현장 검증 전입니다. Calibration Preview만 가능하며 기본 적용하지 않습니다."
                 },
-                limits = new { maxHops, maxPipes, pipeCount = pipeMap.Count, pocCount = pocMap.Count },
+                geometryLegend = new
+                {
+                    equipment = "PlaceholderBox 800mm — 위치 참고용, 실외형 아님",
+                    pipe = "PocToPocStraight — 중심선/Elbow 아님",
+                    poc = "PocPoint — 삽입점 구체"
+                },
+                limits = new
+                {
+                    maxHops,
+                    maxPipes,
+                    pipeCount = pipeMap.Count,
+                    pocCount = pocMap.Count,
+                    pipeLimitReached = pipeLimitHit,
+                    partialScene = pipeLimitHit
+                },
                 equipment = new
                 {
+                    objectId = ObjectId("equipment", equipment.InstanceId),
                     tag = equipment.Tag,
                     name = equipment.Name,
                     constructionCode = equipment.ConstructionCode,
@@ -284,9 +533,17 @@ namespace PocTrace.Web
                     posY = equipment.PosY,
                     posZ = equipment.PosZ
                 },
+                tree = new
+                {
+                    equipment = ObjectId("equipment", equipment.InstanceId),
+                    pocs = treePocs,
+                    pipes = treePipes
+                },
                 objects,
                 geometry,
-                quality,
+                health,
+                healthIssues = issues.Take(500).ToList(),
+                quality = health,
                 warnings = warnings.Distinct().Take(200).ToList()
             };
         }
@@ -302,7 +559,7 @@ namespace PocTrace.Web
                 int pocCount = cache.GetPocsByOwner(id).Count();
                 return new
                 {
-                    objectId = "equipment:" + id.ToString("D"),
+                    objectId = ObjectId("equipment", id),
                     objectType = "EQUIPMENT",
                     sourceId = id.ToString("D"),
                     tag = node.Tag,
@@ -315,7 +572,9 @@ namespace PocTrace.Web
                     posY = node.PosY,
                     posZ = node.PosZ,
                     pocCount,
-                    geometryQuality = "PlaceholderBox"
+                    geometryQuality = "PlaceholderBox",
+                    isApproximate = true,
+                    nextActions = new[] { "scene", "trace", "spare-match" }
                 };
             }
 
@@ -328,13 +587,14 @@ namespace PocTrace.Web
                 cache.TryGetNode(poc.OwnerId, out owner);
                 return new
                 {
-                    objectId = "poc:" + id.ToString("D"),
+                    objectId = ObjectId("poc", id),
                     objectType = "POC",
                     sourceId = id.ToString("D"),
                     tag = poc.Tag,
                     name = poc.PocName,
                     ownerId = poc.OwnerId.ToString("D"),
                     ownerTag = owner == null ? null : owner.Tag,
+                    ownerObjectId = owner == null ? null : ObjectId("equipment", owner.InstanceId),
                     outlet = poc.Outlet.HasValue ? poc.Outlet.Value.ToString("D") : null,
                     utility = poc.UtilityName,
                     utilityGroup = poc.UtilityGroupName,
@@ -343,7 +603,9 @@ namespace PocTrace.Web
                     posY = poc.PosY,
                     posZ = poc.PosZ,
                     bimDesignInfo = poc.BimDesignInfo,
-                    geometryQuality = "PocPoint"
+                    geometryQuality = "PocPoint",
+                    isApproximate = true,
+                    nextActions = new[] { "locate", "trace" }
                 };
             }
 
@@ -357,26 +619,29 @@ namespace PocTrace.Web
                 string pipeName = string.IsNullOrWhiteSpace(pipe.UtilityName) ? "기본 배관" : pipe.UtilityName;
                 return new
                 {
-                    objectId = "pipe:" + id.ToString("D"),
+                    objectId = ObjectId("pipe", id),
                     objectType = "PIPE",
                     sourceId = id.ToString("D"),
                     name = pipeName,
                     utility = pipe.UtilityName,
                     length = pipe.Length,
                     diameterInnerMm = pipe.PipeSizeMm,
+                    endpointCount = CountConnectedEnds(pipe),
                     outlet1 = aId == Guid.Empty ? null : aId.ToString("D"),
                     outlet2 = bId == Guid.Empty ? null : bId.ToString("D"),
                     userName = pipe.UserName,
+                    companyName = pipe.CompanyName,
                     opTime = pipe.OpTime.HasValue ? pipe.OpTime.Value.ToString("yyyy-MM-dd HH:mm") : null,
                     geometryQuality = "PocToPocStraight",
-                    isApproximate = true
+                    isApproximate = true,
+                    nextActions = new[] { "locate", "trace", "change-filter" }
                 };
             }
 
             return null;
         }
 
-        public static object BuildTraceDto(IList<TraceResult> results, string startKey)
+        public static object BuildTraceDto(IList<TraceResult> results, string startKey, IGraphCache cache)
         {
             string traceId = Guid.NewGuid().ToString("N");
             var nodes = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
@@ -384,6 +649,7 @@ namespace PocTrace.Web
             var branches = new List<object>();
             var warnings = new List<string>();
             var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var sceneIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             if (results == null)
                 results = new List<TraceResult>();
@@ -396,22 +662,34 @@ namespace PocTrace.Web
 
                 var pipeIds = new List<string>();
                 var stepViews = new List<object>();
+                var branchSceneIds = new List<string>();
                 Guid? prevPipe = null;
                 Guid? prevNode = null;
+
+                if (tr.StartNodeGUID != Guid.Empty)
+                {
+                    string eq = ObjectId("equipment", tr.StartNodeGUID);
+                    sceneIds.Add(eq);
+                    branchSceneIds.Add(eq);
+                }
 
                 if (tr.StartPocId != Guid.Empty)
                 {
                     string sid = tr.StartPocId.ToString("D");
-                    visited.Add("poc:" + sid);
-                    if (!nodes.ContainsKey("poc:" + sid))
+                    string pocOid = ObjectId("poc", tr.StartPocId);
+                    visited.Add(pocOid);
+                    sceneIds.Add(pocOid);
+                    branchSceneIds.Add(pocOid);
+                    if (!nodes.ContainsKey(pocOid))
                     {
-                        nodes["poc:" + sid] = new
+                        nodes[pocOid] = new
                         {
-                            objectId = "poc:" + sid,
+                            objectId = pocOid,
                             objectType = "POC",
                             sourceId = sid,
                             tag = tr.StartEquipmentTag,
-                            name = "Start POC"
+                            name = "Start POC",
+                            sceneObjectIds = new[] { pocOid }
                         };
                     }
                 }
@@ -424,13 +702,38 @@ namespace PocTrace.Web
                         if (step == null)
                             continue;
                         string type = (step.NodeType ?? "").Trim();
-                        bool isPipe = string.Equals(type, "Pipe", StringComparison.OrdinalIgnoreCase)
-                            || string.Equals(type, "PIPE", StringComparison.OrdinalIgnoreCase);
-                        string objectType = isPipe ? "PIPE" : (string.IsNullOrEmpty(type) ? "NODE" : type.ToUpperInvariant());
-                        string oid = (isPipe ? "pipe:" : "node:") + step.NodeId.ToString("D");
-                        if (string.Equals(objectType, "POC", StringComparison.OrdinalIgnoreCase)
-                            || string.Equals(type, "Nozzle", StringComparison.OrdinalIgnoreCase))
-                            oid = "poc:" + step.NodeId.ToString("D");
+                        bool isPipe = string.Equals(type, "Pipe", StringComparison.OrdinalIgnoreCase);
+                        string objectType;
+                        string oid;
+                        if (isPipe)
+                        {
+                            objectType = "PIPE";
+                            oid = ObjectId("pipe", step.NodeId);
+                        }
+                        else if (string.Equals(type, "Nozzle", StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(type, "POC", StringComparison.OrdinalIgnoreCase))
+                        {
+                            objectType = "POC";
+                            oid = ObjectId("poc", step.NodeId);
+                        }
+                        else if (string.Equals(type, "Equipment", StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(type, "EQP", StringComparison.OrdinalIgnoreCase))
+                        {
+                            objectType = "EQUIPMENT";
+                            oid = ObjectId("equipment", step.NodeId);
+                        }
+                        else
+                        {
+                            objectType = string.IsNullOrEmpty(type) ? "NODE" : type.ToUpperInvariant();
+                            oid = ObjectId("node", step.NodeId);
+                        }
+
+                        var mapped = NormalizeToSceneIds(oid, cache);
+                        foreach (string mid in mapped)
+                        {
+                            sceneIds.Add(mid);
+                            branchSceneIds.Add(mid);
+                        }
 
                         visited.Add(oid);
                         if (!nodes.ContainsKey(oid))
@@ -445,7 +748,8 @@ namespace PocTrace.Web
                                 sourceId = step.NodeId.ToString("D"),
                                 tag = null as string,
                                 name = display,
-                                length = step.Length
+                                length = step.Length,
+                                sceneObjectIds = mapped
                             };
                         }
 
@@ -456,7 +760,8 @@ namespace PocTrace.Web
                             objectType = objectType,
                             name = step.NodeName,
                             length = step.Length,
-                            outletUsed = step.OutletUsed.HasValue ? step.OutletUsed.Value.ToString("D") : null
+                            outletUsed = step.OutletUsed.HasValue ? step.OutletUsed.Value.ToString("D") : null,
+                            sceneObjectIds = mapped
                         });
 
                         if (isPipe)
@@ -466,8 +771,8 @@ namespace PocTrace.Web
                             {
                                 edges.Add(new
                                 {
-                                    from = "poc:" + prevNode.Value.ToString("D"),
-                                    to = "pipe:" + step.NodeId.ToString("D"),
+                                    from = ObjectId("poc", prevNode.Value),
+                                    to = oid,
                                     pipeId = step.NodeId.ToString("D"),
                                     branchIndex = b
                                 });
@@ -480,7 +785,7 @@ namespace PocTrace.Web
                             {
                                 edges.Add(new
                                 {
-                                    from = "pipe:" + prevPipe.Value.ToString("D"),
+                                    from = ObjectId("pipe", prevPipe.Value),
                                     to = oid,
                                     pipeId = prevPipe.Value.ToString("D"),
                                     branchIndex = b
@@ -505,7 +810,8 @@ namespace PocTrace.Web
                     totalLength = tr.TotalLength,
                     hopCount = tr.HopCountDisplay,
                     pipeIds,
-                    steps = stepViews
+                    steps = stepViews,
+                    sceneObjectIds = branchSceneIds.Distinct(StringComparer.OrdinalIgnoreCase).ToList()
                 });
             }
 
@@ -513,8 +819,8 @@ namespace PocTrace.Web
             {
                 traceId,
                 startKey = startKey,
-                startObjectId = results.Count > 0 && results[0] != null
-                    ? results[0].StartNodeGUID.ToString("D")
+                startObjectId = results.Count > 0 && results[0] != null && results[0].StartNodeGUID != Guid.Empty
+                    ? ObjectId("equipment", results[0].StartNodeGUID)
                     : null,
                 nodeCount = nodes.Count,
                 edgeCount = edges.Count,
@@ -523,6 +829,7 @@ namespace PocTrace.Web
                 edges,
                 branches,
                 visitedObjectIds = visited.ToList(),
+                sceneObjectIds = sceneIds.ToList(),
                 warnings,
                 truncated = false
             };
@@ -535,16 +842,59 @@ namespace PocTrace.Web
             {
                 db = cache.DbName,
                 count = list.Count,
+                trust = "unverified",
+                note = "Space는 좌표 박스 참고용입니다. 건축 룸 경계라고 단정하지 않습니다.",
                 spaces = list.Take(2000).Select(s => new
                 {
                     name = s.SpaceName,
+                    objectId = "space:" + (s.SpaceName ?? ""),
                     posX = s.PositionX,
                     posY = s.PositionY,
                     posZ = s.PositionZ,
                     sizeX = s.SizeX,
                     sizeY = s.SizeY,
-                    sizeZ = s.SizeZ
+                    sizeZ = s.SizeZ,
+                    geometryQuality = "SpaceBoxReference",
+                    isApproximate = true
                 }).ToList()
+            };
+        }
+
+        public static object BuildChangeRadar(IGraphCache cache, DateTime? since, int limit)
+        {
+            if (limit < 1) limit = 200;
+            if (limit > 2000) limit = 2000;
+            var rows = new List<object>();
+            foreach (var pipe in cache.EnumeratePipes())
+            {
+                if (pipe == null || !pipe.OpTime.HasValue)
+                    continue;
+                if (since.HasValue && pipe.OpTime.Value < since.Value)
+                    continue;
+                rows.Add(new
+                {
+                    objectId = ObjectId("pipe", pipe.PipeId),
+                    sourceId = pipe.PipeId.ToString("D"),
+                    utility = pipe.UtilityName,
+                    length = pipe.Length,
+                    diameterInnerMm = pipe.PipeSizeMm,
+                    userName = pipe.UserName,
+                    companyName = pipe.CompanyName,
+                    opTime = pipe.OpTime.Value.ToString("yyyy-MM-dd HH:mm"),
+                    source = "pipe-optime"
+                });
+                if (rows.Count >= limit)
+                    break;
+            }
+            return new
+            {
+                db = cache.DbName,
+                mode = "source-optime",
+                note = "GraphCache generation Diff가 아니라 Pipe.OpTime 메타데이터입니다. Snapshot 비교는 후속.",
+                since = since.HasValue ? since.Value.ToString("yyyy-MM-dd") : null,
+                count = rows.Count,
+                truncated = rows.Count >= limit,
+                changes = rows
             };
         }
 
@@ -560,8 +910,7 @@ namespace PocTrace.Web
             for (int i = 0; i < nodes.Count; i++)
             {
                 var n = nodes[i];
-                if (n == null)
-                    continue;
+                if (n == null) continue;
                 if (n.Type != NodeType.Equipment && n.Type != NodeType.Unknown)
                     continue;
                 if (IsMainSub1(n.Sub1Name))
@@ -570,6 +919,78 @@ namespace PocTrace.Web
                     best = n;
             }
             return best ?? nodes[0];
+        }
+
+        public static string BuildReviewHtml(
+            string title,
+            object sceneSummary,
+            object traceSummary,
+            IList<object> notes,
+            string cacheLabel)
+        {
+            var sb = new StringBuilder();
+            sb.Append("<!DOCTYPE html><html lang=\"ko\"><head><meta charset=\"utf-8\"/><title>");
+            sb.Append(Html(title));
+            sb.Append("</title><style>body{font-family:sans-serif;margin:24px;color:#111}");
+            sb.Append("pre{background:#f6f7f9;padding:12px;border-radius:8px;overflow:auto}");
+            sb.Append(".chip{display:inline-block;padding:4px 8px;border:1px solid #ccc;border-radius:999px;margin-right:6px}");
+            sb.Append("</style></head><body>");
+            sb.Append("<h1>").Append(Html(title)).Append("</h1>");
+            sb.Append("<p class=\"chip\">Offline Review Pack</p>");
+            sb.Append("<p class=\"chip\">").Append(Html(cacheLabel ?? "")).Append("</p>");
+            sb.Append("<p>좌표·형상은 근사/미검증일 수 있습니다. Clash·설계완료율로 해석하지 마세요.</p>");
+            sb.Append("<h2>Scene</h2><pre>");
+            sb.Append(Html(Newtonsoft.Json.JsonConvert.SerializeObject(sceneSummary, Newtonsoft.Json.Formatting.Indented)));
+            sb.Append("</pre><h2>Trace</h2><pre>");
+            sb.Append(Html(Newtonsoft.Json.JsonConvert.SerializeObject(traceSummary, Newtonsoft.Json.Formatting.Indented)));
+            sb.Append("</pre><h2>Notes</h2><pre>");
+            sb.Append(Html(Newtonsoft.Json.JsonConvert.SerializeObject(notes, Newtonsoft.Json.Formatting.Indented)));
+            sb.Append("</pre><p>Generated ").Append(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")).Append("</p>");
+            sb.Append("</body></html>");
+            return sb.ToString();
+        }
+
+        private static string Html(string s)
+        {
+            if (s == null) return "";
+            return s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+        }
+
+        private static TwinHealthIssue Issue(
+            string code, string severity, string objectId,
+            string titleKo, string titleZh, string msgKo, string msgZh)
+        {
+            return new TwinHealthIssue
+            {
+                Code = code,
+                Severity = severity,
+                ObjectId = objectId,
+                TitleKo = titleKo,
+                TitleZh = titleZh,
+                MessageKo = msgKo,
+                MessageZh = msgZh,
+                ReadinessOnly = true
+            };
+        }
+
+        private sealed class TwinHealthIssue
+        {
+            [Newtonsoft.Json.JsonProperty("code")]
+            public string Code { get; set; }
+            [Newtonsoft.Json.JsonProperty("severity")]
+            public string Severity { get; set; }
+            [Newtonsoft.Json.JsonProperty("objectId")]
+            public string ObjectId { get; set; }
+            [Newtonsoft.Json.JsonProperty("titleKo")]
+            public string TitleKo { get; set; }
+            [Newtonsoft.Json.JsonProperty("titleZh")]
+            public string TitleZh { get; set; }
+            [Newtonsoft.Json.JsonProperty("messageKo")]
+            public string MessageKo { get; set; }
+            [Newtonsoft.Json.JsonProperty("messageZh")]
+            public string MessageZh { get; set; }
+            [Newtonsoft.Json.JsonProperty("readinessOnly")]
+            public bool ReadinessOnly { get; set; }
         }
 
         private static bool IsMainSub1(string sub1)
@@ -590,15 +1011,28 @@ namespace PocTrace.Web
             set.Add(root);
             set.Add(equipment.InstanceId);
 
+            // One pass: parent → children (avoid repeated full scans semantics; still O(N) once).
             foreach (var node in cache.EnumerateNodes())
             {
-                if (node == null)
+                if (node == null || node.ParentInstanceId == Guid.Empty)
                     continue;
-                if (node.ParentInstanceId != Guid.Empty
-                    && (node.ParentInstanceId == root || node.ParentInstanceId == equipment.InstanceId))
+                if (node.ParentInstanceId == root || node.ParentInstanceId == equipment.InstanceId)
                     set.Add(node.InstanceId);
             }
             return set;
+        }
+
+        private static int CountConnectedEnds(PipeData pipe)
+        {
+            if (pipe == null || pipe.Endpoints == null)
+                return 0;
+            int n = 0;
+            foreach (var ep in pipe.Endpoints)
+            {
+                if (ep != null && ep.NormalizedTarget.HasValue && ep.NormalizedTarget.Value != Guid.Empty)
+                    n++;
+            }
+            return n;
         }
 
         private static bool TryPipeEnds(PipeData pipe, out Guid a, out Guid b)
@@ -625,49 +1059,7 @@ namespace PocTrace.Web
 
         private static bool IsNearZero(double x, double y, double z)
         {
-            return Math.Abs(x) < 0.05 && Math.Abs(y) < 0.05 && Math.Abs(z) < 0.05;
-        }
-
-        private static object BuildQuality(IGraphCache cache, List<PocData> seedPocs, Dictionary<Guid, PipeData> pipes)
-        {
-            int openPoc = 0;
-            int zeroPoc = 0;
-            var openSamples = new List<object>();
-            foreach (var poc in seedPocs)
-            {
-                if (poc == null)
-                    continue;
-                if (IsNearZero(poc.PosX, poc.PosY, poc.PosZ))
-                    zeroPoc++;
-                if (!poc.Outlet.HasValue || poc.Outlet.Value == Guid.Empty)
-                {
-                    openPoc++;
-                    if (openSamples.Count < 50)
-                    {
-                        openSamples.Add(new
-                        {
-                            pocId = poc.InstanceId.ToString("D"),
-                            name = poc.PocName,
-                            utility = poc.UtilityName
-                        });
-                    }
-                }
-            }
-
-            int thinPipe = 0;
-            foreach (var pipe in pipes.Values)
-            {
-                if (pipe != null && pipe.PipeSizeMm <= 0)
-                    thinPipe++;
-            }
-
-            return new
-            {
-                openPocCount = openPoc,
-                zeroCoordPocCount = zeroPoc,
-                pipeWithoutDiameterCount = thinPipe,
-                openPocs = openSamples
-            };
+            return Math.Abs(x) < NearZeroEps && Math.Abs(y) < NearZeroEps && Math.Abs(z) < NearZeroEps;
         }
     }
 }

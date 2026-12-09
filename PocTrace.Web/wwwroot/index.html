@@ -491,7 +491,8 @@
     <section class="panel-stack card panel" id="panel-twin" role="tabpanel" data-panel="twin" hidden>
       <div class="cache-mount" data-cache-for="twin"></div>
       <p class="spare-line-guide" id="twinLineGuide" hidden data-i18n="twinX2mOnly">Digital Twin은 X2-M(x2_m) Cache만 지원합니다.</p>
-      <p class="hint" data-i18n="twinLead">설비 Tag로 주변 배관을 POC↔POC 직선·장비 박스로 표시합니다. 중심선·GLB 없음. 좌표계 축은 미검증입니다.</p>
+      <p class="hint" data-i18n="twinLead">Smart 3D Workbench: Tag 검색 → Scene → Health/Replay. Pipe는 POC↔POC 직선, 장비는 800mm 박스 근사. 좌표축은 unverified.</p>
+      <div class="twin-trust" id="twinTrustBanner" data-i18n="twinTrustUnknown">Coordinate Trust: unverified</div>
       <div class="row gap twin-toolbar">
         <label><span data-i18n="spareLookup">조회</span>
           <select id="twinLookup">
@@ -502,28 +503,72 @@
         <label class="grow"><span data-i18n="spareKey">키</span>
           <input id="twinKey" type="text" data-i18n-placeholder="spareKeyPh" placeholder="설비 Tag 또는 건설코드" />
         </label>
-        <label><span data-i18n="twinMaxHops">홉</span>
-          <input id="twinMaxHops" type="number" value="4" min="1" max="12" step="1" />
+        <button type="button" id="twinSearchBtn" data-i18n="twinSearchRun">검색</button>
+        <label><span data-i18n="twinRange">범위</span>
+          <select id="twinRangePreset">
+            <option value="1" data-i18n="twinRange1">1홉</option>
+            <option value="2" data-i18n="twinRange2">2홉</option>
+            <option value="4" selected data-i18n="twinRange4">기본 4홉</option>
+            <option value="adv" data-i18n="twinRangeAdv">고급</option>
+          </select>
         </label>
-        <label><span data-i18n="twinMaxPipes">Pipe상한</span>
-          <input id="twinMaxPipes" type="number" value="400" min="50" max="2000" step="50" />
-        </label>
-        <button type="button" class="primary" id="twinSceneBtn" data-i18n="twinSceneRun">Scene 불러오기</button>
-        <button type="button" id="twinTraceBtn" data-i18n="twinTraceRun">Trace 강조</button>
-        <button type="button" id="twinSpacesBtn" data-i18n="twinSpacesRun">Space 목록</button>
+        <span id="twinAdvLimits" hidden>
+          <label><span data-i18n="twinMaxHops">홉</span>
+            <input id="twinMaxHops" type="number" value="4" min="1" max="12" step="1" />
+          </label>
+          <label><span data-i18n="twinMaxPipes">Pipe상한</span>
+            <input id="twinMaxPipes" type="number" value="400" min="50" max="2000" step="50" />
+          </label>
+        </span>
+        <button type="button" class="primary" id="twinSceneBtn" data-i18n="twinSceneRun">Scene</button>
+        <button type="button" id="twinTraceBtn" data-i18n="twinTraceRun">Trace</button>
+        <button type="button" id="twinAxesBtn" data-i18n="twinAxes">축</button>
+        <button type="button" id="twinFitBtn" data-i18n="twinFit">Fit</button>
       </div>
+      <div id="twinSearchResults" class="twin-search-results" aria-live="polite"></div>
+      <p class="hint twin-warn" id="twinPartialWarn" hidden data-i18n="twinPartial">일부만 표시(Pipe 상한). 고급에서 상한을 올리세요.</p>
       <p class="hint" id="twinStatus" aria-live="polite"></p>
-      <div class="twin-board">
-        <canvas id="twinCanvas" class="twin-canvas" width="960" height="540"></canvas>
+      <div class="twin-board twin-workbench">
+        <div class="twin-left">
+          <h3 data-i18n="twinTreeTitle">Scene Tree</h3>
+          <div id="twinTree" class="twin-tree">—</div>
+          <h3 data-i18n="twinHealthTitle">Connection Health</h3>
+          <p class="hint" id="twinHealthSummary">—</p>
+          <div id="twinHealthList" class="twin-health-list"></div>
+        </div>
+        <div class="twin-stage">
+          <canvas id="twinCanvas" class="twin-canvas" width="960" height="540"></canvas>
+          <div class="twin-replay row gap">
+            <span data-i18n="twinReplayTitle">Journey Replay</span>
+            <div id="twinBranches" class="twin-branches"></div>
+            <button type="button" id="twinReplayPrev" data-i18n="twinReplayPrev">◀</button>
+            <button type="button" id="twinReplayPlay" data-i18n="twinReplayPlay">▶</button>
+            <button type="button" id="twinReplayNext" data-i18n="twinReplayNext">▶|</button>
+            <span class="hint" id="twinReplayLabel">—</span>
+          </div>
+        </div>
         <aside class="twin-side">
           <h3 data-i18n="twinDetailTitle">선택 객체</h3>
-          <pre id="twinDetail" class="twin-detail">—</pre>
-          <h3 data-i18n="twinQualityTitle">연결 품질</h3>
-          <pre id="twinQuality" class="twin-detail">—</pre>
-          <h3 data-i18n="twinBranchTitle">Trace 분기</h3>
-          <div id="twinBranches" class="twin-branches"></div>
-          <h3 data-i18n="twinSpaceTitle">Space</h3>
-          <pre id="twinSpaces" class="twin-detail">—</pre>
+          <div id="twinDetailCards" class="twin-detail">—</div>
+          <h3 data-i18n="twinSpaceTitle">Space Navigator</h3>
+          <button type="button" id="twinSpacesBtn" data-i18n="twinSpacesRun">Space 로드</button>
+          <div id="twinSpaceList" class="twin-scroll">—</div>
+          <h3 data-i18n="twinChangeTitle">Design Change (OpTime)</h3>
+          <label><span data-i18n="twinChangeDays">일</span>
+            <input id="twinChangeDays" type="number" value="7" min="1" max="90" step="1" />
+          </label>
+          <button type="button" id="twinChangesBtn" data-i18n="twinChangesRun">변경 표시</button>
+          <div id="twinChangeList" class="twin-scroll">—</div>
+          <h3 data-i18n="twinSpareTitle">Spare 3D Finder</h3>
+          <button type="button" id="twinSpareBtn" data-i18n="twinSpareRun">매칭 오버레이</button>
+          <h3 data-i18n="twinReviewTitle">Review Room</h3>
+          <select id="twinReviewStatus">
+            <option value="open">open</option>
+            <option value="ok">ok</option>
+            <option value="issue">issue</option>
+          </select>
+          <textarea id="twinReviewNote" rows="2" data-i18n-placeholder="twinReviewPh" placeholder="검수 메모"></textarea>
+          <button type="button" id="twinReviewBtn" data-i18n="twinReviewRun">HTML 팩 저장</button>
         </aside>
       </div>
     </section>
@@ -660,17 +705,43 @@
         pageTitleWhatIf: "Nozzle Matching",
         pageTitleTwin: "3D Twin",
         stepTwin: "Twin · x2_m",
-        twinLead: "설비 Tag로 주변 배관을 POC↔POC 직선·장비 박스로 표시합니다. 중심선·GLB 없음. 좌표계 축은 미검증입니다.",
+        twinLead: "Smart 3D Workbench: Tag 검색 → Scene → Health/Replay. Pipe는 POC↔POC 직선, 장비는 800mm 박스 근사. 좌표축은 unverified.",
         twinX2mOnly: "Digital Twin은 X2-M(x2_m) Cache만 지원합니다.",
-        twinSceneRun: "Scene 불러오기",
-        twinTraceRun: "Trace 강조",
-        twinSpacesRun: "Space 목록",
+        twinTrustLabel: "Coordinate Trust",
+        twinTrustUnknown: "Coordinate Trust: unverified (현장 검증 전)",
+        twinApproxHint: "기하가 근사(박스/직선)입니다. 실외형·중심선이 아닙니다.",
+        twinSearchRun: "검색",
+        twinSceneRun: "Scene",
+        twinTraceRun: "Trace",
+        twinSpacesRun: "Space 로드",
+        twinChangesRun: "변경 표시",
+        twinSpareRun: "매칭 오버레이",
+        twinReviewRun: "HTML 팩 저장",
+        twinAxes: "축",
+        twinFit: "Fit",
+        twinRange: "범위",
+        twinRange1: "1홉",
+        twinRange2: "2홉",
+        twinRange4: "기본 4홉",
+        twinRangeAdv: "고급",
         twinMaxHops: "홉",
         twinMaxPipes: "Pipe상한",
+        twinPartial: "일부만 표시(Pipe 상한). 고급에서 상한을 올리세요.",
+        twinTreeTitle: "Scene Tree",
+        twinHealthTitle: "Connection Health",
         twinDetailTitle: "선택 객체",
         twinQualityTitle: "연결 품질",
         twinBranchTitle: "Trace 분기",
-        twinSpaceTitle: "Space",
+        twinReplayTitle: "Journey Replay",
+        twinReplayPrev: "◀",
+        twinReplayPlay: "▶",
+        twinReplayNext: "▶|",
+        twinSpaceTitle: "Space Navigator",
+        twinChangeTitle: "Design Change (OpTime)",
+        twinChangeDays: "일",
+        twinSpareTitle: "Spare 3D Finder",
+        twinReviewTitle: "Review Room",
+        twinReviewPh: "검수 메모",
         demoLead: "Line Cache를 올린 뒤 목록을 검증·실행합니다.",
         nozzleLead: "Line Cache를 올린 뒤 노즐 키를 입력합니다.",
         spareHeatmapLead: "X2-M Cache를 올린 뒤 Spare Nozzle Hitmap으로 빈 nozzle 용량을 봅니다.",
@@ -925,17 +996,43 @@
         pageTitleWhatIf: "Nozzle Matching",
         pageTitleTwin: "3D Twin",
         stepTwin: "Twin · x2_m",
-        twinLead: "用设备 Tag 以 POC↔POC 直线与设备盒子显示周边配管。无中心线/GLB。坐标轴未验证。",
+        twinLead: "Smart 3D Workbench：Tag 搜索 → Scene → Health/Replay。配管为 POC↔POC 直线，设备为 800mm 盒近似。坐标轴 unverified。",
         twinX2mOnly: "Digital Twin 仅支持 X2-M(x2_m) Cache。",
-        twinSceneRun: "加载 Scene",
-        twinTraceRun: "Trace 高亮",
-        twinSpacesRun: "Space 列表",
+        twinTrustLabel: "Coordinate Trust",
+        twinTrustUnknown: "Coordinate Trust: unverified（现场验证前）",
+        twinApproxHint: "几何为近似（盒/直线），不是实外形或中心线。",
+        twinSearchRun: "搜索",
+        twinSceneRun: "Scene",
+        twinTraceRun: "Trace",
+        twinSpacesRun: "加载 Space",
+        twinChangesRun: "显示变更",
+        twinSpareRun: "匹配叠加",
+        twinReviewRun: "保存 HTML 包",
+        twinAxes: "轴",
+        twinFit: "Fit",
+        twinRange: "范围",
+        twinRange1: "1跳",
+        twinRange2: "2跳",
+        twinRange4: "默认 4跳",
+        twinRangeAdv: "高级",
         twinMaxHops: "跳数",
         twinMaxPipes: "Pipe上限",
+        twinPartial: "仅部分显示（Pipe 上限）。请在高级中提高上限。",
+        twinTreeTitle: "Scene Tree",
+        twinHealthTitle: "Connection Health",
         twinDetailTitle: "选中对象",
         twinQualityTitle: "连接质量",
         twinBranchTitle: "Trace 分支",
-        twinSpaceTitle: "Space",
+        twinReplayTitle: "Journey Replay",
+        twinReplayPrev: "◀",
+        twinReplayPlay: "▶",
+        twinReplayNext: "▶|",
+        twinSpaceTitle: "Space Navigator",
+        twinChangeTitle: "Design Change (OpTime)",
+        twinChangeDays: "天",
+        twinSpareTitle: "Spare 3D Finder",
+        twinReviewTitle: "Review Room",
+        twinReviewPh: "审查备注",
         demoLead: "载入 Line Cache 后再校验并执行列表。",
         nozzleLead: "载入 Line Cache 后再输入管嘴 Key。",
         spareHeatmapLead: "载入 X2-M Cache 后以 Spare Nozzle Hitmap 查看空 nozzle 容量。",
@@ -2620,179 +2717,42 @@
       setSpareControlsEnabled(isSpareLineSupported());
     }
 
-    var twinApi = null;
-    var twinMounted = false;
-    var lastTwinScene = null;
-
+    var twinWb = null;
+    function ensureTwinWorkbench() {
+      if (twinWb) return Promise.resolve(twinWb);
+      return import("/assets/jcs-ui/twin-workbench.js").then(function (mod) {
+        twinWb = mod.createTwinWorkbench({
+          $: $,
+          t: t,
+          lang: lang,
+          selectedDbName: selectedDbName,
+          isX2m: isSpareLineSupported
+        });
+        twinWb.wire();
+        twinWb.refreshGate(isSpareLineSupported());
+        return twinWb;
+      }).catch(function (err) {
+        if ($("twinStatus")) $("twinStatus").textContent = String(err && err.message ? err.message : err);
+        return null;
+      });
+    }
     function refreshTwinLineGate() {
       var on = isSpareLineSupported();
-      ["twinSceneBtn", "twinTraceBtn", "twinSpacesBtn", "twinKey", "twinLookup", "twinMaxHops", "twinMaxPipes"].forEach(function (id) {
-        var el = $(id);
-        if (el) el.disabled = !on;
-      });
       var guide = $("twinLineGuide");
       if (guide) guide.hidden = on;
       var panel = $("panel-twin");
       if (panel) panel.classList.toggle("spare-disabled", !on);
+      if (twinWb) twinWb.refreshGate(on);
+      else ensureTwinWorkbench();
     }
-
-    function twinBody() {
-      return {
-        db: selectedDbName(),
-        lookupKind: ($("twinLookup") && $("twinLookup").value) || "tag",
-        key: ($("twinKey") && $("twinKey").value) || "",
-        maxHops: Number(($("twinMaxHops") && $("twinMaxHops").value) || 4),
-        maxPipes: Number(($("twinMaxPipes") && $("twinMaxPipes").value) || 400)
-      };
-    }
-
     function ensureTwinViewer() {
-      if (twinMounted) {
-        if (twinApi && twinApi.resize) twinApi.resize();
-        return;
-      }
-      var canvas = $("twinCanvas");
-      if (!canvas) return;
-      import("/assets/jcs-ui/twin-viewer.js").then(function (mod) {
-        twinApi = mod;
-        return mod.mountTwinViewer(canvas, function (objectId) {
-          loadTwinObjectDetail(objectId);
+      ensureTwinWorkbench().then(function (wb) {
+        if (!wb) return;
+        wb.ensureViewer().catch(function (err) {
+          if ($("twinStatus")) $("twinStatus").textContent = String(err && err.message ? err.message : err);
         });
-      }).then(function (ok) {
-        twinMounted = !!ok;
-        if (ok && lastTwinScene && twinApi.loadTwinScene) twinApi.loadTwinScene(lastTwinScene);
-      }).catch(function (err) {
-        if ($("twinStatus")) $("twinStatus").textContent = String(err && err.message ? err.message : err);
       });
     }
-
-    function paintTwinQuality(q) {
-      var el = $("twinQuality");
-      if (!el) return;
-      if (!q) { el.textContent = "—"; return; }
-      el.textContent = JSON.stringify(q, null, 2);
-    }
-
-    function paintTwinBranches(trace) {
-      var box = $("twinBranches");
-      if (!box) return;
-      box.innerHTML = "";
-      if (!trace || !trace.branches || !trace.branches.length) {
-        box.textContent = "—";
-        return;
-      }
-      trace.branches.forEach(function (b) {
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "twin-branch-btn";
-        btn.textContent = "#" + b.branchIndex + " " + (b.endStatus || "") + " pipes=" + ((b.pipeIds && b.pipeIds.length) || 0);
-        btn.onclick = function () {
-          if (twinApi && twinApi.highlightTrace) {
-            twinApi.highlightTrace({
-              visitedObjectIds: (b.steps || []).map(function (s) { return s.objectId; }),
-              branches: [b]
-            });
-          }
-        };
-        box.appendChild(btn);
-      });
-    }
-
-    async function loadTwinObjectDetail(objectId) {
-      var detail = $("twinDetail");
-      if (!objectId) {
-        if (detail) detail.textContent = "—";
-        return;
-      }
-      var parts = String(objectId).split(":");
-      var type = parts[0] === "equipment" ? "EQUIPMENT" : (parts[0] === "poc" ? "POC" : "PIPE");
-      var id = parts.length > 1 ? parts.slice(1).join(":") : "";
-      try {
-        var res = await fetch("/api/twin/object?db=" + encodeURIComponent(selectedDbName())
-          + "&type=" + encodeURIComponent(type)
-          + "&id=" + encodeURIComponent(id));
-        var data = await res.json();
-        if (detail) detail.textContent = res.ok ? JSON.stringify(data, null, 2) : (data.error || t("requestFail"));
-      } catch (e) {
-        if (detail) detail.textContent = t("requestFail");
-      }
-    }
-
-    async function runTwinScene() {
-      if (!isSpareLineSupported()) {
-        if ($("twinStatus")) $("twinStatus").textContent = t("spareNeedX2m");
-        return;
-      }
-      ensureTwinViewer();
-      if ($("twinStatus")) $("twinStatus").textContent = t("requestSent");
-      try {
-        var res = await fetch("/api/twin/scene", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(twinBody())
-        });
-        var data = await res.json();
-        if (!res.ok) {
-          if ($("twinStatus")) $("twinStatus").textContent = data.error || t("requestFail");
-          return;
-        }
-        lastTwinScene = data;
-        paintTwinQuality(data.quality);
-        if (twinApi && twinApi.loadTwinScene) twinApi.loadTwinScene(data);
-        else if ($("twinStatus")) $("twinStatus").textContent = t("requestSent");
-      } catch (e) {
-        if ($("twinStatus")) $("twinStatus").textContent = t("requestFail");
-      }
-    }
-
-    async function runTwinTrace() {
-      if (!isSpareLineSupported()) {
-        if ($("twinStatus")) $("twinStatus").textContent = t("spareNeedX2m");
-        return;
-      }
-      ensureTwinViewer();
-      if ($("twinStatus")) $("twinStatus").textContent = t("requestSent");
-      try {
-        var body = twinBody();
-        var res = await fetch("/api/twin/trace", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ db: body.db, lookupKind: body.lookupKind, key: body.key })
-        });
-        var data = await res.json();
-        if (!res.ok) {
-          if ($("twinStatus")) $("twinStatus").textContent = data.error || t("requestFail");
-          return;
-        }
-        paintTwinBranches(data);
-        if (twinApi && twinApi.highlightTrace) twinApi.highlightTrace(data);
-        if ($("twinStatus")) {
-          $("twinStatus").textContent = "Trace branches=" + (data.branchCount || 0)
-            + " nodes=" + (data.nodeCount || 0);
-        }
-      } catch (e) {
-        if ($("twinStatus")) $("twinStatus").textContent = t("requestFail");
-      }
-    }
-
-    async function runTwinSpaces() {
-      if (!isSpareLineSupported()) {
-        if ($("twinStatus")) $("twinStatus").textContent = t("spareNeedX2m");
-        return;
-      }
-      try {
-        var res = await fetch("/api/twin/spaces?db=" + encodeURIComponent(selectedDbName()));
-        var data = await res.json();
-        var el = $("twinSpaces");
-        if (el) el.textContent = res.ok ? JSON.stringify(data, null, 2) : (data.error || t("requestFail"));
-      } catch (e) {
-        if ($("twinSpaces")) $("twinSpaces").textContent = t("requestFail");
-      }
-    }
-
-    if ($("twinSceneBtn")) $("twinSceneBtn").onclick = function () { runTwinScene(); };
-    if ($("twinTraceBtn")) $("twinTraceBtn").onclick = function () { runTwinTrace(); };
-    if ($("twinSpacesBtn")) $("twinSpacesBtn").onclick = function () { runTwinSpaces(); };
     refreshTwinLineGate();
 
     function spareBody() {

@@ -13,6 +13,8 @@
 | `SPARE_NOZZLE_KO.md` | Spare Hitmap / Nozzle Matching 확정 규칙 |
 | `DIGITAL_TWIN_FEASIBILITY_KO.md` | Digital Twin 설계서 ↔ 현재 코드 난이도·가능·오프라인 반입 |
 | `UPGRADE_IDEAS_10_DESIGN_KO.md` | Claude 업그레이드 아이디어 10가지 — 반영 가능 분석·설계 |
+| `INNOVATION_UPGRADE_PLAN_KO.md` | Innovation Upgrade 갭·단계·회귀 위험 |
+| `INNOVATION_UPGRADE_CHECKLIST_KO.md` | Twin P0/P1 검증 체크리스트 (P2 제외) |
 | `../AGENTS.md` | Cursor Agent 진입점 |
 
 ## 사용자·검수 카탈로그
