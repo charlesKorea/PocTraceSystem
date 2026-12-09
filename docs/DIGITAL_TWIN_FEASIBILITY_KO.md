@@ -5,9 +5,10 @@
 | 기준 | `PocTraceSystem` main · GraphCache **v17** · Web `HttpListener` `127.0.0.1:5088` |
 | 원문 | ChatGPT Master Prompt (`SCS_Piping_Digital_Twin_Cursor_Master_Prompt.md`) |
 | 작성일 | 2026-12-09 (Asia/Shanghai) |
+| 갱신 | 2026-12-09 — §11 사용자 확정 반영 |
 | 검증 | Cloud VM에서 SVDI·실 DB·MSBuild Release **미실행**. 코드·문서 대조만. |
 
-이 문서는 설계서를 **구현하지 않고** 난이도·가능 여부·확인 필요 사항·폐쇄망 반입 패키지를 정리한다.
+이 문서는 설계서를 **구현하지 않고** 난이도·가능 여부·확인 필요 사항·폐쇄망 반입 패키지를 정리한다. **§11 확정 결정**이 이후 MVP 범위의 기준이다.
 
 ---
 
@@ -15,7 +16,7 @@
 
 설계서의 **POC Trace 중심 운영 포털** 방향은 현재 시스템과 맞다. 다만 설계서가 가정한 **ASP.NET Core + Vue 3 + Three.js + SQL 직조회 중심 Scene API**는 현행 **.NET Framework 4.8 + GraphCache + Web.exe(정적 HTML)** 과 스택이 다르다.
 
-**지금 캐시만으로 가능한 3D**는 DDW의 **설비·POC 삽입점(XYZ) + 직경/길이**로 Pipe를 **POC↔POC 직선(또는 TraceSketch식 스케치)** 으로 그리는 수준이다. **배관 중심선 vertex / Fitting 실형상 / 장비 GLB / S5D 전면 XYZ**는 코드에 없거나 로더가 비어 있어, 사용자·DB 확인 전에는 MVP를 “실형상 Digital Twin”으로 약속하면 안 된다.
+**확정 MVP:** 로컬 `PocTrace.Web.exe` + JLic · **DDW `x2_m`만** · Pipe는 **POC↔POC 직선 근사** · 장비는 **박스 placeholder** · 설계상태 색상 KPI **불필요** · IIS 중앙서버 **비대상**. Three.js는 **사전 다운로드 후 vendor 반입**으로 런타임 인터넷 불필요. Vue 3는 **필수가 아니며** MVP는 기존 HTML 스택 유지 권장(§11.2).
 
 ---
 
@@ -114,99 +115,134 @@ E. (선택) SpatialCache 파일럿 · S5D 좌표 조사 (L3)
 F. ASP.NET Core / Vue / GLB 는 운영·형상 원천 확정 후 (L3~L4)
 ```
 
-**기본 추천:** 설계서의 Vue+ASP.NET Core를 **1차 MVP 필수로 두지 않는다.**  
-이유: 이미 폐쇄망용 Web.exe·사이드바·Trace/Spare API가 동작한다. Twin은 사이드바 메뉴 + Scene/Trace API 확장으로 넣는 편이 회귀·배포 위험이 낮다.
+**확정 경로:** Vue·ASP.NET Core **제외**. 로컬 Web.exe + 사이드바 Twin + Scene/Trace API.
 
-**3D 엔진 선택:**
-
-| 옵션 | 장점 | 단점 |
-|------|------|------|
-| A. Three.js 로컬 vendor | 설계서와 정합, 선택/하이라이트 풍부 | npm 반입, SVDI GPU/WebGL, 번들 크기 |
-| B. TraceSketch canvas 확장 | 이미 오프라인, CDN 불필요 | “실배관” 품질 한계, Digital Twin 기대치 관리 |
-
-MVP는 **A를 목표**로 하되, Three 반입 전 **B로 POC↔POC 검증**도 가능하다.
+**3D:** Three.js **로컬 vendor**(§6.1) 목표. 반입 전 TraceSketch로 POC↔POC 검증 가능.
 
 ---
 
-## 5. 사용자(또는 현장) 확인이 필요한 항목
+## 5. 확인 항목 — 답변 반영 (상세는 §11)
 
-구현 전 **나(에이전트)에게 확답이 필요한 것**과 **현장에서만 확인 가능한 것**을 나눈다.
+§5.1·§5.2 질문은 **§11에 확정/보류로 옮겼다.** 요약만 둔다.
 
-### 5.1 제품·아키텍처 결정 (사용자 확인)
+| ID | 결과 |
+|----|------|
+| 5.1.1 배포 | **로컬 Web.exe + JLic** 유지. IIS 중앙 아님 |
+| 5.1.2 UI | Vue 이점 있음·**MVP는 기존 HTML 권장** (§11.2) |
+| 5.1.3 DB | **DDW `x2_m`만** |
+| 5.1.4 형상 | **직선 근사 OK**, 중심선/Elbow 실형상 비필수 |
+| 5.1.5 외형 | **박스 충분**. GLB/BIM=정밀 3D 파일/설계모델 (MVP 불사용) |
+| 5.1.6 색상 KPI | **불필요** |
+| 5.2.1 S5D XYZ | `ObjectInstanceLog`에 **PX, PY, PZ 존재**. 코드는 아직 Pos* 미적재 |
+| 5.2.2 Pipe vertex | **미발견·회사 확인** |
+| 5.2.3 Fitting 저장 | 원천에 **저장 가능**하나 MVP 미사용 |
+| 5.2.4 축/손 | 용어 설명 §11.4. 값은 **미확정**(표시만) |
+| 5.2.5 직경 | **내경** |
+| 5.2.6 Drawing | **없는 것 같음** → MVP 제외 |
+| 5.2.7 Three | **런타임 인터넷 불필요**. 사전 반입 OK (§6·§11.5) |
+| 5.2.8 IIS | **현재 로컬로 충분**, 중앙 서버 어려움 |
 
-1. **배포 형태:** 계속 `PocTrace.Web.exe` 로컬(127.0.0.1)인가, IIS 중앙 포털인가?
-2. **UI 스택:** 기존 `jcs-glass` 유지 vs Vue 3 신규?
-3. **1차 대상 DB:** DDW `x2_m`만으로 Twin MVP를 시작하는가? (코드상 권장)
-4. **3D 품질 정의:** POC 연결 직선 근사로 MVP OK인가, 중심선·Elbow 실형상 필수인가?
-5. **장비 외형:** placeholder 박스 허용인가, GLB/BIM 필수인가?
-6. **설계 상태 색상:** 원천 컬럼/코드표가 있는가? 없으면 KPI는 Trace·검수 이력만?
+### 5.3 좌표·AABB (보완)
 
-### 5.2 현장 DB·좌표 확인 (SVDI/SSMS)
+**이미 코드로 확인된 것**
 
-1. S5D `ObjectInstanceLog` / POC에 **실제 XYZ 컬럼** 이름·단위·채움 비율
-2. DDW `TB_PIPEINSTANCES` 외에 **중심선·vertex·transform** 테이블 존재 여부
-3. Fitting(Elbow/Tee) bend radius·angle 저장 여부
-4. Up axis (Y vs Z), handedness, 원점 (Fab 로컬 vs 세계좌표)
-5. `diameter1`이 내경/외경/공칭 중 무엇인지
-6. Drawing/P&ID 연계 키 존재 여부
-7. SVDI 브라우저 WebGL·메모리(4~8GB)에서 Three.js 허용 여부
-8. IIS / .NET Hosting Bundle 설치·보안 승인 가능 여부
+- `TraceSketch`: 삽입점 스케치, **배관 중심선 아님**
+- S5D SQL: `PY`만 높이 필터/`PZ`로 쓰고 **`PX`/`PZ`를 `PosX`/`PosZ`에 넣지 않음** (컬럼은 DB에 있음 → 후속 S5D Twin 시 로더 확장)
+- DDW: Node/POC `Pos*` mm 소수 1자리 캐시. Pipe는 길이·**내경(`diameter1`→`PipeSizeMm`)**·endpoint GUID
+- SpatialCache/AABB: `docs/CACHE_SIZE_AND_BOUNDARY_STUDY_KO.md`에 **설계만**. 구현 파일 없음
 
-### 5.3 코드로 이미 확인된 좌표 한계
+**AABB란 (간단)**
 
-- `TraceSketch` 주석: **삽입점 스케치, 배관 중심선 아님**
-- S5D `GetSelectNodes`/`GetSelectPocs`: **PosX/Y/Z SELECT 없음**
-- `CACHE_SIZE_AND_BOUNDARY_STUDY_KO.md`: S5D 캐시만으로 정확 Pipe AABB 불가
-- DDW POC/Node 좌표는 **mm·소수 1자리**로 캐시 (단위는 문서 가정, 축은 미검증)
+- Axis-Aligned Bounding Box = 축에 평행한 **최소 직육면체 상자**로 객체를 감싼 것 (minX..maxZ 6값).
+- 용도: “이 Equipment 주변 N m 안 Pipe만 고르기”, 밀집도, 나중에 Clash broad-phase.
+- MVP 근사 AABB 만드는 법(DDW):
+  1. Pipe: 양끝 POC `Pos*`를 잇는 선분 + 반경 `r = 내경/2`(외경 아님·근사) → 선분 AABB를 r만큼 팽창
+  2. Equipment: 삽입점 + 고정 반경 placeholder 박스 (예: 수 m)
+  3. 품질 플래그: `PocEnvelope` / `FallbackPoint` (정밀 메시 아님)
+- **하지 말 것:** GraphCache nodes/pocs에 AABB 6값 강제로 넣어 버전 폭탄. Twin용은 **sidecar(`SpatialCache_*`) 또는 Scene API 응답 계산**이 안전.
+- 정확 AABB(실제 외곽·Elbow arc)는 vertex/메시 확인(§5.2.2) 후.
 
 ---
 
-## 6. 폐쇄망 반입·사전 다운로드가 필요한 것
+## 6. 폐쇄망 반입·사전 다운로드
 
-런타임 CDN 금지. **인터넷 되는 PC에서 받아 USB/승인 반입**할 목록이다.
+**중요:** Three.js / Vue는 **개발 PC에서 한 번 받아** `wwwroot/vendor/`(또는 빌드 dist)에 넣으면, **SVDI 런타임은 외부 인터넷이 필요 없다.** CDN `<script src="https://...">` 만 금지한다.
 
-### 6.1 Three.js 경로를 택할 경우 (필수 후보)
+권장 고정 버전(도입 시 lock; 날짜에 따라 latest가 바뀌면 같은 major로 고정):
 
-| 패키지 / 파일 | 용도 | 비고 |
-|---------------|------|------|
-| `three` (버전 고정, MIT) | WebGL 엔진 | `package-lock` + `node_modules` 오프라인 또는 `vendor/three.min.js` + addons |
-| `three/addons` OrbitControls 등 | 카메라 | CDN import 금지, **같은 버전**의 jsm 동봉 |
-| (선택) `draco_decoder.wasm` / gltf-transform | 압축 GLB | GLB 도입 시에만 |
-| 로컬 폰트·아이콘 | UI | 이미 `wwwroot/assets` 패턴 있음. Google Fonts 금지 |
+| 용도 | 패키지 | 권장 | 라이선스 |
+|------|--------|------|----------|
+| 3D | `three` | **0.170.0** (r170) | MIT |
+| (선택) UI | `vue` | **3.5.13** 이상 고정 | MIT |
 
-빌드 도구(개발 PC): Node.js LTS 설치 미디어, `npm` cache tar, Vite(Vue 선택 시).
+### 6.1 Three.js — MVP에 필요 시 **반입 권장**
 
-### 6.2 Vue 3 경로를 택할 경우 추가
+**공식·다운로드**
 
-| 패키지 | 용도 |
+| 무엇을 | 링크 |
 |--------|------|
-| `vue`, `vue-router`, `pinia`(선택) | UI |
-| `vite`, `typescript`, `@vitejs/plugin-vue` | 빌드 |
-| 관련 lockfile 전체 | 운영 서버에서 `npm install` 금지 → **dist만 반입** |
+| 홈·문서 | https://threejs.org/ |
+| GitHub Releases | https://github.com/mrdoob/three.js/releases |
+| npm 페이지 | https://www.npmjs.com/package/three |
+| **tarball 직접** (예: 0.170.0) | https://registry.npmjs.org/three/-/three-0.170.0.tgz |
+| 브라우저용 빌드(참고, CDN이 아니라 **받아 저장**할 때) | 패키지 안 `build/three.module.js` · `examples/jsm/controls/OrbitControls.js` |
 
-운영 SVDI에는 **빌드 결과 `dist/` + vendor**만 두고, Node는 개발/CI PC에만 둔다.
+**인터넷 PC에서**
 
-### 6.3 ASP.NET Core 경로를 택할 경우 추가
+```bash
+# 방법 A: npm이 있을 때
+npm pack three@0.170.0
+# → three-0.170.0.tgz 생성 후 USB 반입
 
-| 항목 | 용도 |
-|------|------|
-| .NET (LTS) **Hosting Bundle** 오프라인 설치파일 | IIS |
-| 해당 TF용 NuGet 패키지 폴더 / `nuget.exe` offline | restore 없이 publish 산출물만 반입 권장 |
-| 내부 TLS 인증서 절차 | HTTPS |
+# 방법 B: curl만
+curl -L -o three-0.170.0.tgz https://registry.npmjs.org/three/-/three-0.170.0.tgz
+```
 
-**.NET 4.8 Web.exe만 확장하면** Hosting Bundle은 MVP에 불필요.
+반입 후 SVDI/공유폴더 예:
 
-### 6.4 현재 이미 오프라인인 것 (재반입 불필요에 가깝음)
+```text
+wwwroot/vendor/three/
+  three.module.js          (또는 build 산출)
+  controls/OrbitControls.js
+  LICENSE
+```
 
-- Costura로 exe에 넣는 NuGet: Dapper, Serilog, EPPlus, Newtonsoft, JLic 등
-- `leaflet.js` 로컬 복사 (Templates)
-- `wwwroot` CSS/SVG/폰트
+HTML/JS는 `./vendor/three/...` **상대 경로만** 쓴다. GLB 안 쓰므로 Draco wasm **불필요**.
 
-### 6.5 라이선스 주의 (설계서와 동일)
+### 6.2 Vue 3 — **MVP 비권장·선택** (쓰려면 아래)
 
-- Three.js: MIT → 사내 사용 용이, 고지 권장
-- **xeokit / HOOPS 등**: 상용·AGPL 검토 없이 채택 금지
-- EPPlus 등 기존 NuGet 라이선스 유지
+Vue를 쓰려면 보통 **Vite 빌드**가 따라온다. 운영에는 Node를 안 두고 **빌드 결과만** 넣는다.
+
+| 무엇을 | 링크 |
+|--------|------|
+| Vue 문서 | https://vuejs.org/ |
+| npm `vue` | https://www.npmjs.com/package/vue |
+| tarball 예 | https://registry.npmjs.org/vue/-/vue-3.5.13.tgz |
+| Vite | https://vitejs.dev/ · https://www.npmjs.com/package/vite |
+| Vite tarball 예 | https://registry.npmjs.org/vite/-/vite-6.0.0.tgz |
+| Node.js LTS 설치(개발 PC만) | https://nodejs.org/ |
+
+```bash
+npm pack vue@3.5.13
+npm pack vite@6.0.0
+# 실제로는 package.json + package-lock으로 한 번에 고정 후
+# npm ci --offline 용으로 node_modules 캐시/tar를 통째 반입하는 편이 안전
+```
+
+스크립트 태그로만 쓸 때(번들러 없이)는 tarball 안의  
+`dist/vue.global.prod.js` 를 `wwwroot/vendor/vue/`에 복사.
+
+### 6.3 ASP.NET Core / IIS
+
+**확정: 비대상.** Hosting Bundle 반입 **불필요**.
+
+### 6.4 이미 오프라인
+
+Costura NuGet, `leaflet.js`, `wwwroot` CSS/SVG/폰트.
+
+### 6.5 라이선스
+
+Three/Vue: MIT. xeokit/HOOPS 등 별도 SDK 금지(검토 전).
 
 ---
 
@@ -233,13 +269,13 @@ MVP는 **A를 목표**로 하되, Three 반입 전 **B로 POC↔POC 검증**도 
 
 ---
 
-## 9. 다음 권장 작업 (우선 5)
+## 9. 다음 권장 작업 (우선 5) — 확정 후
 
-1. **사용자 확인:** MVP=DDW+POC직선+기존 Web.exe 여부 (본 문서 §5.1)
-2. **Scene DTO 초안**을 GraphCache 필드만으로 문서화 (`data-mapping` Twin절)
-3. **Three.js 버전 고정 + vendor 반입 절차** 초안 (`offline-dependencies`) — 도입 결정 시
-4. **`POST/GET` Trace DTO**를 branch/edge 포함형으로 확장 설계 (엔진 재작성 없음)
-5. 현장 SSMS: S5D XYZ·Pipe vertex·상태코드 **확인 SQL만** 작성 (실행은 현장)
+1. DDW `x2_m` **Scene DTO** (Equipment + 주변 Pipe=POC↔POC + 내경 + 박스)를 기존 Web API로 설계
+2. `three@0.170.0` vendor 경로를 `wwwroot`에 두는 Twin 메뉴 골격 (jcs-glass 사이드바)
+3. TraceEngine 결과 → 3D Highlight 매핑 (엔진 재작성 없음)
+4. (후속) S5D `PX/PY/PZ` → GraphCache `Pos*` 적재는 **x2_m MVP 이후**·캐시 버전 영향 검토
+5. 회사: Pipe **중심선/vertex** 테이블 유무만 메모 (MVP 블로커 아님)
 
 ---
 
@@ -247,4 +283,64 @@ MVP는 **A를 목표**로 하되, Three 반입 전 **B로 POC↔POC 검증**도 
 
 - Release 빌드·SVDI 브라우저 WebGL·실제 x2_m Scene 로딩: **미검증**
 - Three.js 번들 크기·4GB VDI heap: **미측정**
-- 설계서의 ConnectionPointInstanceLog 컬럼 의미가 S5D와 1:1인지는 코드상 사용 중이나, Digital Twin용 추가 geometry 컬럼은 **미탐색(실DB)**
+- Up axis / handedness 실측: **미확정** (UI에 미검증 표기)
+- Pipe 중심선 테이블: **미발견·현장 추가 확인**
+
+---
+
+## 11. 사용자 확정 결정 (2026-12-09 Asia/Shanghai)
+
+### 11.1 제품 결정
+
+| ID | 결정 |
+|----|------|
+| 5.1.1 | DB 직접 권한 없는 사용자는 **JLic 커스텀 라이선스(MAC)로 exe 허가**. **로컬 Web.exe 유지** |
+| 5.1.2 | Vue 3 **이점은 §11.2**. MVP는 **기존 HTML/`jcs-glass` 유지** 권장. Vue는 선택 |
+| 5.1.3 | 1차 = **DDW `x2_m`만** |
+| 5.1.4 | 중심선·Elbow 실형상 **비필수**. **근사 MVP OK** |
+| 5.1.5 | 외형 = **박스**. GLB/BIM 불사용 (용어만 §11.3) |
+| 5.1.6 | 설계상태 **색상 매핑 불필요** |
+| 5.2.8 | IIS 중앙 운영 **어려움·불필요**. 현재 로컬로 충분 |
+
+### 11.2 Vue 3를 쓰면 기존 대비 좋은 점 / 안 좋은 점
+
+**좋은 점**
+
+- 화면 상태(선택 객체, Trace 결과, 필터)를 **컴포넌트 단위**로 나누기 쉬움
+- TypeScript·단일 파일 컴포넌트로 Twin 패널이 커질 때 유지보수에 유리
+- 반응형 데이터로 3D 선택 ↔ 우측 패널 동기화 코드를 줄일 수 있음
+
+**지금 환경에서 안 좋은 점·비용**
+
+- Vite/Node **빌드 파이프**와 오프라인 `npm` 반입이 추가됨
+- 이미 있는 `index.html` + `jcs-glass` + `/api/*` 패턴을 **이중 유지**하거나 이식 비용 발생
+- JLic·로컬 exe·사이드바 VOC와 충돌 없이 가려면 **이득보다 비용이 큼**
+
+**권고:** MVP는 **vanilla JS + Three vendor**. Vue는 Twin UI가 커진 **2차**에 재평가.
+
+### 11.3 GLB / BIM이 무엇인가 (박스면 몰라도 됨)
+
+- **BIM:** Building Information Modeling. 설비·배관의 **설계 정보+형상**이 들어 있는 모델/DB 쪽 개념 (Revit 등).
+- **GLB:** 그 형상을 웹에서 돌리기 좋은 **3D 파일 포맷**(glTF 바이너리). 메시·재질이 파일 하나에 들어감.
+- **박스 placeholder:** “여기 설비가 있다”만 직육면체로 표시. **GLB/BIM 파일 불필요** — 확정된 MVP 방식.
+
+### 11.4 Up axis / handedness (5.2.4) — 쉬운 말
+
+- **Up axis:** 화면에서 “위”가 DB의 **Y인지 Z인지**. (건물이 서 있는 높이 축)
+- **Handedness:** 왼손/오른손 좌표계. X×Y 방향이 Z와 맞는지. 축을 잘못 잡으면 배관이 **뒤집히거나 거울처럼** 보임.
+- **원점:** (0,0,0)이 Fab 구석인지 설비 로컬인지.
+- MVP: 값을 추측해 고정하지 말고, Scene에 `coordinateSystem: { unit: "mm", upAxis: "unverified" }` 정도로 두고, 현장 한 설비로 육안 검증 후 확정.
+
+### 11.5 Three.js와 인터넷 (5.2.7)
+
+- **런타임에 무조건 인터넷 필요? → 아니요.**
+- CDN으로 받으면 인터넷 필요. **사전 다운로드 후 `wwwroot/vendor`에 넣으면 폐쇄망 OK.**
+- 링크·명령: **§6.1**.
+
+### 11.6 현장 잔여
+
+| ID | 상태 |
+|----|------|
+| 5.2.2 Pipe vertex | 회사 확인. MVP 블로커 아님 |
+| 5.2.3 Fitting 저장 가능 | 메모만. MVP 미사용 |
+| 5.2.1 S5D PX/PY/PZ | DB 존재 확인. **캐시 적재는 x2_m MVP 이후** |

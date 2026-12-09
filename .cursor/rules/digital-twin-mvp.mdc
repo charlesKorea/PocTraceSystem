@@ -1,0 +1,23 @@
+---
+description: Digital Twin MVP 확정 범위 (로컬 Web · DDW x2_m · 근사 3D)
+alwaysApply: true
+---
+
+# Digital Twin MVP (2026-12-09 확정)
+
+상세: `docs/DIGITAL_TWIN_FEASIBILITY_KO.md` §11.
+
+## 범위
+
+- **배포:** 기존 `PocTrace.Web.exe` 로컬 + JLic MAC 라이선스. IIS 중앙 서버 하지 않음.
+- **데이터:** 1차는 **DDW `x2_m` / GraphCache만**. S5D `PX/PY/PZ`는 DB에 있으나 MVP 이후.
+- **3D:** Pipe = POC↔POC **직선 근사**, 직경은 **내경**. 장비 = **박스**. 중심선·Elbow 실형상·GLB/BIM **비필수**.
+- **UI:** 기존 `jcs-glass` HTML. Vue 3는 MVP에 넣지 않음(이득 대비 빌드·반입 비용).
+- **색상 KPI / Drawing·P&ID:** 하지 않음.
+- **Three.js:** CDN 금지. 인터넷 PC에서 tarball 받아 `wwwroot/vendor` 반입. 런타임 외부망 불필요.
+
+## 금지
+
+- Twin용으로 TraceEngine 재작성
+- 확인되지 않은 vertex/축을 조용히 하드코딩
+- GraphCache 버전을 Twin AABB 때문에 성급히 올리기 (sidecar/Scene 계산 우선)
