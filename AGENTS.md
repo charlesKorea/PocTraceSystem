@@ -12,7 +12,7 @@
  - Web: `PocTrace.Web/README.md`, `docs/Web_Table_Layout_Guide_KO.md`
  - Trace 특수 규칙: `docs/PocTrace_Special_Trace_Rules_KO.md`
 
-`.cursor/rules/*.mdc`는 대화마다 자동 적용된다. 규칙과 문서가 다르면 **문서와 규칙을 함께** 맞춘 뒤 작업한다.
+`.cursor/rules/*.mdc`는 대화마다 자동 적용된다. 규칙과 문서가 다르면 **문서와 규칙을 함께** 맞춘 뒤 작업한다. 비-SDK `.csproj`에 새 `.cs`를 넣으면 **반드시** `<Compile Include>`를 추가한다(누락 시 CS0246·CS0518).
 
 ## 이 환경에서 하지 못하는 것
 

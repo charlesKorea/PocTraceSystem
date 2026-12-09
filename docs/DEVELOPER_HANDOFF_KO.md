@@ -156,6 +156,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 | SVDI | `docs/SVDI-SHARED-RUN.md`, `.cursor/rules/svdi-shared-run.mdc` — Admin `D:\PocAdmin`, 나머지 동일 공유 폴더·동일 Core.dll. 사용자별/exe별 캐시 복사 금지. Costura·`config/db.secret`. |
 | DDW SQL | `.cursor/rules/ddw-sql-legacy-convert.mdc` |
 | C# | `.cursor/rules/csharp-same-name.mdc` — 안쪽 블록에 바깥과 같은 지역변수명 금지 (`segmentUt` 등). |
+| csproj | `.cursor/rules/csharp-csproj-compile-include.mdc` — 비-SDK csproj에 새 `.cs` 추가 시 `<Compile Include>` 필수. 누락 시 CS0246·CS0518 연쇄. |
 | 캐시 포맷 | section version 동시 상향, generation 원자 전환, Admin full save. |
 | Web 이력 | Admin 권한 검수 기록 안 함; JSONL 역호환. |
 | 답변 | `.cursor/rules/reply-mobile-ko.mdc` — 한국어, 코드·경로 중심, 대용량 이미지·녹화 제외. |
