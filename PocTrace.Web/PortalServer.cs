@@ -333,6 +333,43 @@ namespace PocTrace.Web
                     return;
                 }
 
+                if (method == "POST" && path == "/api/twin/scene")
+                {
+                    var body = ReadJson(context.Request);
+                    WriteJson(context, 200, _portal.BuildTwinScene(
+                        Value(body, "db"),
+                        Value(body, "lookupKind"),
+                        Value(body, "key"),
+                        (int)Num(body, "maxHops"),
+                        (int)Num(body, "maxPipes")));
+                    return;
+                }
+
+                if (method == "GET" && path == "/api/twin/object")
+                {
+                    WriteJson(context, 200, _portal.GetTwinObject(
+                        context.Request.QueryString["db"],
+                        context.Request.QueryString["type"],
+                        context.Request.QueryString["id"]));
+                    return;
+                }
+
+                if (method == "POST" && path == "/api/twin/trace")
+                {
+                    var body = ReadJson(context.Request);
+                    WriteJson(context, 200, _portal.RunTwinTrace(
+                        Value(body, "db"),
+                        Value(body, "lookupKind"),
+                        Value(body, "key")));
+                    return;
+                }
+
+                if (method == "GET" && path == "/api/twin/spaces")
+                {
+                    WriteJson(context, 200, _portal.GetTwinSpaces(context.Request.QueryString["db"]));
+                    return;
+                }
+
                 if (method == "POST" && path == "/api/spare/match")
                 {
                     var body = ReadJson(context.Request);

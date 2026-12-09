@@ -1356,6 +1356,77 @@ namespace PocTrace.Web
             };
         }
 
+        /// <summary>Digital Twin MVP. x2_m Cache 필수. TraceEngine 재사용, Excel job 없음.</summary>
+        public object BuildTwinScene(string db, string lookupKind, string key, int maxHops, int maxPipes)
+        {
+            db = RequireTwinDb(db);
+            key = RequireTwinKey(key);
+            EnsureCacheReady(db);
+            bool byCode = IsConstructionLookup(lookupKind);
+            var eq = TwinSceneBuilder.ResolveEquipment(
+                _services.CacheManager, byCode, key.Trim(), true);
+            if (eq == null)
+                throw new PortalInputException(Msg(
+                    "설비를 찾지 못했습니다: " + key,
+                    "未找到设备: " + key));
+            return TwinSceneBuilder.BuildScene(_services.CacheManager, eq, maxHops, maxPipes);
+        }
+
+        public object GetTwinObject(string db, string objectType, string id)
+        {
+            db = RequireTwinDb(db);
+            EnsureCacheReady(db);
+            Guid guid;
+            if (!Guid.TryParse((id ?? "").Trim(), out guid) || guid == Guid.Empty)
+                throw new PortalInputException(Msg("객체 ID가 올바르지 않습니다.", "对象 ID 无效。"));
+            var detail = TwinSceneBuilder.BuildObjectDetail(_services.CacheManager, objectType, guid);
+            if (detail == null)
+                throw new PortalInputException(Msg("객체를 찾지 못했습니다.", "未找到对象。"));
+            return detail;
+        }
+
+        public object RunTwinTrace(string db, string lookupKind, string key)
+        {
+            db = RequireTwinDb(db);
+            key = RequireTwinKey(key);
+            EnsureCacheReady(db);
+            bool byCode = IsConstructionLookup(lookupKind);
+            var engine = _services.CreateTraceEngine();
+            var results = engine.RunTrace(
+                    key.Trim(), 0, false, CancellationToken.None,
+                    includePartialTagMatch: true,
+                    byConstructionCode: byCode)
+                ?? new List<TraceResult>();
+            return TwinSceneBuilder.BuildTraceDto(results, key.Trim());
+        }
+
+        public object GetTwinSpaces(string db)
+        {
+            db = RequireTwinDb(db);
+            EnsureCacheReady(db);
+            return TwinSceneBuilder.BuildSpaces(_services.CacheManager);
+        }
+
+        private string RequireTwinDb(string db)
+        {
+            db = RequireDb(db);
+            if (!string.Equals(db, "x2_m", StringComparison.OrdinalIgnoreCase))
+                throw new PortalInputException(Msg(
+                    "Digital Twin은 X2-M(x2_m) Cache만 지원합니다.",
+                    "Digital Twin 仅支持 X2-M(x2_m) Cache。"));
+            return db;
+        }
+
+        private static string RequireTwinKey(string key)
+        {
+            key = (key ?? "").Trim();
+            if (key.Length == 0)
+                throw new PortalInputException(Msg("설비 Tag 또는 건설코드를 입력하세요.", "请输入设备 Tag 或建设代码。"));
+            if (key.Length > 200)
+                throw new PortalInputException(Msg("키가 너무 깁니다.", "关键字过长。"));
+            return key;
+        }
+
         private void EnsureCacheReady(string db)
         {
             if (HasRunningJob)

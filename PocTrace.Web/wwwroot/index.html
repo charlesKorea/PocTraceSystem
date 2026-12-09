@@ -7,6 +7,14 @@
   <link rel="icon" href="/assets/jcs-ui/brand/mark.ico" />
   <link rel="apple-touch-icon" href="/assets/jcs-ui/brand/mark-180.png" />
   <link rel="stylesheet" href="/assets/jcs-ui/jcs-glass.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/assets/jcs-ui/vendor/three/0.170.0/three.module.js",
+      "three/addons/controls/OrbitControls.js": "/assets/jcs-ui/vendor/three/0.170.0/OrbitControls.js"
+    }
+  }
+  </script>
 </head>
 <body>
   <div class="app-shell">
@@ -27,6 +35,8 @@
       <p class="sidebar-label" data-i18n="navSpare">노즐 분석</p>
       <button type="button" class="nav-item" id="nav-spare-heatmap" data-nav="spare-heatmap" data-i18n="navSpareHeatmap">Spare Nozzle Hitmap</button>
       <button type="button" class="nav-item" id="nav-what-if" data-nav="what-if" data-i18n="navWhatIf">Nozzle Matching</button>
+      <p class="sidebar-label" data-i18n="navTwinGroup">Digital Twin</p>
+      <button type="button" class="nav-item" id="nav-twin" data-nav="twin" data-i18n="navTwin">3D Twin (x2_m)</button>
       <p class="sidebar-label" data-i18n="navMore">기타</p>
       <a class="nav-item nav-link" href="/history.html" data-i18n="historyLink">검수 기록</a>
       <button type="button" class="nav-item" id="nav-settings" data-nav="settings" data-i18n="navSettings">설정</button>
@@ -478,6 +488,46 @@
       </div>
     </section>
 
+    <section class="panel-stack card panel" id="panel-twin" role="tabpanel" data-panel="twin" hidden>
+      <div class="cache-mount" data-cache-for="twin"></div>
+      <p class="spare-line-guide" id="twinLineGuide" hidden data-i18n="twinX2mOnly">Digital Twin은 X2-M(x2_m) Cache만 지원합니다.</p>
+      <p class="hint" data-i18n="twinLead">설비 Tag로 주변 배관을 POC↔POC 직선·장비 박스로 표시합니다. 중심선·GLB 없음. 좌표계 축은 미검증입니다.</p>
+      <div class="row gap twin-toolbar">
+        <label><span data-i18n="spareLookup">조회</span>
+          <select id="twinLookup">
+            <option value="tag">EQPID / Tag</option>
+            <option value="construction">건설코드</option>
+          </select>
+        </label>
+        <label class="grow"><span data-i18n="spareKey">키</span>
+          <input id="twinKey" type="text" data-i18n-placeholder="spareKeyPh" placeholder="설비 Tag 또는 건설코드" />
+        </label>
+        <label><span data-i18n="twinMaxHops">홉</span>
+          <input id="twinMaxHops" type="number" value="4" min="1" max="12" step="1" />
+        </label>
+        <label><span data-i18n="twinMaxPipes">Pipe상한</span>
+          <input id="twinMaxPipes" type="number" value="400" min="50" max="2000" step="50" />
+        </label>
+        <button type="button" class="primary" id="twinSceneBtn" data-i18n="twinSceneRun">Scene 불러오기</button>
+        <button type="button" id="twinTraceBtn" data-i18n="twinTraceRun">Trace 강조</button>
+        <button type="button" id="twinSpacesBtn" data-i18n="twinSpacesRun">Space 목록</button>
+      </div>
+      <p class="hint" id="twinStatus" aria-live="polite"></p>
+      <div class="twin-board">
+        <canvas id="twinCanvas" class="twin-canvas" width="960" height="540"></canvas>
+        <aside class="twin-side">
+          <h3 data-i18n="twinDetailTitle">선택 객체</h3>
+          <pre id="twinDetail" class="twin-detail">—</pre>
+          <h3 data-i18n="twinQualityTitle">연결 품질</h3>
+          <pre id="twinQuality" class="twin-detail">—</pre>
+          <h3 data-i18n="twinBranchTitle">Trace 분기</h3>
+          <div id="twinBranches" class="twin-branches"></div>
+          <h3 data-i18n="twinSpaceTitle">Space</h3>
+          <pre id="twinSpaces" class="twin-detail">—</pre>
+        </aside>
+      </div>
+    </section>
+
     <section class="card panel settings-panel" id="panel-settings" data-panel="settings" hidden>
       <p class="eyebrow" data-i18n="settingsEyebrow">환경</p>
       <h2 class="settings-title" data-i18n="navSettings">설정</h2>
@@ -594,6 +644,8 @@
         navSpare: "노즐 분석",
         navSpareHeatmap: "Spare Nozzle Hitmap",
         navWhatIf: "Nozzle Matching",
+        navTwinGroup: "Digital Twin",
+        navTwin: "3D Twin (x2_m)",
         spareColSub1: "Subdivision1",
         spareColSub2: "Subdivision2",
         spareColUtGroup: "UT Group",
@@ -606,6 +658,19 @@
         pageTitleNozzle: "노즐검수",
         pageTitleSpareHeatmap: "Spare Nozzle Hitmap",
         pageTitleWhatIf: "Nozzle Matching",
+        pageTitleTwin: "3D Twin",
+        stepTwin: "Twin · x2_m",
+        twinLead: "설비 Tag로 주변 배관을 POC↔POC 직선·장비 박스로 표시합니다. 중심선·GLB 없음. 좌표계 축은 미검증입니다.",
+        twinX2mOnly: "Digital Twin은 X2-M(x2_m) Cache만 지원합니다.",
+        twinSceneRun: "Scene 불러오기",
+        twinTraceRun: "Trace 강조",
+        twinSpacesRun: "Space 목록",
+        twinMaxHops: "홉",
+        twinMaxPipes: "Pipe상한",
+        twinDetailTitle: "선택 객체",
+        twinQualityTitle: "연결 품질",
+        twinBranchTitle: "Trace 분기",
+        twinSpaceTitle: "Space",
         demoLead: "Line Cache를 올린 뒤 목록을 검증·실행합니다.",
         nozzleLead: "Line Cache를 올린 뒤 노즐 키를 입력합니다.",
         spareHeatmapLead: "X2-M Cache를 올린 뒤 Spare Nozzle Hitmap으로 빈 nozzle 용량을 봅니다.",
@@ -844,6 +909,8 @@
         navSpare: "管嘴分析",
         navSpareHeatmap: "Spare Nozzle Hitmap",
         navWhatIf: "Nozzle Matching",
+        navTwinGroup: "Digital Twin",
+        navTwin: "3D Twin (x2_m)",
         spareColSub1: "Subdivision1",
         spareColSub2: "Subdivision2",
         spareColUtGroup: "UT Group",
@@ -856,6 +923,19 @@
         pageTitleNozzle: "管嘴检查",
         pageTitleSpareHeatmap: "Spare Nozzle Hitmap",
         pageTitleWhatIf: "Nozzle Matching",
+        pageTitleTwin: "3D Twin",
+        stepTwin: "Twin · x2_m",
+        twinLead: "用设备 Tag 以 POC↔POC 直线与设备盒子显示周边配管。无中心线/GLB。坐标轴未验证。",
+        twinX2mOnly: "Digital Twin 仅支持 X2-M(x2_m) Cache。",
+        twinSceneRun: "加载 Scene",
+        twinTraceRun: "Trace 高亮",
+        twinSpacesRun: "Space 列表",
+        twinMaxHops: "跳数",
+        twinMaxPipes: "Pipe上限",
+        twinDetailTitle: "选中对象",
+        twinQualityTitle: "连接质量",
+        twinBranchTitle: "Trace 分支",
+        twinSpaceTitle: "Space",
         demoLead: "载入 Line Cache 后再校验并执行列表。",
         nozzleLead: "载入 Line Cache 后再输入管嘴 Key。",
         spareHeatmapLead: "载入 X2-M Cache 后以 Spare Nozzle Hitmap 查看空 nozzle 容量。",
@@ -1256,6 +1336,7 @@
       nozzle: { step: "stepCache", title: "pageTitleNozzle", lead: "nozzleLead" },
       "spare-heatmap": { step: "stepSpareHeatmap", title: "pageTitleSpareHeatmap", lead: "spareHeatmapLead" },
       "what-if": { step: "stepWhatIf", title: "pageTitleWhatIf", lead: "whatIfLead" },
+      twin: { step: "stepTwin", title: "pageTitleTwin", lead: "twinLead" },
       settings: { step: "settingsEyebrow", title: "navSettings", lead: "settingsLead" }
     };
     var busy = false;
@@ -2539,6 +2620,181 @@
       setSpareControlsEnabled(isSpareLineSupported());
     }
 
+    var twinApi = null;
+    var twinMounted = false;
+    var lastTwinScene = null;
+
+    function refreshTwinLineGate() {
+      var on = isSpareLineSupported();
+      ["twinSceneBtn", "twinTraceBtn", "twinSpacesBtn", "twinKey", "twinLookup", "twinMaxHops", "twinMaxPipes"].forEach(function (id) {
+        var el = $(id);
+        if (el) el.disabled = !on;
+      });
+      var guide = $("twinLineGuide");
+      if (guide) guide.hidden = on;
+      var panel = $("panel-twin");
+      if (panel) panel.classList.toggle("spare-disabled", !on);
+    }
+
+    function twinBody() {
+      return {
+        db: selectedDbName(),
+        lookupKind: ($("twinLookup") && $("twinLookup").value) || "tag",
+        key: ($("twinKey") && $("twinKey").value) || "",
+        maxHops: Number(($("twinMaxHops") && $("twinMaxHops").value) || 4),
+        maxPipes: Number(($("twinMaxPipes") && $("twinMaxPipes").value) || 400)
+      };
+    }
+
+    function ensureTwinViewer() {
+      if (twinMounted) {
+        if (twinApi && twinApi.resize) twinApi.resize();
+        return;
+      }
+      var canvas = $("twinCanvas");
+      if (!canvas) return;
+      import("/assets/jcs-ui/twin-viewer.js").then(function (mod) {
+        twinApi = mod;
+        return mod.mountTwinViewer(canvas, function (objectId) {
+          loadTwinObjectDetail(objectId);
+        });
+      }).then(function (ok) {
+        twinMounted = !!ok;
+        if (ok && lastTwinScene && twinApi.loadTwinScene) twinApi.loadTwinScene(lastTwinScene);
+      }).catch(function (err) {
+        if ($("twinStatus")) $("twinStatus").textContent = String(err && err.message ? err.message : err);
+      });
+    }
+
+    function paintTwinQuality(q) {
+      var el = $("twinQuality");
+      if (!el) return;
+      if (!q) { el.textContent = "—"; return; }
+      el.textContent = JSON.stringify(q, null, 2);
+    }
+
+    function paintTwinBranches(trace) {
+      var box = $("twinBranches");
+      if (!box) return;
+      box.innerHTML = "";
+      if (!trace || !trace.branches || !trace.branches.length) {
+        box.textContent = "—";
+        return;
+      }
+      trace.branches.forEach(function (b) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "twin-branch-btn";
+        btn.textContent = "#" + b.branchIndex + " " + (b.endStatus || "") + " pipes=" + ((b.pipeIds && b.pipeIds.length) || 0);
+        btn.onclick = function () {
+          if (twinApi && twinApi.highlightTrace) {
+            twinApi.highlightTrace({
+              visitedObjectIds: (b.steps || []).map(function (s) { return s.objectId; }),
+              branches: [b]
+            });
+          }
+        };
+        box.appendChild(btn);
+      });
+    }
+
+    async function loadTwinObjectDetail(objectId) {
+      var detail = $("twinDetail");
+      if (!objectId) {
+        if (detail) detail.textContent = "—";
+        return;
+      }
+      var parts = String(objectId).split(":");
+      var type = parts[0] === "equipment" ? "EQUIPMENT" : (parts[0] === "poc" ? "POC" : "PIPE");
+      var id = parts.length > 1 ? parts.slice(1).join(":") : "";
+      try {
+        var res = await fetch("/api/twin/object?db=" + encodeURIComponent(selectedDbName())
+          + "&type=" + encodeURIComponent(type)
+          + "&id=" + encodeURIComponent(id));
+        var data = await res.json();
+        if (detail) detail.textContent = res.ok ? JSON.stringify(data, null, 2) : (data.error || t("requestFail"));
+      } catch (e) {
+        if (detail) detail.textContent = t("requestFail");
+      }
+    }
+
+    async function runTwinScene() {
+      if (!isSpareLineSupported()) {
+        if ($("twinStatus")) $("twinStatus").textContent = t("spareNeedX2m");
+        return;
+      }
+      ensureTwinViewer();
+      if ($("twinStatus")) $("twinStatus").textContent = t("requestSent");
+      try {
+        var res = await fetch("/api/twin/scene", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(twinBody())
+        });
+        var data = await res.json();
+        if (!res.ok) {
+          if ($("twinStatus")) $("twinStatus").textContent = data.error || t("requestFail");
+          return;
+        }
+        lastTwinScene = data;
+        paintTwinQuality(data.quality);
+        if (twinApi && twinApi.loadTwinScene) twinApi.loadTwinScene(data);
+        else if ($("twinStatus")) $("twinStatus").textContent = t("requestSent");
+      } catch (e) {
+        if ($("twinStatus")) $("twinStatus").textContent = t("requestFail");
+      }
+    }
+
+    async function runTwinTrace() {
+      if (!isSpareLineSupported()) {
+        if ($("twinStatus")) $("twinStatus").textContent = t("spareNeedX2m");
+        return;
+      }
+      ensureTwinViewer();
+      if ($("twinStatus")) $("twinStatus").textContent = t("requestSent");
+      try {
+        var body = twinBody();
+        var res = await fetch("/api/twin/trace", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ db: body.db, lookupKind: body.lookupKind, key: body.key })
+        });
+        var data = await res.json();
+        if (!res.ok) {
+          if ($("twinStatus")) $("twinStatus").textContent = data.error || t("requestFail");
+          return;
+        }
+        paintTwinBranches(data);
+        if (twinApi && twinApi.highlightTrace) twinApi.highlightTrace(data);
+        if ($("twinStatus")) {
+          $("twinStatus").textContent = "Trace branches=" + (data.branchCount || 0)
+            + " nodes=" + (data.nodeCount || 0);
+        }
+      } catch (e) {
+        if ($("twinStatus")) $("twinStatus").textContent = t("requestFail");
+      }
+    }
+
+    async function runTwinSpaces() {
+      if (!isSpareLineSupported()) {
+        if ($("twinStatus")) $("twinStatus").textContent = t("spareNeedX2m");
+        return;
+      }
+      try {
+        var res = await fetch("/api/twin/spaces?db=" + encodeURIComponent(selectedDbName()));
+        var data = await res.json();
+        var el = $("twinSpaces");
+        if (el) el.textContent = res.ok ? JSON.stringify(data, null, 2) : (data.error || t("requestFail"));
+      } catch (e) {
+        if ($("twinSpaces")) $("twinSpaces").textContent = t("requestFail");
+      }
+    }
+
+    if ($("twinSceneBtn")) $("twinSceneBtn").onclick = function () { runTwinScene(); };
+    if ($("twinTraceBtn")) $("twinTraceBtn").onclick = function () { runTwinTrace(); };
+    if ($("twinSpacesBtn")) $("twinSpacesBtn").onclick = function () { runTwinSpaces(); };
+    refreshTwinLineGate();
+
     function spareBody() {
       var rad = Number(($("spareRadiusMm") && $("spareRadiusMm").value) || 50000);
       if (!(rad > 0)) rad = 50000;
@@ -3339,7 +3595,7 @@
       $("workbench").hidden = !work;
       $("traceKpis").hidden = activeTab !== "trace";
       var hideResult = activeTab === "demolition" || activeTab === "settings"
-        || activeTab === "spare-heatmap" || activeTab === "what-if";
+        || activeTab === "spare-heatmap" || activeTab === "what-if" || activeTab === "twin";
       $("resultCard").hidden = hideResult;
       if ($("workSide")) $("workSide").hidden = hideResult;
       if (work) mountCacheBar(activeTab);
@@ -3348,7 +3604,9 @@
       syncDemoResult();
       paintJobCard(lastJob);
       if (typeof refreshSpareLineGate === "function") refreshSpareLineGate();
+      if (typeof refreshTwinLineGate === "function") refreshTwinLineGate();
       if ((activeTab === "spare-heatmap" || activeTab === "what-if") && cacheReady && typeof loadSpareMeta === "function") loadSpareMeta();
+      if (activeTab === "twin" && typeof ensureTwinViewer === "function") ensureTwinViewer();
       if (window.location.hash !== "#" + activeTab) {
         try { history.replaceState(null, "", "#" + activeTab); } catch (e) { window.location.hash = activeTab; }
       }

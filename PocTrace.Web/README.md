@@ -25,6 +25,9 @@ Viewer exe와 **같이** 쓰는 1차 웹 화면입니다. Viewer를 끄지 않�
 
 화면은 CDN을 쓰지 않습니다. `wwwroot`는 exe 안에 들어가지 않습니다. `PocTrace.Web.exe`와 `PocTrace.Core.dll`만 복사하면 화면이 비습니다. `wwwroot` 폴더 전체를 exe와 같은 폴더에 두고, 그 안의 상대 경로를 유지합니다. CSS와 SVG가 하나라도 빠지면 유리 표면이나 아이콘이 비습니다.
 
+Digital Twin(`#twin`)은 **x2_m** Cache와 Three.js 로컬 파일이 필요합니다.  
+`wwwroot/assets/jcs-ui/vendor/three/0.170.0/`에 `three.module.js`·`OrbitControls.js`를 반입하세요 (`README.txt` 참고). API: `/api/twin/scene`, `/api/twin/object`, `/api/twin/trace`, `/api/twin/spaces`.
+
 ### exe 옆에 두는 파일
 
 | 파일 | 필수 | 설명 |

@@ -148,7 +148,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 | 5 | SpatialCache 파일럿 | 1만~10만 객체 float64 AABB, brute-force 대비 false negative 0 |
 | 6 | 캐시 v16 확정 | 계측 ROI 후 reader/writer·Admin full save 계획 |
 | 7 | VOC 빈 노즐 매칭 | Impl Guide Step A→F: Core matcher → 보고 → Web API(히트맵/What-if) → 혁신 → SVDI 스모크 |
-| — | Digital Twin MVP (확정) | 로컬 Web.exe+JLic · **DDW x2_m만** · POC↔POC 직선·장비 박스 · Three는 vendor 반입 · Vue/IIS/상태색/GLB **비대상**. 상세·다운로드 링크: `docs/DIGITAL_TWIN_FEASIBILITY_KO.md` §6·§11. |
+| — | Digital Twin MVP (코드) | Web 메뉴 `twin` · `/api/twin/scene|object|trace|spaces` · Three vendor `wwwroot/assets/jcs-ui/vendor/three/0.170.0/` · x2_m·직선·박스. SVDI 실기동·WebGL **미검증**. |
 
 ## 반드시 유지할 개발 규칙
 

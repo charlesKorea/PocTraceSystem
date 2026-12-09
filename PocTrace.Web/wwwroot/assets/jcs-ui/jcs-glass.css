@@ -697,9 +697,70 @@ tr.issue td { background: var(--chip); color: var(--text); white-space: pre-wrap
 #navSpareHeatmap { --ico: var(--ico-layers); }
 .nav-item[data-nav="what-if"],
 #navWhatIf { --ico: var(--ico-search); }
+.nav-item[data-nav="twin"],
+#nav-twin,
+#navTwin { --ico: var(--ico-cpu); }
 #navHistory { --ico: var(--ico-history); }
 .nav-item[data-nav="settings"],
 #navSettings { --ico: var(--ico-help); }
+.twin-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 320px);
+  gap: 12px;
+  margin-top: 10px;
+  align-items: start;
+}
+.twin-canvas {
+  width: 100%;
+  height: min(62vh, 560px);
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card-solid);
+}
+.twin-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.twin-side h3 {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+.twin-detail {
+  margin: 0;
+  padding: 10px 12px;
+  max-height: 180px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card-solid);
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.twin-branches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 28px;
+}
+.twin-branch-btn {
+  font: inherit;
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card-solid);
+  cursor: pointer;
+}
+@media (max-width: 900px) {
+  .twin-board { grid-template-columns: 1fr; }
+  .twin-canvas { height: 42vh; }
+}
 .spare-heat-board {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

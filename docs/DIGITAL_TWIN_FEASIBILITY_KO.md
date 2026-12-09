@@ -337,13 +337,23 @@ Three/Vue: MIT. xeokit/HOOPS 등 별도 SDK 금지(검토 전).
 
 ---
 
-## 9. 다음 권장 작업 (우선 5) — 확정 후
+## 9. 구현 상태 (L1/L2 반영, 2026-12-09)
 
-1. DDW `x2_m` **Scene DTO** (Equipment + 주변 Pipe=POC↔POC + 내경 + 박스)를 기존 Web API로 설계
-2. `three@0.170.0` vendor 경로를 `wwwroot`에 두는 Twin 메뉴 골격 (jcs-glass 사이드바)
-3. TraceEngine 결과 → 3D Highlight 매핑 (엔진 재작성 없음)
-4. (후속) S5D `PX/PY/PZ` → GraphCache `Pos*` 적재는 **x2_m MVP 이후**·캐시 버전 영향 검토
-5. 회사: Pipe **중심선/vertex** 테이블 유무만 메모 (MVP 블로커 아님)
+| 항목 | 상태 |
+|------|------|
+| L1 Trace DTO `/api/twin/trace` | 코드 반영 (Excel job 없이 TraceEngine) |
+| L1 객체 상세 `/api/twin/object` | 코드 반영 |
+| L1 연결 품질 (scene.quality) | 코드 반영 (미연결 POC 등) |
+| L2 Scene `/api/twin/scene` | 코드 반영 (x2_m, POC↔POC, 박스) |
+| L2 Spaces `/api/twin/spaces` | 코드 반영 |
+| L2 Web 사이드바 Twin + Three viewer | 코드 반영 (`twin-viewer.js`) |
+| Three.js 바이너리 | **저장소에 없음** — SVDI `vendor/three/0.170.0/`에 수동 반입 |
+| SVDI WebGL 실기동 | **미검증** |
+
+### 남은 후속
+1. S5D `PX/PY/PZ` 캐시 적재 (MVP 이후)
+2. Pipe 중심선 테이블 현장 확인
+3. Three 반입 후 Scene/Trace 스모크
 
 ---
 

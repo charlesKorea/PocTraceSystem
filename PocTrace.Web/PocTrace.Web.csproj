@@ -68,6 +68,7 @@
     <Compile Include="InspectionHistory.cs" />
     <Compile Include="PortalServer.cs" />
     <Compile Include="PortalService.cs" />
+    <Compile Include="TwinSceneBuilder.cs" />
     <Compile Include="PathMask.cs" />
     <Compile Include="SingleInstance.cs" />
     <Compile Include="SystemMemory.cs" />
