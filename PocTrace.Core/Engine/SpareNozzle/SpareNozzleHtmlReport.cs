@@ -10,17 +10,17 @@ namespace PocTrace.Core.Engine.SpareNozzle
             var sb = new StringBuilder(48 * 1024);
             sb.Append("<!DOCTYPE html><html lang=\"ko\"><head><meta charset=\"utf-8\"/>");
             sb.Append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"/>");
-            sb.Append("<title>노즐 매칭 시뮬레이터</title><style>");
+            sb.Append("<title>Nozzle Matching</title><style>");
             sb.Append("body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Malgun Gothic',sans-serif;margin:20px;background:#f4f4f6;color:#1c1c1e;}");
             sb.Append("h1{font-size:22px;margin:0 0 8px;} .meta{color:#6e6e73;font-size:13px;margin-bottom:12px;}");
             sb.Append("table{border-collapse:collapse;width:100%;background:#fff;margin:12px 0 20px;}");
-            sb.Append("th,td{border:1px solid #e4e0d8;padding:6px 8px;font-size:12px;} th{background:#e7f3f1;text-align:left;}");
+            sb.Append("th,td{border:1px solid #e4e0d8;padding:6px 8px;font-size:12px;text-align:center;} th{background:#e7f3f1;position:sticky;top:0;}");
             sb.Append("tr.skip{color:#8e8e93;} tr.fail{color:#c0504d;}");
             sb.Append("canvas{width:100%;max-width:1100px;background:#fff;border-radius:12px;display:block;touch-action:none;}");
             sb.Append(".tools{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:8px 0 12px;font-size:13px;}");
             sb.Append(".note{font-size:12px;color:#6e6e73;}");
             sb.Append("</style></head><body>");
-            sb.Append("<h1>노즐 매칭 시뮬레이터</h1>");
+            sb.Append("<h1>Nozzle Matching</h1>");
             sb.Append("<div class=\"meta\">");
             sb.Append(Esc(report != null ? report.DbName : ""));
             sb.Append(" · ");
@@ -39,7 +39,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
             string[] heads =
             {
                 "상태", "사유", "설비Tag", "설비Name", "건설코드", "설비POC", "UT", "설비Size",
-                "POC_XYZ", "노즐Name", "노즐Numeric", "노즐Size", "거리(m)", "점수", "SLA"
+                "POC_XYZ", "노즐Name", "노즐Numeric", "노즐Size", "거리(m)", "점수", "SLA", "BDI", "노즐BDI"
             };
             for (int i = 0; i < heads.Length; i++)
                 sb.Append("<th>").Append(heads[i]).Append("</th>");
@@ -74,6 +74,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     sb.Append("<td>").Append(r.Status == SpareMatchStatus.Matched ? r.DistanceM.ToString("0.000", CultureInfo.InvariantCulture) : "").Append("</td>");
                     sb.Append("<td>").Append(r.Status == SpareMatchStatus.Matched ? r.Score.ToString() : "").Append("</td>");
                     sb.Append("<td>").Append(r.Status == SpareMatchStatus.Matched && r.SlaExceeded ? "Y" : "").Append("</td>");
+                    sb.Append("<td>").Append(r.Status == SpareMatchStatus.Matched && r.BdiMatched ? "Y" : "").Append("</td>");
+                    sb.Append("<td>").Append(Esc(r.NozzleBdiConstructionCode)).Append("</td>");
                     sb.Append("</tr>");
 
                     if (r.Status == SpareMatchStatus.Matched || r.GrayExcluded)

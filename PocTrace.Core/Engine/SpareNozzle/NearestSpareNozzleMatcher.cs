@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using PocTrace.Core.Engine.Cache;
 using PocTrace.Core.Enums;
+using PocTrace.Core.Infrastructure.Repositories;
 using PocTrace.Core.Models;
 
 namespace PocTrace.Core.Engine.SpareNozzle
@@ -58,7 +59,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 {
                     string reason = SpareNozzleRules.IsDeleteConstruction(eq.ConstructionCode)
                         ? "DeleteConstruction"
-                        : "Sub1NotMainOrSub";
+                        : (SpareNozzleRules.IsTemplateExcluded(eq) ? "TemplateExcluded" : "Sub1NotMainOrSub");
                     report.Rows.Add(SkipEquipmentRow(eq, reason));
                     report.SkippedCount++;
                     continue;
@@ -86,31 +87,39 @@ namespace PocTrace.Core.Engine.SpareNozzle
                         continue;
                     }
 
-                    double ex = poc.PosX + request.OffsetX;
-                    double ey = poc.PosY + request.OffsetY;
-                    double ez = poc.PosZ + request.OffsetZ;
-                    if (!SpareNozzleRules.HasValidCoords(poc) && request.OffsetX == 0 && request.OffsetY == 0 && request.OffsetZ == 0)
+                    // VOC: POC XYZ 0,0,0 은 매칭 제외 (오프셋만으로 살리지 않음)
+                    if (!SpareNozzleRules.HasValidCoords(poc))
                     {
-                        report.Rows.Add(UnmatchedPocRow(eq, poc, request, "InvalidCoords"));
-                        report.UnmatchedCount++;
+                        report.Rows.Add(SkipPocRow(eq, poc, request, "InvalidCoords", gray: true));
+                        report.SkippedCount++;
                         continue;
                     }
 
-                    var ranked = new List<Tuple<double, SpareCandidate>>();
+                    double ex = poc.PosX + request.OffsetX;
+                    double ey = poc.PosY + request.OffsetY;
+                    double ez = poc.PosZ + request.OffsetZ;
+
+                    var ranked = new List<Tuple<double, SpareCandidate, bool>>();
 
                     for (int i = 0; i < candidates.Count; i++)
                     {
                         var c = candidates[i];
                         if (!SpareNozzleRules.UtNamesMatch(poc.UtilityName, c.Poc.UtilityName, utMap))
                             continue;
+                        bool bdi = SpareNozzleRules.IsBdiConstructionMatch(
+                            eq.ConstructionCode, c.Owner != null ? c.Owner.ConstructionCode : null);
                         double dist = SpareNozzleRules.Distance3D(ex, ey, ez, c.Poc.PosX, c.Poc.PosY, c.Poc.PosZ);
-                        if (dist > report.RadiusMm)
+                        // BDI(건설코드 일치)는 거리 제한 없음. 그 외는 Web 설정 반경.
+                        if (!bdi && dist > report.RadiusMm)
                             continue;
-                        ranked.Add(Tuple.Create(dist, c));
+                        ranked.Add(Tuple.Create(dist, c, bdi));
                     }
 
                     ranked.Sort((a, b) =>
                     {
+                        // BDI 우선, 그다음 거리
+                        if (a.Item3 != b.Item3)
+                            return a.Item3 ? -1 : 1;
                         int cmp = a.Item1.CompareTo(b.Item1);
                         if (cmp != 0)
                             return cmp;
@@ -122,6 +131,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     {
                         var cand = ranked[r].Item2;
                         double dist = ranked[r].Item1;
+                        bool bdi = ranked[r].Item3;
                         int slots = SpareNozzleRules.SizeCapacity(cand.Poc.Size, poc.Size);
                         if (slots <= 0)
                             continue;
@@ -131,7 +141,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
                             continue;
 
                         capacityUsed[cand.Poc.InstanceId] = used + 1;
-                        row = MatchedRow(eq, poc, request, cand, dist, slots, used + 1);
+                        row = MatchedRow(eq, poc, request, cand, dist, slots, used + 1, bdi);
                         break;
                     }
 
@@ -153,7 +163,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
             return report;
         }
 
-        public SpareHeatmapReport BuildHeatmap(double tileMm, string utilityFilter)
+        public SpareHeatmapReport BuildHeatmap(double tileMm, string utilityFilter, string utilityGroupFilter)
         {
             double tile = tileMm > 0 ? tileMm : SpareNozzleRules.DefaultTileMm;
             var report = new SpareHeatmapReport
@@ -162,22 +172,32 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 TileMm = tile
             };
 
-            string filter = string.IsNullOrWhiteSpace(utilityFilter) ? null : utilityFilter.Trim();
+            var utFilters = ParseCsvFilter(utilityFilter);
+            var ugFilters = ParseCsvFilter(utilityGroupFilter);
             var tileMap = new Dictionary<string, SpareHeatmapTile>(StringComparer.OrdinalIgnoreCase);
             var utMap = new Dictionary<string, SpareHeatmapUtSummary>(StringComparer.OrdinalIgnoreCase);
+            var ugMap = new Dictionary<string, SpareHeatmapUtSummary>(StringComparer.OrdinalIgnoreCase);
+            var allUt = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var allUg = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             foreach (var poc in EnumerateEmptyNozzlePocs())
             {
-                if (filter != null
-                    && !string.Equals((poc.UtilityName ?? string.Empty).Trim(), filter, StringComparison.OrdinalIgnoreCase))
-                    continue;
                 if (!SpareNozzleRules.HasValidCoords(poc))
+                    continue;
+
+                string ut = string.IsNullOrWhiteSpace(poc.UtilityName) ? "(empty)" : poc.UtilityName.Trim();
+                string ug = string.IsNullOrWhiteSpace(poc.UtilityGroupName) ? "(empty)" : poc.UtilityGroupName.Trim();
+                allUt.Add(ut);
+                allUg.Add(ug);
+
+                if (utFilters.Count > 0 && !utFilters.Contains(ut))
+                    continue;
+                if (ugFilters.Count > 0 && !ugFilters.Contains(ug))
                     continue;
 
                 report.EmptyNozzlePocCount++;
                 int tx = (int)Math.Floor(poc.PosX / tile);
                 int ty = (int)Math.Floor(poc.PosY / tile);
-                string ut = string.IsNullOrWhiteSpace(poc.UtilityName) ? "(empty)" : poc.UtilityName.Trim();
                 string key = tx + "|" + ty + "|" + ut.ToUpperInvariant();
 
                 SpareHeatmapTile cell;
@@ -189,7 +209,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
                         Ty = ty,
                         CenterX = (tx + 0.5) * tile,
                         CenterY = (ty + 0.5) * tile,
-                        UtilityName = ut
+                        UtilityName = ut,
+                        UtilityGroupName = ug
                     };
                     tileMap[key] = cell;
                 }
@@ -204,6 +225,15 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 }
                 sum.NozzleCount++;
                 sum.CapacitySizeSum += poc.Size > 0 ? poc.Size : 1;
+
+                SpareHeatmapUtSummary gsum;
+                if (!ugMap.TryGetValue(ug, out gsum))
+                {
+                    gsum = new SpareHeatmapUtSummary { UtilityGroupName = ug, UtilityName = ug };
+                    ugMap[ug] = gsum;
+                }
+                gsum.NozzleCount++;
+                gsum.CapacitySizeSum += poc.Size > 0 ? poc.Size : 1;
             }
 
             report.Tiles = tileMap.Values
@@ -215,6 +245,13 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 .OrderByDescending(u => u.NozzleCount)
                 .ThenBy(u => u.UtilityName, StringComparer.OrdinalIgnoreCase)
                 .ToList();
+            report.ByUtilityGroup = ugMap.Values
+                .OrderByDescending(u => u.NozzleCount)
+                .ThenBy(u => u.UtilityGroupName, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            report.UtilityNames = allUt.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+            report.UtilityGroupNames = allUg.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+            report.Spaces = SpaceCacheRepository.TryLoadZones(_cache.DbName);
             if (report.Tiles.Count > 0)
             {
                 report.MinTx = report.Tiles.Min(t => t.Tx);
@@ -225,6 +262,39 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 report.MaxCapacitySizeSum = report.Tiles.Max(t => t.CapacitySizeSum);
             }
             return report;
+        }
+
+        public SpareFilterMeta BuildFilterMeta()
+        {
+            var meta = new SpareFilterMeta { DbName = _cache.DbName };
+            var allUt = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var allUg = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var poc in EnumerateEmptyNozzlePocs())
+            {
+                if (!SpareNozzleRules.HasValidCoords(poc))
+                    continue;
+                allUt.Add(string.IsNullOrWhiteSpace(poc.UtilityName) ? "(empty)" : poc.UtilityName.Trim());
+                allUg.Add(string.IsNullOrWhiteSpace(poc.UtilityGroupName) ? "(empty)" : poc.UtilityGroupName.Trim());
+            }
+            meta.UtilityNames = allUt.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+            meta.UtilityGroupNames = allUg.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+            meta.Spaces = SpaceCacheRepository.TryLoadZones(_cache.DbName);
+            return meta;
+        }
+
+        private static HashSet<string> ParseCsvFilter(string raw)
+        {
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (string.IsNullOrWhiteSpace(raw))
+                return set;
+            string[] parts = raw.Split(new[] { ',', ';', '|' }, StringSplitOptions.RemoveEmptyEntries);
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string p = parts[i].Trim();
+                if (p.Length > 0)
+                    set.Add(p);
+            }
+            return set;
         }
 
         public SpareEquipmentPreview Preview(SpareNozzleMatchRequest request)
@@ -361,15 +431,17 @@ namespace PocTrace.Core.Engine.SpareNozzle
             SpareCandidate cand,
             double dist,
             int slots,
-            int usedAfter)
+            int usedAfter,
+            bool bdiMatched)
         {
             double ex = poc.PosX + request.OffsetX;
             double ey = poc.PosY + request.OffsetY;
             double ez = poc.PosZ + request.OffsetZ;
             int score = SpareNozzleRules.ConnectionScore(
                 dist, cand.Poc.Size, poc.Size, cand.Poc.PosZ - ez);
-            // SLA 기준은 고정 50 m. 검색 반경을 키운 경우에만 Matched이면서 초과 가능.
-            bool sla = dist > SpareNozzleRules.DefaultRadiusMm + 1e-6;
+            // SLA는 Web 설정 반경. BDI(거리 무제한 매칭)도 반경 초과면 표시만 함.
+            double slaMm = request.RadiusMm > 0 ? request.RadiusMm : SpareNozzleRules.DefaultRadiusMm;
+            bool sla = dist > slaMm + 1e-6;
 
             var row = BaseEquipRow(eq, poc, request);
             row.Status = SpareMatchStatus.Matched;
@@ -394,6 +466,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
             row.SlaExceeded = sla;
             row.CapacitySlots = slots;
             row.CapacityUsedAfter = usedAfter;
+            row.BdiMatched = bdiMatched;
+            row.NozzleBdiConstructionCode = cand.Owner != null ? cand.Owner.ConstructionCode : null;
             return row;
         }
 

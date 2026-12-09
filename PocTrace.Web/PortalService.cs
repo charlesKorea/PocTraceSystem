@@ -1008,7 +1008,7 @@ namespace PocTrace.Web
             double offsetZ,
             double radiusMm)
         {
-            db = RequireDb(db);
+            db = RequireSpareDb(db);
             if (string.IsNullOrWhiteSpace(key))
                 throw new PortalInputException(Msg("설비 Tag 또는 건설코드를 입력하세요.", "请输入设备 Tag 或建设代码。"));
 
@@ -1027,12 +1027,12 @@ namespace PocTrace.Web
             return SpareReportView(report);
         }
 
-        public object RunSpareHeatmap(string db, string utility, double tileMm)
+        public object RunSpareHeatmap(string db, string utility, string utilityGroup, double tileMm)
         {
-            db = RequireDb(db);
+            db = RequireSpareDb(db);
             EnsureCacheReady(db);
             var report = new NearestSpareNozzleMatcher(_services.CacheManager)
-                .BuildHeatmap(tileMm > 0 ? tileMm : SpareNozzleRules.DefaultTileMm, utility);
+                .BuildHeatmap(tileMm > 0 ? tileMm : SpareNozzleRules.DefaultTileMm, utility, utilityGroup);
             return new
             {
                 db = report.DbName,
@@ -1045,9 +1045,17 @@ namespace PocTrace.Web
                 maxTy = report.MaxTy,
                 maxNozzleCount = report.MaxNozzleCount,
                 maxCapacitySizeSum = report.MaxCapacitySizeSum,
+                utilityNames = report.UtilityNames,
+                utilityGroupNames = report.UtilityGroupNames,
                 byUtility = report.ByUtility.Select(u => new
                 {
                     utility = u.UtilityName,
+                    nozzleCount = u.NozzleCount,
+                    capacitySizeSum = u.CapacitySizeSum
+                }).ToList(),
+                byUtilityGroup = report.ByUtilityGroup.Select(u => new
+                {
+                    utilityGroup = u.UtilityGroupName,
                     nozzleCount = u.NozzleCount,
                     capacitySizeSum = u.CapacitySizeSum
                 }).ToList(),
@@ -1058,16 +1066,50 @@ namespace PocTrace.Web
                     centerX = t.CenterX,
                     centerY = t.CenterY,
                     utility = t.UtilityName,
+                    utilityGroup = t.UtilityGroupName,
                     nozzleCount = t.NozzleCount,
                     capacitySizeSum = t.CapacitySizeSum
+                }).ToList(),
+                spaces = report.Spaces.Select(s => new
+                {
+                    spaceName = s.SpaceName,
+                    positionX = s.PositionX,
+                    positionY = s.PositionY,
+                    positionZ = s.PositionZ,
+                    sizeX = s.SizeX,
+                    sizeY = s.SizeY,
+                    sizeZ = s.SizeZ
                 }).ToList(),
                 tilesTruncated = report.Tiles.Count > 5000
             };
         }
 
+        public object GetSpareMeta(string db)
+        {
+            db = RequireSpareDb(db);
+            EnsureCacheReady(db);
+            var meta = new NearestSpareNozzleMatcher(_services.CacheManager).BuildFilterMeta();
+            return new
+            {
+                db = meta.DbName,
+                utilityNames = meta.UtilityNames,
+                utilityGroupNames = meta.UtilityGroupNames,
+                spaces = meta.Spaces.Select(s => new
+                {
+                    spaceName = s.SpaceName,
+                    positionX = s.PositionX,
+                    positionY = s.PositionY,
+                    positionZ = s.PositionZ,
+                    sizeX = s.SizeX,
+                    sizeY = s.SizeY,
+                    sizeZ = s.SizeZ
+                }).ToList()
+            };
+        }
+
         public object PreviewSpareEquipment(string db, string lookupKind, string key)
         {
-            db = RequireDb(db);
+            db = RequireSpareDb(db);
             if (string.IsNullOrWhiteSpace(key))
                 throw new PortalInputException(Msg("설비 Tag 또는 건설코드를 입력하세요.", "请输入设备 Tag 或建设代码。"));
 
@@ -1164,7 +1206,7 @@ namespace PocTrace.Web
             double offsetZ,
             double radiusMm)
         {
-            db = RequireDb(db);
+            db = RequireSpareDb(db);
             if (string.IsNullOrWhiteSpace(key))
                 throw new PortalInputException(Msg("설비 Tag 또는 건설코드를 입력하세요.", "请输入设备 Tag 或建设代码。"));
             EnsureCacheReady(db);
@@ -1179,6 +1221,15 @@ namespace PocTrace.Web
                 IncludePartialTagMatch = true
             };
             return new NearestSpareNozzleMatcher(_services.CacheManager).Run(request);
+        }
+
+        public byte[] BuildSpareHeatmapExcel(string db, string utility, string utilityGroup, double tileMm)
+        {
+            db = RequireSpareDb(db);
+            EnsureCacheReady(db);
+            var report = new NearestSpareNozzleMatcher(_services.CacheManager)
+                .BuildHeatmap(tileMm > 0 ? tileMm : SpareNozzleRules.DefaultTileMm, utility, utilityGroup);
+            return SpareNozzleExcelReport.BuildHeatmap(report);
         }
 
         private static SpareLookupKind ParseSpareLookup(string kind)
@@ -1241,6 +1292,8 @@ namespace PocTrace.Web
                     distanceM = Math.Round(r.DistanceM, 3),
                     score = r.Score,
                     slaExceeded = r.SlaExceeded,
+                    bdiMatched = r.BdiMatched,
+                    nozzleBdi = r.NozzleBdiConstructionCode,
                     capacitySlots = r.CapacitySlots,
                     capacityUsedAfter = r.CapacityUsedAfter
                 }).ToList()
@@ -1822,6 +1875,17 @@ namespace PocTrace.Web
             string block = FreshnessBlock(db);
             if (block != null)
                 throw new PortalInputException(block);
+            return db;
+        }
+
+        /// <summary>Spare Hitmap / Nozzle Matching은 x2_m(DDW)만.</summary>
+        private static string RequireSpareDb(string db)
+        {
+            db = RequireDb(db);
+            if (!string.Equals(db, "x2_m", StringComparison.OrdinalIgnoreCase))
+                throw new PortalInputException(Msg(
+                    "Spare Nozzle Hitmap / Nozzle Matching은 X2-M(x2_m) Cache만 지원합니다. 다른 Line은 지원 불가입니다.",
+                    "Spare Nozzle Hitmap / Nozzle Matching 仅支持 X2-M(x2_m) Cache。其他 Line 不可用。"));
             return db;
         }
 

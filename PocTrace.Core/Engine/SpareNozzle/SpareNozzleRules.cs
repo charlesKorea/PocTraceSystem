@@ -21,8 +21,28 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 return false;
             if (IsDeleteConstruction(node.ConstructionCode))
                 return false;
+            if (IsTemplateExcluded(node))
+                return false;
             string sub1 = node.Sub1Name ?? string.Empty;
             return ContainsIgnoreCase(sub1, "main") || ContainsIgnoreCase(sub1, "sub");
+        }
+
+        /// <summary>Sub1이 3-template 이거나 Name에 template 포함.</summary>
+        public static bool IsTemplateExcluded(NodeInfo node)
+        {
+            if (node == null)
+                return true;
+            string sub1 = (node.Sub1Name ?? string.Empty).Trim();
+            if (string.Equals(sub1, "3-template", StringComparison.OrdinalIgnoreCase))
+                return true;
+            return ContainsIgnoreCase(node.Name, "template");
+        }
+
+        public static bool IsBdiConstructionMatch(string equipCode, string nozzleCode)
+        {
+            if (string.IsNullOrWhiteSpace(equipCode) || string.IsNullOrWhiteSpace(nozzleCode))
+                return false;
+            return string.Equals(equipCode.Trim(), nozzleCode.Trim(), StringComparison.OrdinalIgnoreCase);
         }
 
         public static bool IsDeleteConstruction(string constructionCode)
@@ -211,6 +231,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
             {
                 case "DeleteConstruction": return "건설코드 Delete 제외";
                 case "Sub1NotMainOrSub": return "Sub1에 main/sub 없음";
+                case "TemplateExcluded": return "3-template 또는 명칭 template 제외";
                 case "NoPocs": return "설비 POC 없음";
                 case "ExcludedUtGroup": return "UT Group exhaust/foreline 제외";
                 case "InvalidCoords": return "POC 좌표 없음(0,0,0)";

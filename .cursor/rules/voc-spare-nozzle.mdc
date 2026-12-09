@@ -18,8 +18,10 @@
 ## UX
 
 - **1순위: 기존 `PocTrace.Web` 통합** (단독 Spare Web/exe UI 분리 비권장).
-- 사이드바: `spare-heatmap`(Spare Nozzle Hitmap 그림), `what-if` 표시명 **노즐 매칭 시뮬레이터**.
-- main Sub1·POC 기준 XYZ 기본 표시, Δ만 What-if. 표 한글 헤더·도움말.
+- 사이드바: `spare-heatmap`(**Spare Nozzle Hitmap**), `what-if`(**Nozzle Matching**). **x2_m only**.
+- UT/UT Group 다중선택·자동완성, Hitmap 많음=녹/적음=적, Zoom·타일 수량, SpaceCache 구역 박스.
+- Matching: template·0,0,0 제외, Web 반경, BDI(건설코드 일치·거리 무제한)·BDI열. 표 sticky/검색/Excel.
+- 가정·질의: `docs/VOC_Web_Spare_Open_Questions_KO.md`.
 - Excel/HTML canvas(라벨 on/off·회전)는 Web 다운로드 + Core 보고. 배치 CLI는 2순위.
 - UX 검토·혁신 노출 위치: `docs/VOC_Web_UX_Review_KO.md`.
 

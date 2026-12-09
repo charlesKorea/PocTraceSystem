@@ -31,7 +31,7 @@ DDW SQL ─ DdwGraphQueryProvider ─┼─ Admin ─ BinaryCacheRepository
 GraphCache_{db}/current.txt → generation/
   manifest.bin (PTCH, v15)
   nodes.bin | pocs.bin | pipes.bin | takeoffs.bin | dynprops.bin
-  BimGroupCache / TemplateEqpCache sidecar
+  BimGroupCache / TemplateEqpCache / SpaceCache sidecar
                                   │ 읽기 전용
                                   ▼
 GraphLoaderRepository → GraphCacheManager
@@ -96,6 +96,7 @@ GraphLoaderRepository → GraphCacheManager
 - 한글/중문 사용자 필터: UTF-8 Base64URL `user64` + Unicode NFC.
 - Admin 권한 사용자 검수 기록 제외.
 - 상위 2개 오류 추이: 최신 이력일 기준 최근 1개월; 1,000 이상 3.8k 형식.
+- **Spare Nozzle Hitmap / Nozzle Matching** (`x2_m` only): UT·UT Group 다중선택·자동완성, 색상(많음=녹/적음=적), Zoom·타일 수량, SpaceCache 구역 박스, 표 sticky/가운데·Excel, Matching 반경·BDI열·표검색, KO/ZH 문구 분리. 가정·질의: `docs/VOC_Web_Spare_Open_Questions_KO.md`.
 
 ### DDW SQL / 캐시 연구
 
@@ -133,7 +134,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 - Pipe-owner POC 제거·dynprops dedup은 Trace/철거/노즐 **동등성 검증 전 적용 금지**.
 - DDW 전체 설비 일배치, Water/MainLine, Takeoff, 남은 SVDI 조회.
 - 캐시 v16 문자열 사전·presence bit·3슬롯 압축 미구현.
-- **VOC 설비→빈 노즐 최근접**: Core `Engine/SpareNozzle/*` + Web `/api/spare/*`. Hitmap canvas·KPI + 시뮬레이터(main 좌표·한글 표·SLA KPI/열·HTML 3D). UX 10항: `VOC_Web_UX_Review_KO.md`. 혁신 4·5·6·히트맵 SLA 오버레이 **미완**. **Cloud 미검증**. `NozzleStartResolver` 금지.
+- **VOC Spare Web**: Hitmap/Matching UI·API·SpaceCache sidecar·BDI 규칙은 코드 반영. **SVDI 실기동·tb_space 실테이블·BDI 속성명 현장 미검증**. 혁신 4·5·6·히트맵 SLA 오버레이 미완. `NozzleStartResolver` 금지.
 
 ## 다음 작업 우선순위
 

@@ -363,7 +363,27 @@ namespace PocTrace.Web
                     WriteJson(context, 200, _portal.RunSpareHeatmap(
                         context.Request.QueryString["db"],
                         context.Request.QueryString["ut"],
+                        context.Request.QueryString["ug"],
                         ParseDouble(context.Request.QueryString["tileMm"], 0)));
+                    return;
+                }
+
+                if (method == "GET" && path == "/api/spare/meta")
+                {
+                    WriteJson(context, 200, _portal.GetSpareMeta(context.Request.QueryString["db"]));
+                    return;
+                }
+
+                if (method == "GET" && path == "/api/spare/heatmap/excel")
+                {
+                    byte[] heatXlsx = _portal.BuildSpareHeatmapExcel(
+                        context.Request.QueryString["db"],
+                        context.Request.QueryString["ut"],
+                        context.Request.QueryString["ug"],
+                        ParseDouble(context.Request.QueryString["tileMm"], 0));
+                    WriteBytes(context, heatXlsx,
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        "SpareNozzleHitmap.xlsx");
                     return;
                 }
 
@@ -380,7 +400,7 @@ namespace PocTrace.Web
                         Num(body, "radiusMm"));
                     WriteBytes(context, xlsx,
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                        "SpareNozzle.xlsx");
+                        "NozzleMatching.xlsx");
                     return;
                 }
 

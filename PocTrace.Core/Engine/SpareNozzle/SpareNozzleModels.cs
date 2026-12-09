@@ -86,6 +86,9 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public int CapacitySlots { get; set; }
         public int CapacityUsedAfter { get; set; }
         public bool GrayExcluded { get; set; }
+        /// <summary>노즐 Construction-code가 설비 건설코드와 일치(BDI 가정).</summary>
+        public bool BdiMatched { get; set; }
+        public string NozzleBdiConstructionCode { get; set; }
     }
 
     public sealed class SpareEquipmentPreview
@@ -141,6 +144,10 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public double MaxCapacitySizeSum { get; set; }
         public List<SpareHeatmapTile> Tiles { get; set; } = new List<SpareHeatmapTile>();
         public List<SpareHeatmapUtSummary> ByUtility { get; set; } = new List<SpareHeatmapUtSummary>();
+        public List<SpareHeatmapUtSummary> ByUtilityGroup { get; set; } = new List<SpareHeatmapUtSummary>();
+        public List<string> UtilityNames { get; set; } = new List<string>();
+        public List<string> UtilityGroupNames { get; set; } = new List<string>();
+        public List<SpareSpaceZone> Spaces { get; set; } = new List<SpareSpaceZone>();
     }
 
     public sealed class SpareHeatmapTile
@@ -150,6 +157,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public double CenterX { get; set; }
         public double CenterY { get; set; }
         public string UtilityName { get; set; }
+        public string UtilityGroupName { get; set; }
         public int NozzleCount { get; set; }
         public double CapacitySizeSum { get; set; }
     }
@@ -157,7 +165,27 @@ namespace PocTrace.Core.Engine.SpareNozzle
     public sealed class SpareHeatmapUtSummary
     {
         public string UtilityName { get; set; }
+        public string UtilityGroupName { get; set; }
         public int NozzleCount { get; set; }
         public double CapacitySizeSum { get; set; }
+    }
+
+    public sealed class SpareSpaceZone
+    {
+        public string SpaceName { get; set; }
+        public double PositionX { get; set; }
+        public double PositionY { get; set; }
+        public double PositionZ { get; set; }
+        public double SizeX { get; set; }
+        public double SizeY { get; set; }
+        public double SizeZ { get; set; }
+    }
+
+    public sealed class SpareFilterMeta
+    {
+        public string DbName { get; set; }
+        public List<string> UtilityNames { get; set; } = new List<string>();
+        public List<string> UtilityGroupNames { get; set; } = new List<string>();
+        public List<SpareSpaceZone> Spaces { get; set; } = new List<SpareSpaceZone>();
     }
 }

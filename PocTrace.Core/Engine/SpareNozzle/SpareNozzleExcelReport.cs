@@ -10,7 +10,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
             ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
             using (var package = new ExcelPackage())
             {
-                var ws = package.Workbook.Worksheets.Add("노즐매칭");
+                var ws = package.Workbook.Worksheets.Add("NozzleMatching");
                 string[] headers =
                 {
                     "상태", "사유", "설비Tag", "설비Name", "건설코드", "Sub1", "설비NumericId",
@@ -19,7 +19,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     "설비삽입점_X", "설비삽입점_Y", "설비삽입점_Z",
                     "노즐Tag", "노즐Name", "노즐NumericId", "ConnTag", "노즐Size",
                     "노즐X", "노즐Y", "노즐Z",
-                    "거리(m)", "점수", "SLA초과", "용량슬롯", "용량사용"
+                    "거리(m)", "점수", "SLA초과", "BDI매칭", "노즐BDI건설코드",
+                    "용량슬롯", "용량사용"
                 };
                 for (int c = 0; c < headers.Length; c++)
                 {
@@ -62,6 +63,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
                         ws.Cells[row, col++].Value = System.Math.Round(r.DistanceM, 3);
                         ws.Cells[row, col++].Value = r.Score;
                         ws.Cells[row, col++].Value = r.SlaExceeded ? "Y" : "";
+                        ws.Cells[row, col++].Value = r.BdiMatched ? "Y" : "";
+                        ws.Cells[row, col++].Value = r.NozzleBdiConstructionCode;
                         ws.Cells[row, col++].Value = r.CapacitySlots;
                         ws.Cells[row, col++].Value = r.CapacityUsedAfter;
                         if (r.GrayExcluded)
@@ -93,6 +96,116 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public static void Save(string path, SpareNozzleMatchReport report)
         {
             File.WriteAllBytes(path, Build(report));
+        }
+
+        public static byte[] BuildHeatmap(SpareHeatmapReport report)
+        {
+            ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+            using (var package = new ExcelPackage())
+            {
+                var ut = package.Workbook.Worksheets.Add("UT");
+                string[] utHeaders = { "UT", "노즐수", "SizeΣ" };
+                for (int c = 0; c < utHeaders.Length; c++)
+                {
+                    ut.Cells[1, c + 1].Value = utHeaders[c];
+                    ut.Cells[1, c + 1].Style.Font.Bold = true;
+                    ut.Cells[1, c + 1].Style.HorizontalAlignment = OfficeOpenXml.Style.ExcelHorizontalAlignment.Center;
+                }
+                int row = 2;
+                if (report != null && report.ByUtility != null)
+                {
+                    for (int i = 0; i < report.ByUtility.Count; i++)
+                    {
+                        var u = report.ByUtility[i];
+                        ut.Cells[row, 1].Value = u.UtilityName;
+                        ut.Cells[row, 2].Value = u.NozzleCount;
+                        ut.Cells[row, 3].Value = u.CapacitySizeSum;
+                        ut.Cells[row, 1, row, 3].Style.HorizontalAlignment = OfficeOpenXml.Style.ExcelHorizontalAlignment.Center;
+                        row++;
+                    }
+                }
+
+                var ug = package.Workbook.Worksheets.Add("UTGroup");
+                string[] ugHeaders = { "UTGroup", "노즐수", "SizeΣ" };
+                for (int c = 0; c < ugHeaders.Length; c++)
+                {
+                    ug.Cells[1, c + 1].Value = ugHeaders[c];
+                    ug.Cells[1, c + 1].Style.Font.Bold = true;
+                    ug.Cells[1, c + 1].Style.HorizontalAlignment = OfficeOpenXml.Style.ExcelHorizontalAlignment.Center;
+                }
+                row = 2;
+                if (report != null && report.ByUtilityGroup != null)
+                {
+                    for (int i = 0; i < report.ByUtilityGroup.Count; i++)
+                    {
+                        var g = report.ByUtilityGroup[i];
+                        ug.Cells[row, 1].Value = g.UtilityGroupName;
+                        ug.Cells[row, 2].Value = g.NozzleCount;
+                        ug.Cells[row, 3].Value = g.CapacitySizeSum;
+                        ug.Cells[row, 1, row, 3].Style.HorizontalAlignment = OfficeOpenXml.Style.ExcelHorizontalAlignment.Center;
+                        row++;
+                    }
+                }
+
+                var tiles = package.Workbook.Worksheets.Add("Tiles");
+                string[] tileHeaders = { "TX", "TY", "UT", "UTGroup", "노즐수", "SizeΣ", "CX", "CY" };
+                for (int c = 0; c < tileHeaders.Length; c++)
+                {
+                    tiles.Cells[1, c + 1].Value = tileHeaders[c];
+                    tiles.Cells[1, c + 1].Style.Font.Bold = true;
+                    tiles.Cells[1, c + 1].Style.HorizontalAlignment = OfficeOpenXml.Style.ExcelHorizontalAlignment.Center;
+                }
+                row = 2;
+                if (report != null && report.Tiles != null)
+                {
+                    for (int i = 0; i < report.Tiles.Count; i++)
+                    {
+                        var t = report.Tiles[i];
+                        tiles.Cells[row, 1].Value = t.Tx;
+                        tiles.Cells[row, 2].Value = t.Ty;
+                        tiles.Cells[row, 3].Value = t.UtilityName;
+                        tiles.Cells[row, 4].Value = t.UtilityGroupName;
+                        tiles.Cells[row, 5].Value = t.NozzleCount;
+                        tiles.Cells[row, 6].Value = t.CapacitySizeSum;
+                        tiles.Cells[row, 7].Value = t.CenterX;
+                        tiles.Cells[row, 8].Value = t.CenterY;
+                        tiles.Cells[row, 1, row, 8].Style.HorizontalAlignment = OfficeOpenXml.Style.ExcelHorizontalAlignment.Center;
+                        row++;
+                    }
+                }
+
+                var spaces = package.Workbook.Worksheets.Add("Spaces");
+                string[] spaceHeaders = { "space_name", "position_x", "position_y", "position_z", "size_x", "size_y", "size_z" };
+                for (int c = 0; c < spaceHeaders.Length; c++)
+                {
+                    spaces.Cells[1, c + 1].Value = spaceHeaders[c];
+                    spaces.Cells[1, c + 1].Style.Font.Bold = true;
+                    spaces.Cells[1, c + 1].Style.HorizontalAlignment = OfficeOpenXml.Style.ExcelHorizontalAlignment.Center;
+                }
+                row = 2;
+                if (report != null && report.Spaces != null)
+                {
+                    for (int i = 0; i < report.Spaces.Count; i++)
+                    {
+                        var s = report.Spaces[i];
+                        spaces.Cells[row, 1].Value = s.SpaceName;
+                        spaces.Cells[row, 2].Value = s.PositionX;
+                        spaces.Cells[row, 3].Value = s.PositionY;
+                        spaces.Cells[row, 4].Value = s.PositionZ;
+                        spaces.Cells[row, 5].Value = s.SizeX;
+                        spaces.Cells[row, 6].Value = s.SizeY;
+                        spaces.Cells[row, 7].Value = s.SizeZ;
+                        spaces.Cells[row, 1, row, 7].Style.HorizontalAlignment = OfficeOpenXml.Style.ExcelHorizontalAlignment.Center;
+                        row++;
+                    }
+                }
+
+                if (ut.Dimension != null) ut.Cells[ut.Dimension.Address].AutoFitColumns();
+                if (ug.Dimension != null) ug.Cells[ug.Dimension.Address].AutoFitColumns();
+                if (tiles.Dimension != null) tiles.Cells[tiles.Dimension.Address].AutoFitColumns();
+                if (spaces.Dimension != null) spaces.Cells[spaces.Dimension.Address].AutoFitColumns();
+                return package.GetAsByteArray();
+            }
         }
     }
 }

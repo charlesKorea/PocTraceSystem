@@ -5,6 +5,7 @@ using PocTrace.Core.Composition;
 using PocTrace.Core.Engine.Cache;
 using PocTrace.Core.Engine.Progress;
 using PocTrace.Core.Engine.Reporting;
+using PocTrace.Core.Engine.SpareNozzle;
 using PocTrace.Core.Engine.Validation;
 using PocTrace.Core.Engine.Validation.Rules;
 using PocTrace.Core.Enums;
@@ -816,6 +817,7 @@ namespace PocTrace.Admin.Jobs
                     bundle.Takeoffs,
                     bundle.HookupNumbers);
                 await SaveDdwBimGroupsAsync(conn, prefix).ConfigureAwait(false);
+                await SaveDdwSpacesAsync(conn, prefix).ConfigureAwait(false);
             }
 
             var hits = DdwUnknownTypeLog.Snapshot();
@@ -944,6 +946,26 @@ namespace PocTrace.Admin.Jobs
             catch (Exception ex)
             {
                 Log.Warning(ex, "[BimGroupCache][{Db}] DDW group save failed (non-fatal)", DdwLine.CacheKey);
+            }
+        }
+
+        /// <summary>tb_space → SpaceCache sidecar. 테이블 없으면 무시.</summary>
+        private static async Task SaveDdwSpacesAsync(IDbConnection conn, string prefix)
+        {
+            try
+            {
+                string from = string.IsNullOrWhiteSpace(prefix)
+                    ? "tb_space"
+                    : (prefix.TrimEnd('.') + ".tb_space");
+                string sql = SpaceCacheRepository.SelectSpacesSql(from);
+                var rows = (await conn.QueryAsync<SpareSpaceZone>(
+                    new CommandDefinition(sql, commandTimeout: 0)).ConfigureAwait(false)).ToList();
+                SpaceCacheRepository.SaveZones(DdwLine.CacheKey, rows);
+                Log.Information("[SpaceCache][{Db}] Saved {Count} zones", DdwLine.CacheKey, rows.Count);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "[SpaceCache][{Db}] tb_space save skipped (non-fatal)", DdwLine.CacheKey);
             }
         }
 

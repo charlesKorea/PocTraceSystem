@@ -691,14 +691,71 @@ tr.issue td { background: var(--chip); color: var(--text); white-space: pre-wrap
   gap: 8px;
   margin: 10px 0 14px;
 }
-#spareHeatCanvas {
-  width: 100%;
-  max-width: none;
-  height: auto;
+.spare-heat-viewport {
+  overflow: auto;
+  max-height: 70vh;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--card-solid);
+}
+#spareHeatCanvas {
+  width: 960px;
+  max-width: none;
+  height: auto;
   display: block;
+}
+.spare-line-guide {
+  margin: 8px 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--warn) 55%, var(--line));
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-weight: 700;
+  font-size: 13px;
+}
+.spare-line-guide[hidden] { display: none !important; }
+#panel-spare-heatmap.spare-disabled .primary,
+#panel-what-if.spare-disabled .primary {
+  opacity: 0.45;
+  filter: grayscale(0.2);
+}
+.spare-multi select[multiple] {
+  min-width: 160px;
+  min-height: 112px;
+}
+.spare-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.spare-chip {
+  border: 1px solid var(--line);
+  background: var(--chip);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.spare-sticky-table {
+  max-height: 360px;
+  overflow: auto;
+}
+.spare-center-table th,
+.spare-center-table td {
+  text-align: center;
+  vertical-align: middle;
+}
+.spare-center-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--chip);
+}
+.spare-zoom-row button {
+  min-width: 36px;
 }
 .spare-heat-legend,
 #spareHeatHover {
