@@ -29,6 +29,7 @@ namespace PocTrace.Core.Infrastructure.Repositories
             public IEnumerable<PipeData> Pipes { get; set; }
             public IEnumerable<TakeoffData> Takeoffs { get; set; }
             public IEnumerable<DynamicPropertiesData> HookupNumbers { get; set; }
+            public IEnumerable<SpaceZone> Spaces { get; set; }
         }
 
         private sealed class ManifestInfo
@@ -65,7 +66,8 @@ namespace PocTrace.Core.Infrastructure.Repositories
             CacheConstants.SectionPocs,
             CacheConstants.SectionPipes,
             CacheConstants.SectionTakeoffs,
-            CacheConstants.SectionDynProps
+            CacheConstants.SectionDynProps,
+            CacheConstants.SectionSpaces
         };
 
         public async Task<CacheLoadResult> LoadFromCacheAsync(string dbName, IProgress<string> progress = null)
@@ -171,6 +173,9 @@ namespace PocTrace.Core.Infrastructure.Repositories
                 GlobalConfig.GetSectionFilePathIn(liveDir, CacheSectionKind.DynProps),
                 r => ReadDynamicProperties(r, dynVersion), CacheSectionKind.DynProps, manifest);
 
+            progress?.Report("캐시: spaces 로드…(缓存: 正在加载 spaces…)");
+            var spaces = LoadSpacesOptional(liveDir, manifest);
+
             progress?.Report("캐시 로드 완료(缓存加载完成)");
 
             bool isStale = (DateTime.Now - manifest.SavedAt).TotalHours > GlobalConfig.CacheStaleHours
@@ -186,7 +191,8 @@ namespace PocTrace.Core.Infrastructure.Repositories
                 Pocs = pocs,
                 Pipes = pipes,
                 Takeoffs = takeoffs,
-                HookupNumbers = dyn
+                HookupNumbers = dyn,
+                Spaces = spaces
             };
         }
 
@@ -219,7 +225,8 @@ namespace PocTrace.Core.Infrastructure.Repositories
                     Pocs = pocs,
                     Pipes = pipes,
                     Takeoffs = takeoffs,
-                    HookupNumbers = dynamicProperties
+                    HookupNumbers = dynamicProperties,
+                    Spaces = new List<SpaceZone>()
                 };
             }
         }
@@ -234,7 +241,8 @@ namespace PocTrace.Core.Infrastructure.Repositories
             IEnumerable<PocData> pocs,
             IEnumerable<PipeData> pipes,
             IEnumerable<TakeoffData> takeoffs,
-            IEnumerable<DynamicPropertiesData> dynamicProperties)
+            IEnumerable<DynamicPropertiesData> dynamicProperties,
+            IEnumerable<SpaceZone> spaces = null)
         {
             var nodeList = nodes as List<NodeInfo> ?? nodes?.ToList() ?? new List<NodeInfo>();
             var pocList = pocs as List<PocData> ?? pocs?.ToList() ?? new List<PocData>();
@@ -242,6 +250,7 @@ namespace PocTrace.Core.Infrastructure.Repositories
             var takeoffList = takeoffs as List<TakeoffData> ?? takeoffs?.ToList() ?? new List<TakeoffData>();
             var dynList = dynamicProperties as List<DynamicPropertiesData> ?? dynamicProperties?.ToList()
                           ?? new List<DynamicPropertiesData>();
+            var spaceList = spaces as List<SpaceZone> ?? spaces?.ToList() ?? new List<SpaceZone>();
 
             var root = GlobalConfig.GetCacheDirectory(dbName);
             var genDir = CacheGenerationStore.CreateGenerationDirectory(root);
@@ -253,20 +262,22 @@ namespace PocTrace.Core.Infrastructure.Repositories
                 [CacheSectionKind.Pocs] = pocList.Count,
                 [CacheSectionKind.Pipes] = pipeList.Count,
                 [CacheSectionKind.Takeoffs] = takeoffList.Count,
-                [CacheSectionKind.DynProps] = dynList.Count
+                [CacheSectionKind.DynProps] = dynList.Count,
+                [CacheSectionKind.Spaces] = spaceList.Count
             };
             var sectionVersions = CurrentSectionVersions();
 
             Log.Information(
-                "[Cache] Saving v{Ver} generation for {Db}: Nodes={N}, Pocs={P}, Pipes={I}, Takeoffs={T}, Dyn={D}",
+                "[Cache] Saving v{Ver} generation for {Db}: Nodes={N}, Pocs={P}, Pipes={I}, Takeoffs={T}, Dyn={D}, Spaces={S}",
                 CacheConstants.CurrentVersion,
-                dbName, nodeList.Count, pocList.Count, pipeList.Count, takeoffList.Count, dynList.Count);
+                dbName, nodeList.Count, pocList.Count, pipeList.Count, takeoffList.Count, dynList.Count, spaceList.Count);
 
             WriteSectionAtomic(genDir, CacheSectionKind.Nodes, w => WriteNodes(w, nodeList));
             WriteSectionAtomic(genDir, CacheSectionKind.Pocs, w => WritePocs(w, pocList));
             WriteSectionAtomic(genDir, CacheSectionKind.Pipes, w => WritePipes(w, pipeList));
             WriteSectionAtomic(genDir, CacheSectionKind.Takeoffs, w => WriteTakeoffs(w, takeoffList));
             WriteSectionAtomic(genDir, CacheSectionKind.DynProps, w => WriteHookupNumbers(w, dynList));
+            WriteSectionAtomic(genDir, CacheSectionKind.Spaces, w => WriteSpaces(w, spaceList));
 
             WriteManifestAtomic(genDir, savedAt, counts, sectionVersions);
 
@@ -341,6 +352,13 @@ namespace PocTrace.Core.Infrastructure.Repositories
                     count = dynList.Count;
                     write = w => WriteHookupNumbers(w, dynList);
                     break;
+                case CacheSectionKind.Spaces:
+                    var spaces = data as IEnumerable<SpaceZone>
+                                 ?? throw new ArgumentException("Expected IEnumerable<SpaceZone>");
+                    var spaceList = spaces as List<SpaceZone> ?? spaces.ToList();
+                    count = spaceList.Count;
+                    write = w => WriteSpaces(w, spaceList);
+                    break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(section));
             }
@@ -353,7 +371,14 @@ namespace PocTrace.Core.Infrastructure.Repositories
                 var source = GlobalConfig.GetSectionFilePathIn(liveDir, kind);
                 var dest = GlobalConfig.GetSectionFilePathIn(genDir, kind);
                 if (!File.Exists(source))
+                {
+                    if (kind == CacheSectionKind.Spaces)
+                    {
+                        WriteSectionAtomic(genDir, CacheSectionKind.Spaces, w => WriteSpaces(w, new List<SpaceZone>()));
+                        continue;
+                    }
                     throw new FileNotFoundException($"Missing cache section {kind}: {source}");
+                }
                 File.Copy(source, dest, overwrite: true);
             }
 
@@ -376,7 +401,8 @@ namespace PocTrace.Core.Infrastructure.Repositories
                 [CacheSectionKind.Pocs] = CacheConstants.CurrentVersion,
                 [CacheSectionKind.Pipes] = CacheConstants.CurrentVersion,
                 [CacheSectionKind.Takeoffs] = CacheConstants.CurrentVersion,
-                [CacheSectionKind.DynProps] = CacheConstants.CurrentVersion
+                [CacheSectionKind.DynProps] = CacheConstants.CurrentVersion,
+                [CacheSectionKind.Spaces] = CacheConstants.CurrentVersion
             };
         }
 
@@ -628,6 +654,8 @@ namespace PocTrace.Core.Infrastructure.Repositories
                     poc.PosY = r.ReadDouble();
                     poc.PosZ = r.ReadDouble();
                 }
+                if (cacheVersion >= 16)
+                    poc.BimDesignInfo = r.ReadString();
                 list.Add(poc);
             }
             return list;
@@ -735,6 +763,7 @@ namespace PocTrace.Core.Infrastructure.Repositories
                 w.Write(item.PosX);
                 w.Write(item.PosY);
                 w.Write(item.PosZ);
+                w.Write(item.BimDesignInfo ?? "");
             }
         }
 
@@ -769,5 +798,60 @@ namespace PocTrace.Core.Infrastructure.Repositories
                 w.Write(item.PipeNumber ?? "");
             }
         }
+
+        private List<SpaceZone> LoadSpacesOptional(string liveDir, ManifestInfo manifest)
+        {
+            string path = GlobalConfig.GetSectionFilePathIn(liveDir, CacheSectionKind.Spaces);
+            if (!File.Exists(path))
+                return new List<SpaceZone>();
+            try
+            {
+                int ver = manifest.GetSectionVersion(CacheSectionKind.Spaces);
+                return ReadSectionFile(path, r => ReadSpaces(r, ver), CacheSectionKind.Spaces, manifest);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "[Cache] spaces.bin load failed; empty spaces");
+                return new List<SpaceZone>();
+            }
+        }
+
+        private static List<SpaceZone> ReadSpaces(BinaryReader r, int cacheVersion)
+        {
+            int count = r.ReadInt32();
+            var list = new List<SpaceZone>(count);
+            for (int i = 0; i < count; i++)
+            {
+                list.Add(new SpaceZone
+                {
+                    SpaceName = r.ReadString(),
+                    PositionX = r.ReadDouble(),
+                    PositionY = r.ReadDouble(),
+                    PositionZ = r.ReadDouble(),
+                    SizeX = r.ReadDouble(),
+                    SizeY = r.ReadDouble(),
+                    SizeZ = r.ReadDouble()
+                });
+            }
+            return list;
+        }
+
+        private static void WriteSpaces(BinaryWriter w, List<SpaceZone> data)
+        {
+            w.Write(data == null ? 0 : data.Count);
+            if (data == null)
+                return;
+            foreach (var item in data)
+            {
+                w.Write(item.SpaceName ?? "");
+                w.Write(item.PositionX);
+                w.Write(item.PositionY);
+                w.Write(item.PositionZ);
+                w.Write(item.SizeX);
+                w.Write(item.SizeY);
+                w.Write(item.SizeZ);
+            }
+        }
+
     }
 }

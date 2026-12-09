@@ -1,5 +1,8 @@
 # S5D/DDW 캐시 용량과 경계정보 검토
 
+> **통합·최신 기준:** Spare는 `docs/SPARE_NOZZLE_KO.md`, DDW는 `docs/DDW_OVERVIEW_KO.md`, 인계는 `docs/DEVELOPER_HANDOFF_KO.md`. 이 파일은 초안·참고용이며 현재 코드와 다를 수 있다.
+
+
 ## 결론
 
 - 현재 용량만으로 S5D 캐시에 불필요 데이터가 많다고 단정할 수 없다. S5D X1은 `ConnectionPointInstanceLog`만 약 270만 건이라는 코드 주석이 있고, DDW X2-M은 설계 진행량이 작다. 먼저 파일 크기가 아니라 **건수와 레코드당 바이트**를 비교해야 한다.

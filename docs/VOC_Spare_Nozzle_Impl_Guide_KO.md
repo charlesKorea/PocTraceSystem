@@ -1,5 +1,8 @@
 # VOC 빈 노즐: Web 통합 검토 · Step 구현 · 테스트 · 트러블슈팅
 
+> **통합·최신 기준:** Spare는 `docs/SPARE_NOZZLE_KO.md`, DDW는 `docs/DDW_OVERVIEW_KO.md`, 인계는 `docs/DEVELOPER_HANDOFF_KO.md`. 이 파일은 초안·참고용이며 현재 코드와 다를 수 있다.
+
+
 작성: 2026-12-08. 규칙 원본: `VOC_Nearest_Spare_Nozzle_Analysis_KO.md`, `.cursor/rules/voc-spare-nozzle.mdc`.  
 구현 반영: Core `NearestSpareNozzleMatcher` + Web `/api/spare/match|what-if|heatmap|excel|html` (2026-12-08). Cloud VM Release·실캐시 **미검증**.
 

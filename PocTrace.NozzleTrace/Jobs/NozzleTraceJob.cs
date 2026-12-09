@@ -122,6 +122,8 @@ namespace PocTrace.NozzleTrace.Jobs
 
         var hookupNumbers = tuple.Item7;
 
+        var spaces = tuple.Item8;
+
 
 
         if (nodes == null)
@@ -163,6 +165,8 @@ namespace PocTrace.NozzleTrace.Jobs
 
               buildReverseGraphIndex: false);
 
+            services.CacheManager.SetSpaces(spaces);
+
             var nodeList = nodes as IList<NodeInfo> ?? nodes.ToList();
 
             bimStats = BimIdDiagnostics.AnalyzeAndLog("NozzleTraceLoad", line, cacheVersion, nodeList);
@@ -178,6 +182,8 @@ namespace PocTrace.NozzleTrace.Jobs
             takeoffs = null;
 
             hookupNumbers = null;
+
+            spaces = null;
 
             services.CacheManager.BuildReverseIndexAfterInputsReleased();
 

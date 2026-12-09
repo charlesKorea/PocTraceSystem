@@ -29,25 +29,25 @@ S5D SQL ─ S5dGraphQueryProvider ─┐
 DDW SQL ─ DdwGraphQueryProvider ─┼─ Admin ─ BinaryCacheRepository
                                   ▼
 GraphCache_{db}/current.txt → generation/
-  manifest.bin (PTCH, v15)
+  manifest.bin (PTCH, v16)
   nodes.bin | pocs.bin | pipes.bin | takeoffs.bin | dynprops.bin
-  BimGroupCache / TemplateEqpCache / SpaceCache sidecar
+  BimGroupCache / TemplateEqpCache sidecar
+  GraphCache v16: spaces.bin (TB_SPACE)
                                   │ 읽기 전용
                                   ▼
 GraphLoaderRepository → GraphCacheManager
   ├─ TraceEngine / TraceAlgorithm / S5dRules / DdwRules
   ├─ TraceExcelReportService / HTML templates
   ├─ Viewer / Web PortalService
-  ├─ Demolition
-  └─ Nozzle reverse trace
+  ├─ Demolition / Nozzle reverse
+  └─ SpareNozzle (Hitmap / Matching)
 ```
 
 - `SchemaKind`는 S5d/TbStar/WebDdw 중 하나이며 실패 시 **자동 전환하지 않는다**.
 - DDW 캐시 키는 `x2_m`이며 S5D 캐시 폴더와 섞지 않는다.
 - Admin만 공유 GraphCache를 쓰고 나머지 프로그램은 읽기만 한다.
-- 현재 캐시 CurrentVersion은 **15**이다. SpatialCache는 설계만 있고 구현은 없다.
-
-자세한 설계: `docs/DDW_PocTrace_Design_KO.md`, `docs/DDW_Cache_Strategy_KO.md`, `docs/DDW_Trace_Flow_KO.md`.
+- 현재 캐시 CurrentVersion은 **16**이다 (POC `BimDesignInfo` + `spaces.bin`).
+- DDW/Spare 요약: `docs/DDW_OVERVIEW_KO.md`, `docs/SPARE_NOZZLE_KO.md`.
 
 ## DB·데이터 구조
 
@@ -96,7 +96,7 @@ GraphLoaderRepository → GraphCacheManager
 - 한글/중문 사용자 필터: UTF-8 Base64URL `user64` + Unicode NFC.
 - Admin 권한 사용자 검수 기록 제외.
 - 상위 2개 오류 추이: 최신 이력일 기준 최근 1개월; 1,000 이상 3.8k 형식.
-- **Spare Nozzle Hitmap / Nozzle Matching** (`x2_m` only): UT·UT Group 다중선택·자동완성, 색상(많음=녹/적음=적), Zoom·타일 수량, SpaceCache 구역 박스, 표 sticky/가운데·Excel, Matching 반경·BDI열·표검색, KO/ZH 문구 분리. 가정·질의: `docs/VOC_Web_Spare_Open_Questions_KO.md`.
+- **Spare Nozzle Hitmap / Nozzle Matching** (`x2_m` only, GraphCache **v16**): UT Group→UT 단일선택·자동완성, SPARE=`BIM_DESIGN_INFO` 건설코드 SPARE, BDI는 POC 속성·거리 무제한·노즐 중복 없음, `spaces.bin` 구역, HTML 3D Space. 확정: `docs/SPARE_NOZZLE_KO.md`.
 
 ### DDW SQL / 캐시 연구
 
@@ -134,7 +134,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 - Pipe-owner POC 제거·dynprops dedup은 Trace/철거/노즐 **동등성 검증 전 적용 금지**.
 - DDW 전체 설비 일배치, Water/MainLine, Takeoff, 남은 SVDI 조회.
 - 캐시 v16 문자열 사전·presence bit·3슬롯 압축 미구현.
-- **VOC Spare Web**: Hitmap/Matching UI·API·SpaceCache sidecar·BDI 규칙은 코드 반영. **SVDI 실기동·tb_space 실테이블·BDI 속성명 현장 미검증**. 혁신 4·5·6·히트맵 SLA 오버레이 미완. `NozzleStartResolver` 금지.
+- **Spare / GraphCache v16**: 코드 반영. **SVDI에서 Admin DDW Cache(v16) 재생성·Hitmap/Matching 스모크 미검증**. 혁신 4·5·6 미완. `NozzleStartResolver` 금지.
 
 ## 다음 작업 우선순위
 

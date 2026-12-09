@@ -29,9 +29,10 @@ namespace PocTrace.Core.Infrastructure.Repositories
         }
 
         // 반환값: (IsStale, SavedAt, Nodes, Pocs, Pipes, Takeoffs)
-        public async Task<(bool IsStale, DateTime SavedAt, 
-            IEnumerable<NodeInfo> Nodes, IEnumerable<PocData> Pocs, IEnumerable<PipeData> Pipes, 
-            IEnumerable<TakeoffData> Takeoffs, IEnumerable<DynamicPropertiesData> HookupNumbers)>
+        public async Task<(bool IsStale, DateTime SavedAt,
+            IEnumerable<NodeInfo> Nodes, IEnumerable<PocData> Pocs, IEnumerable<PipeData> Pipes,
+            IEnumerable<TakeoffData> Takeoffs, IEnumerable<DynamicPropertiesData> HookupNumbers,
+            IEnumerable<SpaceZone> Spaces)>
             LoadGraphDataAsync(string dbName, IProgress<string> progress)
         {
             // [1] 바이너리 캐시 시도 (User/Admin 공통)
@@ -49,9 +50,10 @@ namespace PocTrace.Core.Infrastructure.Repositories
                 MemoryLoadLog.Stage(
                     "LoadGraphData.CacheReady",
                     "db=" + dbName + " stale=" + cacheResult.IsStale + " version=" + cacheResult.Version);
-                return (cacheResult.IsStale, cacheResult.SavedAt, 
-                    cacheResult.Nodes, cacheResult.Pocs, cacheResult.Pipes, 
-                    cacheResult.Takeoffs, cacheResult.HookupNumbers);
+                return (cacheResult.IsStale, cacheResult.SavedAt,
+                    cacheResult.Nodes, cacheResult.Pocs, cacheResult.Pipes,
+                    cacheResult.Takeoffs, cacheResult.HookupNumbers,
+                    cacheResult.Spaces ?? new List<SpaceZone>());
             }
             catch (Exception ex)
             {
@@ -97,6 +99,7 @@ namespace PocTrace.Core.Infrastructure.Repositories
             IEnumerable<PipeData> pipes;
             IEnumerable<TakeoffData> takeoffs;
             IEnumerable<DynamicPropertiesData> dynamicProperties;
+            IEnumerable<SpaceZone> spaces = new List<SpaceZone>();
 
             using (var conn = _connectionFactory.CreateSourceConnection())
             {
@@ -110,6 +113,7 @@ namespace PocTrace.Core.Infrastructure.Repositories
                 pipes = bundle.Pipes;
                 takeoffs = bundle.Takeoffs;
                 dynamicProperties = bundle.HookupNumbers;
+                spaces = bundle.Spaces ?? new List<SpaceZone>();
             }
 
             Log.Information("✅ Data Fetched from DB. Nodes: {N}, POCs: {P}, Pipes: {I}, TakeOffs: {T}, HookupNumbers: {H}", 
@@ -122,7 +126,7 @@ namespace PocTrace.Core.Infrastructure.Repositories
             progress?.Report("DB fallback (공유 캐시는 쓰지 않음 / 不写入共享缓存)");
 
             // DB에서 막 가져온 것이므로 Stale=false, Date=Now
-            return (false, DateTime.Now, nodes, pocs, pipes, takeoffs, dynamicProperties);
+            return (false, DateTime.Now, nodes, pocs, pipes, takeoffs, dynamicProperties, spaces);
         }
 		
 		// [재구현] Context-based UT Mapping Load

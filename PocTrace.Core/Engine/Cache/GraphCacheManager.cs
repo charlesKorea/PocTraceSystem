@@ -27,11 +27,17 @@ namespace PocTrace.Core.Engine.Cache
         private Dictionary<Guid, TakeoffData> _takeoffsByPoc;
         private Dictionary<Guid, Guid> _outletToPipeId;
         private Dictionary<Guid, DynamicPropertiesData> _dynamicProperties;
+        private List<SpaceZone> _spaces = new List<SpaceZone>();
 
         private static readonly Dictionary<string, Dictionary<string, Dictionary<string, string>>> EmptyUtilityMaps =
             new Dictionary<string, Dictionary<string, Dictionary<string, string>>>(StringComparer.OrdinalIgnoreCase);
 
         public bool IsInitialized { get; private set; }
+
+        public IReadOnlyList<SpaceZone> Spaces
+        {
+            get { return _spaces ?? new List<SpaceZone>(); }
+        }
 
         /// <summary>같은 끝점 대상에 먼저 등록된 배관만 남긴 뒤 무시한 횟수.</summary>
         public int OutletIndexCollisions { get; private set; }
@@ -287,6 +293,7 @@ namespace PocTrace.Core.Engine.Cache
             _takeoffsByPoc = null;
             _outletToPipeId = null;
             _dynamicProperties = null;
+            _spaces = new List<SpaceZone>();
             _reverseGraphIndex = null;
             UtilityMaps = EmptyUtilityMaps;
             IsInitialized = false;
@@ -672,6 +679,13 @@ namespace PocTrace.Core.Engine.Cache
         }
 
         // [신규] DynamicPropertiesData 조회 (PocNo=PocID, ConnectorUse=POC InstanceId)
+        public void SetSpaces(IEnumerable<SpaceZone> spaces)
+        {
+            _spaces = spaces == null
+                ? new List<SpaceZone>()
+                : (spaces as List<SpaceZone> ?? spaces.ToList());
+        }
+
         public DynamicPropertiesData GetDynamicProperties(Guid ownerId)
         {
             if (_dynamicProperties != null && _dynamicProperties.TryGetValue(ownerId, out var dp))

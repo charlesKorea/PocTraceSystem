@@ -281,17 +281,19 @@
       <p class="spare-line-guide" id="spareHeatLineGuide" hidden data-i18n="spareX2mOnly">Spare Nozzle Hitmap / Nozzle Matching은 X2-M(x2_m)만 지원합니다. 다른 Line은 사용할 수 없습니다.</p>
       <p class="hint" data-i18n="spareHeatmapBody">X2-M Cache를 올린 뒤 Spare Nozzle Hitmap으로 빈 nozzle 용량을 봅니다. Spare가 많을수록 녹색, 적을수록 적색입니다.</p>
       <div class="row gap spare-filter-row">
-        <label class="spare-multi"><span data-i18n="spareUtFilter">UT Filter</span>
-          <input id="spareUtFilter" type="text" list="spareUtDatalist" autocomplete="off" placeholder="UT" />
-          <datalist id="spareUtDatalist"></datalist>
-          <select id="spareUtSelect" multiple size="6"></select>
-          <div class="spare-chips" id="spareUtChips"></div>
-        </label>
-        <label class="spare-multi"><span data-i18n="spareUgFilter">UT Group Filter</span>
+        <label><span data-i18n="spareUgFilter">UT Group Filter</span>
           <input id="spareUgFilter" type="text" list="spareUgDatalist" autocomplete="off" placeholder="UT Group" />
           <datalist id="spareUgDatalist"></datalist>
-          <select id="spareUgSelect" multiple size="6"></select>
-          <div class="spare-chips" id="spareUgChips"></div>
+          <select id="spareUgSelect" size="1">
+            <option value="">(all)</option>
+          </select>
+        </label>
+        <label><span data-i18n="spareUtFilter">UT Filter</span>
+          <input id="spareUtFilter" type="text" list="spareUtDatalist" autocomplete="off" placeholder="UT" />
+          <datalist id="spareUtDatalist"></datalist>
+          <select id="spareUtSelect" size="1">
+            <option value="">(all)</option>
+          </select>
         </label>
         <label><span data-i18n="spareTileMm">Tile(mm)</span>
           <input id="spareTileMm" type="number" value="5000" min="1000" step="1000" />
@@ -2407,9 +2409,9 @@
 
     var spareHeatData = null;
     var spareHeatZoom = 1;
-    var spareUtSelected = [];
-    var spareUgSelected = [];
-    var spareMeta = { utilityNames: [], utilityGroupNames: [] };
+    var spareUtSelected = "";
+    var spareUgSelected = "";
+    var spareMeta = { utilityNames: [], utilityGroupNames: [], utilitiesByGroup: {} };
     var spareMatchRowsCache = [];
 
     function isSpareLineSupported() {
@@ -2446,6 +2448,8 @@
     function spareBody() {
       var rad = Number(($("spareRadiusMm") && $("spareRadiusMm").value) || 50000);
       if (!(rad > 0)) rad = 50000;
+      if (rad < 1000) rad = 1000;
+      if (rad > 500000) rad = 500000;
       return {
         db: selectedDbName(),
         lookupKind: ($("spareLookupKind") && $("spareLookupKind").value) || "tag",
@@ -2476,69 +2480,33 @@
       });
     }
 
-    function fillMultiSelect(selectId, values) {
+    function fillSingleSelect(selectId, values, selected) {
       var sel = $(selectId);
       if (!sel) return;
+      var keep = selected || "";
       sel.innerHTML = "";
+      var all = document.createElement("option");
+      all.value = "";
+      all.textContent = "(all)";
+      sel.appendChild(all);
       (values || []).forEach(function (v) {
         var opt = document.createElement("option");
         opt.value = v;
         opt.textContent = v;
+        if (keep && String(keep).toLowerCase() === String(v).toLowerCase()) opt.selected = true;
         sel.appendChild(opt);
       });
+      if (keep) sel.value = keep;
     }
 
-    function renderChips(hostId, values, onRemove) {
-      var host = $(hostId);
-      if (!host) return;
-      host.innerHTML = "";
-      (values || []).forEach(function (v) {
-        var chip = document.createElement("button");
-        chip.type = "button";
-        chip.className = "spare-chip";
-        chip.textContent = v + " ×";
-        chip.onclick = function () { onRemove(v); };
-        host.appendChild(chip);
-      });
-    }
-
-    function addUnique(arr, value) {
-      var v = String(value || "").trim();
-      if (!v) return arr;
-      for (var i = 0; i < arr.length; i++) if (arr[i].toLowerCase() === v.toLowerCase()) return arr;
-      return arr.concat([v]);
-    }
-
-    function removeValue(arr, value) {
-      return (arr || []).filter(function (x) { return x.toLowerCase() !== String(value).toLowerCase(); });
-    }
-
-    function syncUtSelection() {
-      renderChips("spareUtChips", spareUtSelected, function (v) {
-        spareUtSelected = removeValue(spareUtSelected, v);
-        syncUtSelection();
-      });
-      var sel = $("spareUtSelect");
-      if (sel) {
-        for (var i = 0; i < sel.options.length; i++) {
-          var opt = sel.options[i];
-          opt.selected = spareUtSelected.some(function (x) { return x.toLowerCase() === opt.value.toLowerCase(); });
-        }
+    function utListForGroup(group) {
+      var map = spareMeta.utilitiesByGroup || {};
+      if (group && map[group]) return map[group];
+      if (group) {
+        var key = Object.keys(map).find(function (k) { return k.toLowerCase() === String(group).toLowerCase(); });
+        if (key) return map[key];
       }
-    }
-
-    function syncUgSelection() {
-      renderChips("spareUgChips", spareUgSelected, function (v) {
-        spareUgSelected = removeValue(spareUgSelected, v);
-        syncUgSelection();
-      });
-      var sel = $("spareUgSelect");
-      if (sel) {
-        for (var i = 0; i < sel.options.length; i++) {
-          var opt = sel.options[i];
-          opt.selected = spareUgSelected.some(function (x) { return x.toLowerCase() === opt.value.toLowerCase(); });
-        }
-      }
+      return spareMeta.utilityNames || [];
     }
 
     function autocompleteFromList(input, values) {
@@ -2558,6 +2526,18 @@
       } catch (e) { /* ignore */ }
     }
 
+    function applyUgThenUt() {
+      spareUgSelected = (($("spareUgSelect") && $("spareUgSelect").value) || ($("spareUgFilter") && $("spareUgFilter").value) || "").trim();
+      var uts = utListForGroup(spareUgSelected);
+      fillDatalist("spareUtDatalist", uts);
+      fillSingleSelect("spareUtSelect", uts, spareUtSelected);
+      if (spareUtSelected && uts.every(function (u) { return String(u).toLowerCase() !== spareUtSelected.toLowerCase(); })) {
+        spareUtSelected = "";
+        if ($("spareUtSelect")) $("spareUtSelect").value = "";
+        if ($("spareUtFilter")) $("spareUtFilter").value = "";
+      }
+    }
+
     function loadSpareMeta() {
       if (!isSpareLineSupported() || !cacheReady) return;
       var db = selectedDbName();
@@ -2566,12 +2546,9 @@
         .then(function (result) {
           if (!result.res.ok) return;
           spareMeta = result.data || spareMeta;
-          fillDatalist("spareUtDatalist", spareMeta.utilityNames);
           fillDatalist("spareUgDatalist", spareMeta.utilityGroupNames);
-          fillMultiSelect("spareUtSelect", spareMeta.utilityNames);
-          fillMultiSelect("spareUgSelect", spareMeta.utilityGroupNames);
-          syncUtSelection();
-          syncUgSelection();
+          fillSingleSelect("spareUgSelect", spareMeta.utilityGroupNames, spareUgSelected);
+          applyUgThenUt();
         })
         .catch(function () { /* ignore */ });
     }
@@ -2706,8 +2683,10 @@
         return;
       }
       var db = selectedDbName();
-      var ut = spareUtSelected.join(",");
-      var ug = spareUgSelected.join(",");
+      spareUgSelected = (($("spareUgSelect") && $("spareUgSelect").value) || ($("spareUgFilter") && $("spareUgFilter").value) || "").trim();
+      spareUtSelected = (($("spareUtSelect") && $("spareUtSelect").value) || ($("spareUtFilter") && $("spareUtFilter").value) || "").trim();
+      var ut = spareUtSelected;
+      var ug = spareUgSelected;
       var tile = Number(($("spareTileMm") && $("spareTileMm").value) || 5000);
       var url = "/api/spare/heatmap?db=" + encodeURIComponent(db)
         + "&ut=" + encodeURIComponent(ut)
@@ -2722,18 +2701,11 @@
           }
           var data = result.data;
           spareHeatData = data;
-          if (data.utilityNames) {
-            spareMeta.utilityNames = data.utilityNames;
-            fillDatalist("spareUtDatalist", data.utilityNames);
-            fillMultiSelect("spareUtSelect", data.utilityNames);
-            syncUtSelection();
-          }
-          if (data.utilityGroupNames) {
-            spareMeta.utilityGroupNames = data.utilityGroupNames;
-            fillDatalist("spareUgDatalist", data.utilityGroupNames);
-            fillMultiSelect("spareUgSelect", data.utilityGroupNames);
-            syncUgSelection();
-          }
+          if (data.utilityGroupNames) spareMeta.utilityGroupNames = data.utilityGroupNames;
+          if (data.utilityNames) spareMeta.utilityNames = data.utilityNames;
+          fillDatalist("spareUgDatalist", spareMeta.utilityGroupNames);
+          fillSingleSelect("spareUgSelect", spareMeta.utilityGroupNames, spareUgSelected);
+          applyUgThenUt();
           $("spareHeatmapStatus").textContent = fill(t("spareHeatmapDone"), {
             n: data.emptyNozzlePocCount,
             t: data.tileCount
@@ -2793,8 +2765,10 @@
         return;
       }
       var db = selectedDbName();
-      var ut = spareUtSelected.join(",");
-      var ug = spareUgSelected.join(",");
+      spareUgSelected = (($("spareUgSelect") && $("spareUgSelect").value) || ($("spareUgFilter") && $("spareUgFilter").value) || "").trim();
+      spareUtSelected = (($("spareUtSelect") && $("spareUtSelect").value) || ($("spareUtFilter") && $("spareUtFilter").value) || "").trim();
+      var ut = spareUtSelected;
+      var ug = spareUgSelected;
       var tile = Number(($("spareTileMm") && $("spareTileMm").value) || 5000);
       var url = "/api/spare/heatmap/excel?db=" + encodeURIComponent(db)
         + "&ut=" + encodeURIComponent(ut)
@@ -3010,38 +2984,36 @@
       spareHeatZoom = 1;
       applySpareZoom();
     };
-    if ($("spareUtSelect")) $("spareUtSelect").onchange = function () {
-      spareUtSelected = Array.prototype.map.call(this.selectedOptions, function (o) { return o.value; });
-      syncUtSelection();
-    };
     if ($("spareUgSelect")) $("spareUgSelect").onchange = function () {
-      spareUgSelected = Array.prototype.map.call(this.selectedOptions, function (o) { return o.value; });
-      syncUgSelection();
+      spareUgSelected = this.value || "";
+      if ($("spareUgFilter")) $("spareUgFilter").value = spareUgSelected;
+      spareUtSelected = "";
+      if ($("spareUtFilter")) $("spareUtFilter").value = "";
+      applyUgThenUt();
     };
-    if ($("spareUtFilter")) {
-      $("spareUtFilter").addEventListener("input", function () {
-        autocompleteFromList(this, spareMeta.utilityNames || []);
-      });
-      $("spareUtFilter").addEventListener("keydown", function (e) {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          spareUtSelected = addUnique(spareUtSelected, this.value);
-          this.value = "";
-          syncUtSelection();
-        }
-      });
-    }
+    if ($("spareUtSelect")) $("spareUtSelect").onchange = function () {
+      spareUtSelected = this.value || "";
+      if ($("spareUtFilter")) $("spareUtFilter").value = spareUtSelected;
+    };
     if ($("spareUgFilter")) {
       $("spareUgFilter").addEventListener("input", function () {
         autocompleteFromList(this, spareMeta.utilityGroupNames || []);
       });
-      $("spareUgFilter").addEventListener("keydown", function (e) {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          spareUgSelected = addUnique(spareUgSelected, this.value);
-          this.value = "";
-          syncUgSelection();
-        }
+      $("spareUgFilter").addEventListener("change", function () {
+        spareUgSelected = (this.value || "").trim();
+        if ($("spareUgSelect")) $("spareUgSelect").value = spareUgSelected;
+        spareUtSelected = "";
+        if ($("spareUtFilter")) $("spareUtFilter").value = "";
+        applyUgThenUt();
+      });
+    }
+    if ($("spareUtFilter")) {
+      $("spareUtFilter").addEventListener("input", function () {
+        autocompleteFromList(this, utListForGroup(spareUgSelected));
+      });
+      $("spareUtFilter").addEventListener("change", function () {
+        spareUtSelected = (this.value || "").trim();
+        if ($("spareUtSelect")) $("spareUtSelect").value = spareUtSelected;
       });
     }
     if ($("spareHeatCanvas")) {

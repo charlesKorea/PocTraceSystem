@@ -115,7 +115,7 @@ namespace PocTrace.Demolition.Jobs
             Report(progress, "[" + line + "] " + msg, line, result.LinesProcessed, linesTotal, eqpDone, eqpTotal,
               MapCacheLoadPhase(msg)));
 
-          var (isStale, savedAt, nodes, pocs, pipes, takeoffs, dyn) =
+          var (isStale, savedAt, nodes, pocs, pipes, takeoffs, dyn, spaces) =
             await services.GraphLoader.LoadGraphDataAsync(line, loadProgress).ConfigureAwait(false);
 
           if (nodes == null)
@@ -133,11 +133,13 @@ namespace PocTrace.Demolition.Jobs
           {
             services.CacheManager.Initialize(
               line, nodes, pocs, pipes, takeoffs, dyn, utMaps, buildReverseGraphIndex: false);
+            services.CacheManager.SetSpaces(spaces);
             nodes = null;
             pocs = null;
             pipes = null;
             takeoffs = null;
             dyn = null;
+            spaces = null;
             services.CacheManager.BuildReverseIndexAfterInputsReleased();
           }, cancellationToken).ConfigureAwait(false);
 

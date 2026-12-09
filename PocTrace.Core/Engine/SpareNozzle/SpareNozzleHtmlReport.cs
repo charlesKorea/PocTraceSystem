@@ -98,20 +98,44 @@ namespace PocTrace.Core.Engine.SpareNozzle
             scene.Append("]");
             sb.Append("</tbody></table>");
 
+            var spacesJs = new StringBuilder();
+            spacesJs.Append("[");
+            bool firstSpace = true;
+            if (report != null && report.Spaces != null)
+            {
+                for (int si = 0; si < report.Spaces.Count; si++)
+                {
+                    var z = report.Spaces[si];
+                    if (z == null) continue;
+                    if (!firstSpace) spacesJs.Append(",");
+                    firstSpace = false;
+                    spacesJs.Append("{\"n\":\"").Append(Js(z.SpaceName)).Append("\",");
+                    spacesJs.Append("\"x\":").Append(Num(z.PositionX)).Append(",");
+                    spacesJs.Append("\"y\":").Append(Num(z.PositionY)).Append(",");
+                    spacesJs.Append("\"z\":").Append(Num(z.PositionZ)).Append(",");
+                    spacesJs.Append("\"sx\":").Append(Num(z.SizeX)).Append(",");
+                    spacesJs.Append("\"sy\":").Append(Num(z.SizeY)).Append(",");
+                    spacesJs.Append("\"sz\":").Append(Num(z.SizeZ)).Append("}");
+                }
+            }
+            spacesJs.Append("]");
+
             sb.Append("<div class=\"tools\">");
             sb.Append("<label><input type=\"checkbox\" id=\"lbEq\" checked/> 설비 Tag/Name</label>");
             sb.Append("<label><input type=\"checkbox\" id=\"lbNz\" checked/> 노즐 Name</label>");
             sb.Append("<label><input type=\"checkbox\" id=\"lbDist\" checked/> 거리(m)</label>");
             sb.Append("<label><input type=\"checkbox\" id=\"lbUt\"/> UT</label>");
+            sb.Append("<label><input type=\"checkbox\" id=\"lbSp\" checked/> Space</label>");
             sb.Append("<span class=\"note\">드래그=회전 · 휠=줌</span>");
             sb.Append("</div>");
             sb.Append("<canvas id=\"c\" width=\"1100\" height=\"640\"></canvas>");
             sb.Append("<script>(function(){");
             sb.Append("var pts=").Append(scene).Append(";");
+            sb.Append("var spaces=").Append(spacesJs).Append(";");
             sb.Append("var cv=document.getElementById('c'); if(!cv||!pts.length) return;");
             sb.Append("var ctx=cv.getContext('2d');");
             sb.Append("var yaw=0.55,pitch=0.32,scale=1,drag=false,lx=0,ly=0;");
-            sb.Append("function on(){return{eq:document.getElementById('lbEq').checked,nz:document.getElementById('lbNz').checked,dist:document.getElementById('lbDist').checked,ut:document.getElementById('lbUt').checked};}");
+            sb.Append("function on(){return{eq:document.getElementById('lbEq').checked,nz:document.getElementById('lbNz').checked,dist:document.getElementById('lbDist').checked,ut:document.getElementById('lbUt').checked,sp:document.getElementById('lbSp').checked};}");
             sb.Append("function proj(x,y,z){var cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);");
             sb.Append("var x1=x*cy+z*sy,z1=-x*sy+z*cy,y1=y*cp-z1*sp;");
             sb.Append("return {x:550+x1*0.02*scale,y:320-y1*0.02*scale};}");
@@ -135,8 +159,18 @@ namespace PocTrace.Core.Engine.SpareNozzle
             sb.Append("if(o.ut){ctx.fillText(p.ut||'',a.x+7,a.y+12);}");
             sb.Append("if(o.dist&&p.s==='m'){var mx=(a.x+n.x)/2,my=(a.y+n.y)/2;ctx.fillText((p.d||0)+' m',mx+4,my-4);}");
             sb.Append("}");
+            sb.Append("if(o.sp&&spaces&&spaces.length){for(var si=0;si<spaces.length;si++){var z=spaces[si];");
+            sb.Append("var x0=z.x,y0=z.y,z0=z.z,x1=z.x+(z.sx||0),y1=z.y+(z.sy||0),z1=z.z+(z.sz||0);");
+            sb.Append("var c0=[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]];");
+            sb.Append("var e=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];");
+            sb.Append("ctx.strokeStyle='rgba(29,79,145,0.75)';ctx.lineWidth=1;");
+            sb.Append("for(var ei=0;ei<e.length;ei++){var a1=P(c0[e[ei][0]][0],c0[e[ei][0]][1],c0[e[ei][0]][2]);");
+            sb.Append("var a2=P(c0[e[ei][1]][0],c0[e[ei][1]][1],c0[e[ei][1]][2]);");
+            sb.Append("ctx.beginPath();ctx.moveTo(a1.x,a1.y);ctx.lineTo(a2.x,a2.y);ctx.stroke();}");
+            sb.Append("var lab=P((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);ctx.fillStyle='#1d4f91';ctx.fillText(z.n||'',lab.x+4,lab.y-4);}");
             sb.Append("}");
-            sb.Append("['lbEq','lbNz','lbDist','lbUt'].forEach(function(id){var el=document.getElementById(id); if(el) el.onchange=draw;});");
+            sb.Append("}");
+            sb.Append("['lbEq','lbNz','lbDist','lbUt','lbSp'].forEach(function(id){var el=document.getElementById(id); if(el) el.onchange=draw;});");
             sb.Append("cv.onmousedown=function(e){drag=true;lx=e.clientX;ly=e.clientY;};");
             sb.Append("window.onmouseup=function(){drag=false;};");
             sb.Append("window.onmousemove=function(e){if(!drag)return;yaw+=(e.clientX-lx)*0.01;pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-ly)*0.01));lx=e.clientX;ly=e.clientY;draw();};");

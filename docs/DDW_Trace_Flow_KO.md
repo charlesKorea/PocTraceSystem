@@ -1,5 +1,8 @@
 # DDW 설비 Tag 배관 추적 flow
 
+> **통합·최신 기준:** Spare는 `docs/SPARE_NOZZLE_KO.md`, DDW는 `docs/DDW_OVERVIEW_KO.md`, 인계는 `docs/DEVELOPER_HANDOFF_KO.md`. 이 파일은 초안·참고용이며 현재 코드와 다를 수 있다.
+
+
 이 문서는 SVDI 담당자가 실제 DDW 솔루션과 `monami` 테이블에서 손으로 따라간 추적(2026-11-12)을 정리한다. 캐시 전략은 `DDW_Cache_Strategy_KO.md`, 조회 결과 기록은 `DDW_SVDI_Results_KO.md`가 맡는다. 이 문서는 "DDW에서 Tag 하나가 배관 길이까지 어떻게 이어지는가"와 그에 따른 설계 차이, 아직 모르는 것을 모은다.
 
 사례의 Tag, 모델 이름, GUID 전문은 이 문서에 적지 않는다. 단계 설명에는 `<TAG>`, `<EQ>`처럼 자리표시자를 쓴다.

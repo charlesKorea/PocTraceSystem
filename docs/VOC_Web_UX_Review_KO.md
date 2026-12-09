@@ -1,5 +1,8 @@
 # VOC Web UX 검토 · 혁신 노출 위치
 
+> **통합·최신 기준:** Spare는 `docs/SPARE_NOZZLE_KO.md`, DDW는 `docs/DDW_OVERVIEW_KO.md`, 인계는 `docs/DEVELOPER_HANDOFF_KO.md`. 이 파일은 초안·참고용이며 현재 코드와 다를 수 있다.
+
+
 작성: 2026-12-08. 개정: 2026-12-09 — UX 10항 코드 반영(KPI·모바일·표 접기).  
 대상: Spare 히트맵 · 노즐 매칭 시뮬레이터 · 혁신 §7.  
 전제: 오프라인 `PocTrace.Web` 단일 exe, `jcs-glass` 셸, 한·중 i18n. Cloud VM에서는 UI 실기동 **미검증**.

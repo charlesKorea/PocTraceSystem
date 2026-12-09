@@ -170,7 +170,7 @@ namespace PocTrace.UI.ViewModels
 
                 // [수정] 구조 분해 할당 (Deconstruction) 사용
                 // 튜플을 개별 변수로 쪼개서 받습니다. CS1061 오류 완벽 해결.
-                var (isStale, savedAt, nodes, pocs, pipes, takeoffs, dynamicProperties) =
+                var (isStale, savedAt, nodes, pocs, pipes, takeoffs, dynamicProperties, spaces) =
                     await _loader.LoadGraphDataAsync(SelectedDb, progress).ConfigureAwait(true);
 
                 // [체크] 데이터가 null인지 확인 (nodes 변수 사용)
@@ -256,12 +256,14 @@ namespace PocTrace.UI.ViewModels
                         utMaps,
                         buildReverseGraphIndex: false,
                         progress: progress);
+                    _cacheManager.SetSpaces(spaces);
 
                     nodes = null;
                     pocs = null;
                     pipes = null;
                     takeoffs = null;
                     dynamicProperties = null;
+                    spaces = null;
 
                     _cacheManager.BuildReverseIndexAfterInputsReleased(progress);
                 });

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Dapper;
 using PocTrace.Core.Infrastructure;
+using PocTrace.Core.Models;
 using Serilog;
 
 namespace PocTrace.Core.Infrastructure.Data
@@ -64,6 +65,17 @@ namespace PocTrace.Core.Infrastructure.Data
             var attributes = await QueryStep<DdwAttributeRow>(connection, "attribute", DdwSql.SelectAttributes(quoted)).ConfigureAwait(false);
 
             var bundle = DdwGraphNormalizer.Build(models, modelPocs, pipePocs, pipeRows, attributes);
+            try
+            {
+                progress?.Report("   - Fetching DDW spaces...");
+                bundle.Spaces = await QueryStep<SpaceZone>(connection, "space", DdwSql.SelectSpaces(quoted)).ConfigureAwait(false);
+                Log.Information("[DDW] spaces={Count}", bundle.Spaces == null ? 0 : bundle.Spaces.Count);
+            }
+            catch (Exception ex)
+            {
+                bundle.Spaces = new System.Collections.Generic.List<SpaceZone>();
+                Log.Warning(ex, "[DDW] TB_SPACE load skipped (non-fatal)");
+            }
             var diag = bundle.Diagnostics;
             Log.Information(
                 "[DDW] {Profile} nodes={Nodes} pocs={Pocs} pipes={Pipes} takeoffs={Takeoffs} modelPocs={ModelPocs} pipePocs={PipePocs} connected={Connected} unconnected={Unconnected} dangling={Dangling} pipes4plus={Pipes4} maxEnds={MaxEnds} orderDup={OrderDup} unknown={Unknown} unknownEmitted={UnknownEmitted} moduleChildren={ModuleChildren} deletedSkipped={Deleted} attrDup={AttrDup} skipBim1={SkipBim1} skipArchitecture={SkipArch} skipDuctTray={SkipDuct}",

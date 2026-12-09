@@ -1,7 +1,6 @@
--- tb_space → SpaceCache sidecar (Hitmap 구역 박스)
--- 가정 컬럼: SPACE_NAME, POSITION_X/Y/Z, SIZE_X/Y/Z (단위 mm)
--- 테이블이 없거나 이름이 다르면 Admin DDW Cache 시 Space 저장을 건너뛴다.
--- TRY_CONVERT / TRY_CAST 사용 금지.
+-- TB_SPACE → GraphCache v16 spaces.bin (Hitmap/HTML 3D 구역)
+-- monami DDW. 컬럼: SPACE_NAME, POSITION_*/SIZE_* (mm)
+-- TRY_CONVERT / TRY_CAST 사용 금지. 운영 SQL은 DdwSql.SelectSpaces.
 
 SELECT
     CONVERT(nvarchar(256), SPACE_NAME) AS SpaceName,
@@ -11,5 +10,5 @@ SELECT
     CONVERT(float, SIZE_X) AS SizeX,
     CONVERT(float, SIZE_Y) AS SizeY,
     CONVERT(float, SIZE_Z) AS SizeZ
-FROM tb_space WITH (NOLOCK)
+FROM TB_SPACE WITH (NOLOCK)
 WHERE SPACE_NAME IS NOT NULL;

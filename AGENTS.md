@@ -7,10 +7,10 @@
 3. **작업 유형별 필수 문서**
    - 빌드·배포·실행: `docs/SVDI-SHARED-RUN.md`
    - main 반영 절차: `docs/WORKFLOW_KO.md`
-   - DDW 추적·설계: `docs/DDW_PocTrace_Design_KO.md`, `docs/DDW_Trace_Flow_KO.md`, `docs/DDW_SVDI_Results_KO.md`
-   - Web: `PocTrace.Web/README.md`, `docs/Web_Table_Layout_Guide_KO.md`
-   - Trace 특수 규칙: `docs/PocTrace_Special_Trace_Rules_KO.md`
-   - 캐시: `docs/DDW_Cache_Strategy_KO.md`, `docs/CACHE_SIZE_AND_BOUNDARY_STUDY_KO.md`
+ - DDW: `docs/DDW_OVERVIEW_KO.md` (상세 초안은 색인 참고)
+ - Spare: `docs/SPARE_NOZZLE_KO.md`
+ - Web: `PocTrace.Web/README.md`, `docs/Web_Table_Layout_Guide_KO.md`
+ - Trace 특수 규칙: `docs/PocTrace_Special_Trace_Rules_KO.md`
 
 `.cursor/rules/*.mdc`는 대화마다 자동 적용된다. 규칙과 문서가 다르면 **문서와 규칙을 함께** 맞춘 뒤 작업한다.
 

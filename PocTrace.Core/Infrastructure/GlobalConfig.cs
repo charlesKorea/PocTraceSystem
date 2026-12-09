@@ -128,10 +128,6 @@ namespace PocTrace.Core.Infrastructure
     public static string GetBimGroupGroupsPath(string dbName) =>
       Path.Combine(GetLiveBimGroupCacheDirectory(dbName), BimGroupCacheConstants.GroupsFileName);
 
-    /// <summary>tb_space 구역 sidecar (Hitmap 박스). GraphCache 버전과 분리.</summary>
-    public static string GetSpaceCacheDirectory(string dbName) =>
-      Path.Combine(SharedCachePath, $"SpaceCache_{SanitizeDbName(dbName)}");
-
     /// <summary>철거 전용 3-% (template) Equipment sidecar.</summary>
     public static string GetTemplateEquipmentCacheDirectory(string dbName) =>
       Path.Combine(SharedCachePath, $"TemplateEqpCache_{SanitizeDbName(dbName)}");
@@ -157,6 +153,7 @@ namespace PocTrace.Core.Infrastructure
         case CacheSectionKind.Pipes: return CacheConstants.SectionPipes;
         case CacheSectionKind.Takeoffs: return CacheConstants.SectionTakeoffs;
         case CacheSectionKind.DynProps: return CacheConstants.SectionDynProps;
+        case CacheSectionKind.Spaces: return CacheConstants.SectionSpaces;
         default: throw new ArgumentOutOfRangeException(nameof(section));
       }
     }

@@ -130,8 +130,9 @@ namespace PocTrace.Core.Infrastructure.Data
             var tags = new Dictionary<Guid, string>();
             var constructions = new Dictionary<Guid, string>();
             var connectionTags = new Dictionary<Guid, string>();
+            var bimDesignInfos = new Dictionary<Guid, string>();
             var hookups = new List<DynamicPropertiesData>();
-            AbsorbAttributes(attributes, elementIds, modules, tags, constructions, connectionTags, props, diag);
+            AbsorbAttributes(attributes, elementIds, modules, tags, constructions, connectionTags, bimDesignInfos, props, diag);
             hookups.AddRange(props.Values);
             // [DEBUG pipe number] 주석 처리하면 이 한 줄이 멈춘다.
             Serilog.Log.Information("[DDW pipe number] cache S5_LATERAL_NUMBER={Count}", diag.PipeNumberAttributes);
@@ -280,7 +281,8 @@ namespace PocTrace.Core.Infrastructure.Data
                         ModuleName = module ?? "",
                         PosX = NormalizeCoord(row.PosX),
                         PosY = NormalizeCoord(row.PosY),
-                        PosZ = NormalizeCoord(row.PosZ)
+                        PosZ = NormalizeCoord(row.PosZ),
+                        BimDesignInfo = Lookup(bimDesignInfos, row.InstanceId)
                     });
                 }
             }
@@ -493,6 +495,7 @@ namespace PocTrace.Core.Infrastructure.Data
             Dictionary<Guid, string> tags,
             Dictionary<Guid, string> constructions,
             Dictionary<Guid, string> connectionTags,
+            Dictionary<Guid, string> bimDesignInfos,
             Dictionary<Guid, DynamicPropertiesData> props,
             DdwLoadDiagnostics diag)
         {
@@ -525,6 +528,8 @@ namespace PocTrace.Core.Infrastructure.Data
                     Put(constructions, row, diag);
                 else if (string.Equals(row.Name, "ConnectionTag", StringComparison.OrdinalIgnoreCase))
                     Put(connectionTags, row, diag);
+                else if (string.Equals(row.Name, "BIM_DESIGN_INFO", StringComparison.OrdinalIgnoreCase))
+                    Put(bimDesignInfos, row, diag);
                 else if (string.Equals(row.Name, "S5_LATERAL_NUMBER", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(row.Value))
                 {
                     var dp = Prop(props, row.OwnerId);

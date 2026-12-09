@@ -1,30 +1,12 @@
-# VOC: 설비 → 빈 노즐 최근접
+# VOC: Spare Nozzle Hitmap / Nozzle Matching
 
-확정 본문: `docs/VOC_Nearest_Spare_Nozzle_Analysis_KO.md` §9·§7·§10.  
-구현·테스트·트러블슈팅: `docs/VOC_Spare_Nozzle_Impl_Guide_KO.md`.
+확정 본문: `docs/SPARE_NOZZLE_KO.md`. 질의 답변: `docs/VOC_Web_Spare_Open_Questions_KO.md`.
 
-## 확정 요약 (기초)
+## 확정 요약
 
-- 라인 `GraphCache_x2_m`, 캐시 v15+.
-- 입력: eqpid = **설비 Tag** 또는 건설코드. **다중 전부**, **부분일치**. Delete 건설코드 **제외**.
-- **대상 설비:** `Sub1Name`에 `main` 또는 `sub` **contains**(무시 대소문자)만.
-- 거리: 설비 **POC XYZ** → 노즐 **POC XYZ**, 같은 라인 **50 m** **Top-1**.
-- UT: `UtilityName` exact + **UtMapping**.
-- 빈 노즐: `NodeType.Nozzle`만. ConnTag **spare contains** 또는 공백/null, **그리고** Outlet 미연결.
-- `UtilityGroupName` exhaust / foreline(4표기) → POC 스킵 + 후보 제외.
-- Size 용량 ≈ NozzleSize/EquipPocSize(예 100→25×4).
+- 라인 `GraphCache_x2_m`, 캐시 **v16+** (BIM_DESIGN_INFO + spaces.bin).
+- Hitmap SPARE = POC `BimDesignInfo` 건설코드 `SPARE`. UT Group → UT **단일** 선택.
+- Matching BDI = 같은 POC `BIM_DESIGN_INFO` 건설코드 일치 → 거리 제한 없음. 노즐 POC 중복 매핑 없음.
+- Size·exhaust/foreline 제외 유지. template·0,0,0 제외.
+- 반경 기본 50000 / min 1000 / max 500000 mm.
 - `NozzleStartResolver` **재사용 금지**.
-
-## UX
-
-- **1순위: 기존 `PocTrace.Web` 통합** (단독 Spare Web/exe UI 분리 비권장).
-- 사이드바: `spare-heatmap`(**Spare Nozzle Hitmap**), `what-if`(**Nozzle Matching**). **x2_m only**.
-- UT/UT Group 다중선택·자동완성, Hitmap 많음=녹/적음=적, Zoom·타일 수량, SpaceCache 구역 박스.
-- Matching: template·0,0,0 제외, Web 반경, BDI(건설코드 일치·거리 무제한)·BDI열. 표 sticky/검색/Excel.
-- 가정·질의: `docs/VOC_Web_Spare_Open_Questions_KO.md`.
-- Excel/HTML canvas(라벨 on/off·회전)는 Web 다운로드 + Core 보고. 배치 CLI는 2순위.
-- UX 검토·혁신 노출 위치: `docs/VOC_Web_UX_Review_KO.md`.
-
-## 혁신 (전부 제품)
-
-스코어, Spare 히트맵(Web), 시뮬레이터(Web), 양방향 모순, 경로 하한, spare 증감, 모바일 표 우선, UT SLA(50 m).

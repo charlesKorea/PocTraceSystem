@@ -1,5 +1,8 @@
 # DDW POC 추적 최초 설계
 
+> **통합·최신 기준:** Spare는 `docs/SPARE_NOZZLE_KO.md`, DDW는 `docs/DDW_OVERVIEW_KO.md`, 인계는 `docs/DEVELOPER_HANDOFF_KO.md`. 이 파일은 초안·참고용이며 현재 코드와 다를 수 있다.
+
+
 작성일: 2026-11-16. 시험 도구 `PocTrace.DdwTraceBench`로 한 설비를 따라본 결과와, 그 분석에 대한 답을 모은 설계다. 캐시 절차의 이전 기준은 `DDW_Cache_Strategy_KO.md`, Tag에서 배관까지의 조회 흐름은 `DDW_Trace_Flow_KO.md`다. 이 문서와 어긋나면 추적 규칙과 캐시 라인은 이 문서를 따른다.
 
 2026-11-17에 `bim_yn` 규칙을 고쳤다. `bim_yn = 0`은 우리가 추적하는 2차 훅업 배관이다. 노즐과 덕트는 `bim_yn = 1`인 1차 배관이고 BIM을 통해 DDW에 들어온다. `bim_yn = 0`을 Cap으로 쓰지 않는다.

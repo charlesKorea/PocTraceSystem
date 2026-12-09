@@ -31,5 +31,11 @@ namespace PocTrace.Core.Models
         public double PosY { get; set; }
         /// <summary>tb_pocinstances.posz. 캐시 v15+. 소수 1자리. 없으면 0.</summary>
         public double PosZ { get; set; }
+
+        /// <summary>
+        /// TB_ATTRIBUTES.ATTRIBUTE_NM=BIM_DESIGN_INFO (OWNER_ID=POC InstanceId).
+        /// 형식: 건설코드_노즐번호 (예: SPARE_012, X2FAFD10-03_055). 캐시 v16+.
+        /// </summary>
+        public string BimDesignInfo { get; set; }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using PocTrace.Core.Models;
 
 namespace PocTrace.Core.Engine.SpareNozzle
 {
@@ -43,6 +44,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public int SlaExceededCount { get; set; }
         public List<SpareNozzleMatchRow> Rows { get; set; } = new List<SpareNozzleMatchRow>();
         public List<string> Warnings { get; set; } = new List<string>();
+        public List<SpaceZone> Spaces { get; set; } = new List<SpaceZone>();
     }
 
     public sealed class SpareNozzleMatchRow
@@ -86,8 +88,9 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public int CapacitySlots { get; set; }
         public int CapacityUsedAfter { get; set; }
         public bool GrayExcluded { get; set; }
-        /// <summary>노즐 Construction-code가 설비 건설코드와 일치(BDI 가정).</summary>
+        /// <summary>POC BIM_DESIGN_INFO 건설코드가 설비 건설코드와 일치.</summary>
         public bool BdiMatched { get; set; }
+        /// <summary>매칭 노즐 POC의 BIM_DESIGN_INFO 전체 값.</summary>
         public string NozzleBdiConstructionCode { get; set; }
     }
 
@@ -147,7 +150,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public List<SpareHeatmapUtSummary> ByUtilityGroup { get; set; } = new List<SpareHeatmapUtSummary>();
         public List<string> UtilityNames { get; set; } = new List<string>();
         public List<string> UtilityGroupNames { get; set; } = new List<string>();
-        public List<SpareSpaceZone> Spaces { get; set; } = new List<SpareSpaceZone>();
+        public List<SpaceZone> Spaces { get; set; } = new List<SpaceZone>();
     }
 
     public sealed class SpareHeatmapTile
@@ -170,22 +173,15 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public double CapacitySizeSum { get; set; }
     }
 
-    public sealed class SpareSpaceZone
-    {
-        public string SpaceName { get; set; }
-        public double PositionX { get; set; }
-        public double PositionY { get; set; }
-        public double PositionZ { get; set; }
-        public double SizeX { get; set; }
-        public double SizeY { get; set; }
-        public double SizeZ { get; set; }
-    }
-
     public sealed class SpareFilterMeta
     {
         public string DbName { get; set; }
-        public List<string> UtilityNames { get; set; } = new List<string>();
         public List<string> UtilityGroupNames { get; set; } = new List<string>();
-        public List<SpareSpaceZone> Spaces { get; set; } = new List<SpareSpaceZone>();
+        /// <summary>선택한 UT Group 안의 UT 목록(단일 선택용).</summary>
+        public List<string> UtilityNames { get; set; } = new List<string>();
+        /// <summary>UT Group → UT 목록.</summary>
+        public Dictionary<string, List<string>> UtilitiesByGroup { get; set; }
+            = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        public List<SpaceZone> Spaces { get; set; } = new List<SpaceZone>();
     }
 }

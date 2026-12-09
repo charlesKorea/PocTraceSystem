@@ -1,5 +1,8 @@
 # VOC 분석: 설비 POC ↔ 가장 가까운 빈 노즐 (x2_m 캐시)
 
+> **통합·최신 기준:** Spare는 `docs/SPARE_NOZZLE_KO.md`, DDW는 `docs/DDW_OVERVIEW_KO.md`, 인계는 `docs/DEVELOPER_HANDOFF_KO.md`. 이 파일은 초안·참고용이며 현재 코드와 다를 수 있다.
+
+
 작성일: 2026-12-08.  
 개정: 2026-12-08 — 담당자 확인 답변을 **§9 확정 규칙**에 반영.  
 개정: 2026-12-08 — **§7 혁신 아이디어 전부 제품 범위**로 확정. What-if·Spare 용량 히트맵은 **Web 사이드바 메뉴**로 제공.  

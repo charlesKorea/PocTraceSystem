@@ -1,5 +1,8 @@
 # DDW DB 캐시 생성 전략
 
+> **통합·최신 기준:** Spare는 `docs/SPARE_NOZZLE_KO.md`, DDW는 `docs/DDW_OVERVIEW_KO.md`, 인계는 `docs/DEVELOPER_HANDOFF_KO.md`. 이 파일은 초안·참고용이며 현재 코드와 다를 수 있다.
+
+
 작성일: 2026-11-10. 기준 코드는 PocTrace `main` `9cc3202`이다. 이 문서는 캐시를 어떻게 만들지 정한다. 이 단계에서는 C#을 바꾸지 않는다.
 
 2026-11-11 개정: SVDI 01, 02 결과를 반영했다. 이 사이트(카탈로그 `monami`)의 모든 `tb_*`에는 `operationtype` 열이 없고 `version_sequence`가 있다. 삭제 판정은 `version_sequence`다. 결과 기록은 `DDW_SVDI_Results_KO.md`에 쌓는다.

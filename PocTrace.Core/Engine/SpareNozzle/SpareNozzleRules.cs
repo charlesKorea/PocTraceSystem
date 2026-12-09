@@ -12,8 +12,21 @@ namespace PocTrace.Core.Engine.SpareNozzle
     {
         /// <summary>캐시 좌표는 mm로 보고 50 m = 50000.</summary>
         public const double DefaultRadiusMm = 50000.0;
+        public const double MinRadiusMm = 1000.0;
+        public const double MaxRadiusMm = 500000.0;
 
         public const double DefaultTileMm = 5000.0;
+
+        public static double ClampRadiusMm(double radiusMm)
+        {
+            if (!(radiusMm > 0))
+                return DefaultRadiusMm;
+            if (radiusMm < MinRadiusMm)
+                return MinRadiusMm;
+            if (radiusMm > MaxRadiusMm)
+                return MaxRadiusMm;
+            return radiusMm;
+        }
 
         public static bool IsNozzleTargetEquipment(NodeInfo node)
         {
@@ -38,11 +51,50 @@ namespace PocTrace.Core.Engine.SpareNozzle
             return ContainsIgnoreCase(node.Name, "template");
         }
 
-        public static bool IsBdiConstructionMatch(string equipCode, string nozzleCode)
+        /// <summary>
+        /// BIM_DESIGN_INFO 형식: 건설코드_노즐번호 (마지막 '_' 기준).
+        /// 예: SPARE_012, X2FAFD10-03_055.
+        /// </summary>
+        public static bool TryParseBdi(string bimDesignInfo, out string constructionCode, out string nozzleNumber)
         {
-            if (string.IsNullOrWhiteSpace(equipCode) || string.IsNullOrWhiteSpace(nozzleCode))
+            constructionCode = null;
+            nozzleNumber = null;
+            if (string.IsNullOrWhiteSpace(bimDesignInfo))
                 return false;
-            return string.Equals(equipCode.Trim(), nozzleCode.Trim(), StringComparison.OrdinalIgnoreCase);
+            string s = bimDesignInfo.Trim();
+            int idx = s.LastIndexOf('_');
+            if (idx <= 0 || idx >= s.Length - 1)
+                return false;
+            constructionCode = s.Substring(0, idx).Trim();
+            nozzleNumber = s.Substring(idx + 1).Trim();
+            return constructionCode.Length > 0 && nozzleNumber.Length > 0;
+        }
+
+        public static bool IsSpareBdi(string bimDesignInfo)
+        {
+            string code;
+            string num;
+            if (!TryParseBdi(bimDesignInfo, out code, out num))
+                return false;
+            return string.Equals(code, "SPARE", StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static bool IsBdiConstructionMatch(string equipConstructionCode, string bimDesignInfo)
+        {
+            if (string.IsNullOrWhiteSpace(equipConstructionCode))
+                return false;
+            string code;
+            string num;
+            if (!TryParseBdi(bimDesignInfo, out code, out num))
+                return false;
+            return string.Equals(equipConstructionCode.Trim(), code, StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static string BdiConstructionCode(string bimDesignInfo)
+        {
+            string code;
+            string num;
+            return TryParseBdi(bimDesignInfo, out code, out num) ? code : null;
         }
 
         public static bool IsDeleteConstruction(string constructionCode)
@@ -89,15 +141,32 @@ namespace PocTrace.Core.Engine.SpareNozzle
             return new string(chars, 0, n);
         }
 
+        /// <summary>Hitmap Spare: BDI 건설코드가 SPARE. v15 이하는 ConnTag spare/빈값 fallback.</summary>
+        public static bool IsHitmapSparePoc(PocData poc, NodeType ownerType)
+        {
+            if (poc == null || ownerType != NodeType.Nozzle)
+                return false;
+            if (IsExcludedUtGroup(poc.UtilityGroupName))
+                return false;
+            if (!IsOutletEmpty(poc))
+                return false;
+            if (!string.IsNullOrWhiteSpace(poc.BimDesignInfo))
+                return IsSpareBdi(poc.BimDesignInfo);
+            return IsSpareOrEmptyConn(poc.ReferenceTag);
+        }
+
+        /// <summary>Matching 후보: outlet 빈 노즐. BDI 있으면 허용, 없으면 ConnTag spare/빈값.</summary>
         public static bool IsEmptyNozzlePoc(PocData poc, NodeType ownerType)
         {
             if (poc == null || ownerType != NodeType.Nozzle)
                 return false;
             if (IsExcludedUtGroup(poc.UtilityGroupName))
                 return false;
-            if (!IsSpareOrEmptyConn(poc.ReferenceTag))
+            if (!IsOutletEmpty(poc))
                 return false;
-            return IsOutletEmpty(poc);
+            if (!string.IsNullOrWhiteSpace(poc.BimDesignInfo))
+                return true;
+            return IsSpareOrEmptyConn(poc.ReferenceTag);
         }
 
         public static bool HasValidCoords(PocData poc)

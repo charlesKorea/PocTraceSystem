@@ -735,14 +735,17 @@ namespace PocTrace.Web
             var pipes = loaded.Pipes;
             var takeoffs = loaded.Takeoffs;
             var dyn = loaded.HookupNumbers;
+            var spaces = loaded.Spaces;
             loaded = default;
             _services.CacheManager.Initialize(
                 db, nodes, pocs, pipes, takeoffs, dyn, utMaps, buildReverseGraphIndex: false, progress: progress);
+            _services.CacheManager.SetSpaces(spaces);
             nodes = null;
             pocs = null;
             pipes = null;
             takeoffs = null;
             dyn = null;
+            spaces = null;
             _services.CacheManager.BuildReverseIndexAfterInputsReleased(progress);
 
             _loadedDb = db;
@@ -1020,7 +1023,7 @@ namespace PocTrace.Web
                 OffsetX = offsetX,
                 OffsetY = offsetY,
                 OffsetZ = offsetZ,
-                RadiusMm = radiusMm > 0 ? radiusMm : SpareNozzleRules.DefaultRadiusMm,
+                RadiusMm = SpareNozzleRules.ClampRadiusMm(radiusMm),
                 IncludePartialTagMatch = true
             };
             var report = new NearestSpareNozzleMatcher(_services.CacheManager).Run(request);
@@ -1094,6 +1097,7 @@ namespace PocTrace.Web
                 db = meta.DbName,
                 utilityNames = meta.UtilityNames,
                 utilityGroupNames = meta.UtilityGroupNames,
+                utilitiesByGroup = meta.UtilitiesByGroup,
                 spaces = meta.Spaces.Select(s => new
                 {
                     spaceName = s.SpaceName,
@@ -1217,7 +1221,7 @@ namespace PocTrace.Web
                 OffsetX = offsetX,
                 OffsetY = offsetY,
                 OffsetZ = offsetZ,
-                RadiusMm = radiusMm > 0 ? radiusMm : SpareNozzleRules.DefaultRadiusMm,
+                RadiusMm = SpareNozzleRules.ClampRadiusMm(radiusMm),
                 IncludePartialTagMatch = true
             };
             return new NearestSpareNozzleMatcher(_services.CacheManager).Run(request);
@@ -1335,9 +1339,11 @@ namespace PocTrace.Web
             var pipes = loaded.Pipes;
             var takeoffs = loaded.Takeoffs;
             var dyn = loaded.HookupNumbers;
+            var spaces = loaded.Spaces;
             loaded = default;
             _services.CacheManager.Initialize(
                 db, nodes, pocs, pipes, takeoffs, dyn, utMaps, buildReverseGraphIndex: false, progress: null);
+            _services.CacheManager.SetSpaces(spaces);
             _services.CacheManager.BuildReverseIndexAfterInputsReleased(null);
             _loadedDb = db;
             _loadedSavedAt = savedAt;

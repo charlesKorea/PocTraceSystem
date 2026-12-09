@@ -1,5 +1,8 @@
 # DDW SVDI 조회 결과 기록
 
+> **통합·최신 기준:** Spare는 `docs/SPARE_NOZZLE_KO.md`, DDW는 `docs/DDW_OVERVIEW_KO.md`, 인계는 `docs/DEVELOPER_HANDOFF_KO.md`. 이 파일은 초안·참고용이며 현재 코드와 다를 수 있다.
+
+
 이 문서는 SVDI(사내망) 조회 결과와 거기서 나온 결정을 쌓는 곳이다. 전략과 쿼리 본문은 `DDW_Cache_Strategy_KO.md` 13절이 맡고, 이 문서는 사실, 결정, 후속 작업만 유지한다.
 
 ## 사용법

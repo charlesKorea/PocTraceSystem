@@ -1,9 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
 using PocTrace.Core.Enums;
 using PocTrace.Core.Models;
 
@@ -75,5 +71,10 @@ namespace PocTrace.Core.Engine.Cache
 
         // [신규] DynamicPropertiesData 조회 (PocNo: PocID, ConnectorUse: POC InstanceId)
         DynamicPropertiesData GetDynamicProperties(Guid ownerId);
+
+        /// <summary>GraphCache v16 spaces.bin (TB_SPACE). 없으면 빈 목록.</summary>
+        IReadOnlyList<SpaceZone> Spaces { get; }
+
+        void SetSpaces(IEnumerable<SpaceZone> spaces);
     }
 }

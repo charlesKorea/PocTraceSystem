@@ -1,5 +1,8 @@
 # DDW BIM Group — JSearchMK에서 PocTrace로 옮긴 것
 
+> **통합·최신 기준:** Spare는 `docs/SPARE_NOZZLE_KO.md`, DDW는 `docs/DDW_OVERVIEW_KO.md`, 인계는 `docs/DEVELOPER_HANDOFF_KO.md`. 이 파일은 초안·참고용이며 현재 코드와 다를 수 있다.
+
+
 작성일: 2026-11-23. 출처는 `D:\JCS\1. Codes\260718\JSearchMK\1. Latest Source Code`의 `FrmMonamiQueryBuilder`, `FrmMonamiHistoryQueryBuilder`, `docs/Verify.X2M.monami.ko.md`다. 접목한 코드는 `DdwSql.SelectBimGroups`와 Admin `DDW Cache (x2_m)` 버튼이다.
 
 ## 1. 스키마에서 쓰는 사실

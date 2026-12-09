@@ -15,13 +15,14 @@ namespace PocTrace.Core.Infrastructure
     /// v13: takeoffs에 ConnectionTag, PocId, DuctPipeId. v12 이하는 빈 값.
     /// v14: nodes에 PosX, PosY, PosZ. tb_modelinstances 좌표를 소수 1자리로 둔다. v13 이하는 0.
     /// v15: pocs에 PosX, PosY, PosZ. tb_pocinstances 좌표를 소수 1자리로 둔다. v14 이하는 0.
+    /// v16: pocs에 BimDesignInfo(BIM_DESIGN_INFO). spaces.bin(tb_space 구역).
     /// Folder layout (independent of record version): GraphCache_{db}/current.txt
     /// points at g{utc}_{id}/ containing all section bins + manifest. Legacy flat
     /// GraphCache_{db}/*.bin is still readable. Manifest may append per-section versions.
     /// </summary>
     public static class CacheConstants
     {
-        public const int CurrentVersion = 15;
+        public const int CurrentVersion = 16;
         /// <summary>v5+ split still loadable (newer fields defaulted). Prefer Admin re-save to CurrentVersion.</summary>
         public const int MinimumSupportedVersion = 5;
 
@@ -40,6 +41,7 @@ namespace PocTrace.Core.Infrastructure
         public const string SectionPipes = "pipes.bin";
         public const string SectionTakeoffs = "takeoffs.bin";
         public const string SectionDynProps = "dynprops.bin";
+        public const string SectionSpaces = "spaces.bin";
     }
 
     public enum CacheSectionKind
@@ -48,6 +50,7 @@ namespace PocTrace.Core.Infrastructure
         Pocs = 2,
         Pipes = 3,
         Takeoffs = 4,
-        DynProps = 5
+        DynProps = 5,
+        Spaces = 6
     }
 }

@@ -191,7 +191,23 @@ SELECT
     " + Op + @"
 FROM " + T(quotedDb, "TB_ATTRIBUTES") + @" a
 WHERE a." + Live + @"
-  AND a.ATTRIBUTE_NM IN (N'Element ID_Number', N'__MODULE_INFO', N'tag', N'Construction-code', N'ConnectionTag', N'S5_LATERAL_NUMBER', N'HookupNumber')";
+  AND a.ATTRIBUTE_NM IN (N'Element ID_Number', N'__MODULE_INFO', N'tag', N'Construction-code', N'ConnectionTag', N'S5_LATERAL_NUMBER', N'HookupNumber', N'BIM_DESIGN_INFO')";
+        }
+
+        /// <summary>tb_space 구역. Hitmap/HTML 3D 박스. 단위 mm.</summary>
+        public static string SelectSpaces(string quotedDb)
+        {
+            return @"
+SELECT
+    " + Text("s.SPACE_NAME", 256) + @" AS SpaceName,
+    CONVERT(float, s.POSITION_X) AS PositionX,
+    CONVERT(float, s.POSITION_Y) AS PositionY,
+    CONVERT(float, s.POSITION_Z) AS PositionZ,
+    CONVERT(float, s.SIZE_X) AS SizeX,
+    CONVERT(float, s.SIZE_Y) AS SizeY,
+    CONVERT(float, s.SIZE_Z) AS SizeZ
+FROM " + T(quotedDb, "TB_SPACE") + @" s
+WHERE s.SPACE_NAME IS NOT NULL";
         }
 
         /// <summary>
