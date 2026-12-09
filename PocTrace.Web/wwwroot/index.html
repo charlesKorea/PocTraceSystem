@@ -130,17 +130,26 @@
       </div>
       <article class="card">
         <p class="eyebrow" data-i18n="stepTag">2 · Tag</p>
-        <p class="hint" id="traceGate" data-i18n="traceGate">Cache가 메모리에 올라온 뒤에 Tag를 입력합니다.</p>
+        <p class="hint" id="traceGate" data-i18n="traceGate">Cache가 메모리에 올라온 뒤에 EQPID 또는 건설코드를 입력합니다.</p>
         <p class="step-error" id="traceError" hidden></p>
-        <label for="tag" data-i18n="tag">Tag 하나</label>
-        <input id="tag" list="recentTags" data-i18n-placeholder="tagPh" placeholder="설비 Tag" disabled />
+        <div class="row gap">
+          <label><span data-i18n="traceLookup">조회</span>
+            <select id="traceLookupKind">
+              <option value="tag" data-i18n="traceLookupTag">EQPID</option>
+              <option value="construction" data-i18n="traceLookupCode">건설코드</option>
+            </select>
+          </label>
+          <label class="grow" for="tag"><span data-i18n="tag">키 하나</span>
+            <input id="tag" list="recentTags" data-i18n-placeholder="tagPh" placeholder="EQPID 또는 건설코드" disabled />
+          </label>
+        </div>
         <datalist id="recentTags"></datalist>
         <div class="actions">
           <button id="traceBtn" class="primary" type="button" data-i18n="trace" disabled>Trace</button>
         </div>
       </article>
       <article class="card">
-        <label for="batch" data-i18n="batch">Tag 여러 개</label>
+        <label for="batch" data-i18n="batch">키 여러 개</label>
         <p class="hint" id="batchLimit"></p>
         <textarea id="batch" data-i18n-placeholder="batchPh" placeholder="줄바꿈, 쉼표, 공백으로 구분" disabled></textarea>
         <div class="inline-file">
@@ -421,10 +430,11 @@
       </div>
       <p class="hint" id="spareMatchStatus"></p>
       <div class="spare-kpi" id="spareMatchKpis" hidden aria-live="polite">
-        <span class="spare-kpi-chip ok"><b id="spareKpiMatched">0</b> <span data-i18n="spareKpiMatched">매칭</span></span>
-        <span class="spare-kpi-chip"><b id="spareKpiSkipped">0</b> <span data-i18n="spareKpiSkipped">제외</span></span>
-        <span class="spare-kpi-chip fail"><b id="spareKpiUnmatched">0</b> <span data-i18n="spareKpiUnmatched">미매칭</span></span>
-        <span class="spare-kpi-chip warn"><b id="spareKpiSla">0</b> <span data-i18n="spareKpiSla">SLA초과</span></span>
+        <button type="button" class="spare-kpi-chip ok spare-flt-btn on" data-flt="all" id="spareFltAll"><b id="spareKpiAll">0</b> <span data-i18n="spareFltAll">전체</span></button>
+        <button type="button" class="spare-kpi-chip ok spare-flt-btn" data-flt="matched" id="spareFltMatched"><b id="spareKpiMatched">0</b> <span data-i18n="spareKpiMatched">매칭</span></button>
+        <button type="button" class="spare-kpi-chip spare-flt-btn" data-flt="skipped" id="spareFltSkipped" hidden><b id="spareKpiSkipped">0</b> <span data-i18n="spareKpiSkipped">제외</span></button>
+        <button type="button" class="spare-kpi-chip fail spare-flt-btn" data-flt="unmatched" id="spareFltUnmatched"><b id="spareKpiUnmatched">0</b> <span data-i18n="spareKpiUnmatched">미매칭</span></button>
+        <button type="button" class="spare-kpi-chip warn spare-flt-btn" data-flt="sla" id="spareFltSla"><b id="spareKpiSla">0</b> <span data-i18n="spareKpiSla">SLA초과</span></button>
       </div>
       <details class="spare-help">
         <summary data-i18n="spareMatchHelpTitle">열 의미 도움말</summary>
@@ -437,29 +447,29 @@
         </ul>
       </details>
       <div class="table-wrap spare-match-table-wrap spare-sticky-table">
-        <table id="spareMatchTable" class="spare-center-table">
+        <table id="spareMatchTable" class="spare-center-table spare-sortable">
           <thead>
             <tr>
-              <th data-i18n="spareColStatus">상태</th>
-              <th data-i18n="spareColReason">사유</th>
-              <th data-i18n="spareColEqpName">Object Name</th>
-              <th data-i18n="spareColEqpTag">Tag</th>
-              <th data-i18n="spareColCode">건설코드</th>
-              <th data-i18n="spareColSub1">Subdivision1</th>
-              <th data-i18n="spareColSub2">Subdivision2</th>
-              <th data-i18n="spareColEqpPoc">설비POC</th>
-              <th>UT</th>
-              <th data-i18n="spareColUtGroup">UT Group</th>
-              <th data-i18n="spareColEqpSize">설비Size</th>
+              <th data-sort="status" data-i18n="spareColStatus">상태</th>
+              <th data-sort="reason" data-i18n="spareColReason">사유</th>
+              <th data-sort="eqpName" data-i18n="spareColEqpName">Object Name</th>
+              <th data-sort="eqpTag" data-i18n="spareColEqpTag">Tag</th>
+              <th data-sort="constructionCode" data-i18n="spareColCode">건설코드</th>
+              <th data-sort="sub1" data-i18n="spareColSub1">Subdivision1</th>
+              <th data-sort="sub2" data-i18n="spareColSub2">Subdivision2</th>
+              <th data-sort="equipPocName" data-i18n="spareColEqpPoc">설비POC</th>
+              <th data-sort="ut">UT</th>
+              <th data-sort="utGroup" data-i18n="spareColUtGroup">UT Group</th>
+              <th data-sort="equipSize" data-i18n="spareColEqpSize">설비Size</th>
               <th data-i18n="spareColEqpXyz">POC XYZ</th>
-              <th data-i18n="spareColNozName">노즐Name</th>
-              <th data-i18n="spareColNozNum">노즐Numeric</th>
-              <th data-i18n="spareColNozSize">노즐Size</th>
-              <th data-i18n="spareColDist">거리(m)</th>
-              <th data-i18n="spareColScore">점수</th>
-              <th data-i18n="spareColSla">SLA</th>
-              <th data-i18n="spareColBdi">BDI</th>
-              <th data-i18n="spareColNozBdi">노즐BDI</th>
+              <th data-sort="nozzleName" data-i18n="spareColNozName">노즐Name</th>
+              <th data-sort="nozzleNumericId" data-i18n="spareColNozNum">노즐Numeric</th>
+              <th data-sort="nozzleSize" data-i18n="spareColNozSize">노즐Size</th>
+              <th data-sort="distanceM" data-i18n="spareColDist">거리(m)</th>
+              <th data-sort="score" data-i18n="spareColScore">점수</th>
+              <th data-sort="slaExceeded" data-i18n="spareColSla">SLA</th>
+              <th data-sort="bdiMatched" data-i18n="spareColBdi">BDI</th>
+              <th data-sort="nozzleBdi" data-i18n="spareColNozBdi">노즐BDI</th>
             </tr>
           </thead>
           <tbody id="spareMatchRows"></tbody>
@@ -690,7 +700,7 @@
         licenseDeniedExtra: "철거검수와 노즐추적은 2차 권한에서 사용할 수 없습니다.",
         kpiCache: "사용 가능 Cache",
         kpiLoaded: "메모리 Line",
-        kpiLoadedSub: "Cache가 올라온 뒤에 Tag를 입력합니다.",
+        kpiLoadedSub: "Cache가 올라온 뒤에 EQPID/건설코드를 입력합니다.",
         stepCache: "1 · Line · Cache",
         pageTitle: "Pipe Trace",
         lineTitle: "Line을 고른 뒤 Cache 불러오기를 누르세요",
@@ -698,8 +708,8 @@
         pickLineFirst: "Line을 고르고 Cache 불러오기를 누르세요. 이전 작업을 자동으로 이어 받지 않습니다.",
         historyLink: "검수 기록",
         stepTag: "2 · Tag",
-        traceGate: "Cache가 메모리에 올라온 뒤에 Tag를 입력합니다.",
-        traceGateReady: "이 Line의 Cache가 메모리에 있습니다. 설비 Tag를 입력하세요.",
+        traceGate: "Cache가 메모리에 올라온 뒤에 EQPID 또는 건설코드를 입력합니다.",
+        traceGateReady: "이 Line의 Cache가 메모리에 있습니다. EQPID 또는 건설코드를 입력하세요.",
         needCache: "아직 Cache를 메모리에 올리는 중입니다.",
         needFreshLine: "48시간 안의 Cache가 있는 Line이 없습니다. Admin에서 Cache를 갱신하세요.",
         themeDark: "다크",
@@ -709,10 +719,14 @@
         kpiRowsSub: "이번 작업 결과",
         statusLoading: "Cache 상태를 읽는 중...",
         line: "Line",
-        tag: "Tag 하나",
-        tagPh: "설비 Tag",
+        tag: "키 하나",
+        tagPh: "EQPID 또는 건설코드",
+        traceLookup: "조회",
+        traceLookupTag: "EQPID",
+        traceLookupCode: "건설코드",
+        spareFltAll: "전체",
         trace: "Trace",
-        batch: "Tag 여러 개",
+        batch: "키 여러 개",
         batchPh: "줄바꿈, 쉼표, 공백으로 구분",
         batchBtn: "배치 Trace",
         excel: "Excel 받기",
@@ -954,10 +968,16 @@
         kpiRowsSub: "本次作业结果",
         statusLoading: "正在读取Cache状态...",
         line: "Line",
-        tag: "单个 Tag",
-        tagPh: "设备 Tag",
+        tag: "单个关键字",
+        tagPh: "EQPID 或建设代码",
+        traceLookup: "查询",
+        traceLookupTag: "EQPID",
+        traceLookupCode: "建设代码",
+        spareFltAll: "全部",
+        traceGate: "Cache载入内存后才能输入 EQPID 或建设代码。",
+        traceGateReady: "此Line的Cache已在内存中。请输入 EQPID 或建设代码。",
         trace: "Trace",
-        batch: "多个 Tag",
+        batch: "多个关键字",
         batchPh: "可用换行、逗号或空格分隔",
         batchBtn: "Batch Trace",
         excel: "下载 Excel",
@@ -2180,7 +2200,15 @@
       if (!$("db").value) { rejectInput("needTag"); return; }
       rememberTag(tag);
       localStorage.setItem(DB_KEY, $("db").value);
-      start("/api/traces", { db: $("db").value, tag: tag, html: $("htmlOpt").checked, pipe: $("pipeOpt").checked, bom: $("bomOpt").checked });
+      var lookupKind = ($("traceLookupKind") && $("traceLookupKind").value) || "tag";
+      start("/api/traces", {
+        db: $("db").value,
+        tag: tag,
+        lookupKind: lookupKind,
+        html: $("htmlOpt").checked,
+        pipe: $("pipeOpt").checked,
+        bom: $("bomOpt").checked
+      });
     }
     function startBatch() {
       if (!cacheReady) { rejectInput("needCache"); return; }
@@ -2190,7 +2218,16 @@
       if (!count) { rejectInput("needBatch"); return; }
       if (count > max) { rejectInput("overBatch", { max: max, n: count }); return; }
       localStorage.setItem(DB_KEY, $("db").value);
-      start("/api/batches", { db: $("db").value, text: text, html: $("htmlOpt").checked, pipe: $("pipeOpt").checked, bom: $("bomOpt").checked, rows: batchRows });
+      var lookupKind = ($("traceLookupKind") && $("traceLookupKind").value) || "tag";
+      start("/api/batches", {
+        db: $("db").value,
+        text: text,
+        lookupKind: lookupKind,
+        html: $("htmlOpt").checked,
+        pipe: $("pipeOpt").checked,
+        bom: $("bomOpt").checked,
+        rows: batchRows
+      });
     }
     function startNozzle() {
       if (!cacheReady) { rejectInput("needCache"); return; }
@@ -2464,6 +2501,8 @@
     var spareUgSelected = "";
     var spareMeta = { utilityNames: [], utilityGroupNames: [], utilitiesByGroup: {} };
     var spareMatchRowsCache = [];
+    var spareMatchFilter = "all";
+    var spareMatchSort = { key: "", dir: 1 };
     var spareTilePopupRows = [];
 
     function isSpareLineSupported() {
@@ -2982,21 +3021,49 @@
         .catch(function () { $("spareMatchStatus").textContent = t("requestFail"); });
     }
 
+    function spareRowMatched(r) {
+      return r.statusEn === "Matched" || r.status === "매칭" || r.status === "匹配";
+    }
+    function spareRowSkipped(r) {
+      return r.gray || r.statusEn === "Skipped" || r.status === "제외" || r.status === "排除";
+    }
+    function sortSpareMatchRows(rows) {
+      var key = spareMatchSort.key;
+      if (!key) return rows.slice();
+      var dir = spareMatchSort.dir || 1;
+      return rows.slice().sort(function (a, b) {
+        var va = a[key];
+        var vb = b[key];
+        if (va == null) va = "";
+        if (vb == null) vb = "";
+        if (typeof va === "number" || typeof vb === "number") {
+          var na = Number(va);
+          var nb = Number(vb);
+          if (!isFinite(na)) na = 0;
+          if (!isFinite(nb)) nb = 0;
+          return (na - nb) * dir;
+        }
+        return String(va).localeCompare(String(vb), undefined, { sensitivity: "base" }) * dir;
+      });
+    }
     function renderSpareMatchRows(rows) {
       var tbody = $("spareMatchRows");
       if (!tbody) return;
       tbody.innerHTML = "";
       var q = String(($("spareMatchSearch") && $("spareMatchSearch").value) || "").trim().toLowerCase();
-      (rows || []).forEach(function (r) {
-        var skipped = r.gray || r.statusEn === "Skipped" || r.status === "제외" || r.status === "排除";
-        if (skipped) return;
+      var list = sortSpareMatchRows(rows || []);
+      list.forEach(function (r) {
+        if (spareRowSkipped(r)) return;
+        var matched = spareRowMatched(r);
+        if (spareMatchFilter === "matched" && !matched) return;
+        if (spareMatchFilter === "unmatched" && matched) return;
+        if (spareMatchFilter === "sla" && !(matched && r.slaExceeded)) return;
         var blob = [
           r.status, r.reason, r.eqpName, r.eqpTag, r.constructionCode, r.sub1, r.sub2,
           r.equipPocName, r.ut, r.utGroup, r.nozzleName, r.nozzleTag, r.nozzleBdi
         ].join(" ").toLowerCase();
         if (q && blob.indexOf(q) < 0) return;
         var tr = document.createElement("tr");
-        var matched = r.statusEn === "Matched" || r.status === "매칭" || r.status === "匹配";
         if (!matched) tr.style.color = "#c0504d";
         if (r.slaExceeded) tr.classList.add("sla-over");
         var xyz = matched || r.equipX != null
@@ -3053,10 +3120,19 @@
             m: data.matched, s: data.skipped, u: data.unmatched, sla: data.slaExceeded || 0
           });
           if ($("spareMatchKpis")) $("spareMatchKpis").hidden = false;
-          if ($("spareKpiMatched")) $("spareKpiMatched").textContent = data.matched || 0;
-          if ($("spareKpiSkipped")) $("spareKpiSkipped").textContent = data.skipped || 0;
-          if ($("spareKpiUnmatched")) $("spareKpiUnmatched").textContent = data.unmatched || 0;
-          if ($("spareKpiSla")) $("spareKpiSla").textContent = data.slaExceeded || 0;
+          var m = data.matched || 0;
+          var u = data.unmatched || 0;
+          var s = data.skipped || 0;
+          var sla = data.slaExceeded || 0;
+          if ($("spareKpiAll")) $("spareKpiAll").textContent = m + u;
+          if ($("spareKpiMatched")) $("spareKpiMatched").textContent = m;
+          if ($("spareKpiSkipped")) $("spareKpiSkipped").textContent = s;
+          if ($("spareKpiUnmatched")) $("spareKpiUnmatched").textContent = u;
+          if ($("spareKpiSla")) $("spareKpiSla").textContent = sla;
+          spareMatchFilter = "all";
+          document.querySelectorAll(".spare-flt-btn").forEach(function (btn) {
+            btn.classList.toggle("on", btn.getAttribute("data-flt") === "all");
+          });
           spareMatchRowsCache = data.rows || [];
           renderSpareMatchRows(spareMatchRowsCache);
         })
@@ -3207,6 +3283,30 @@
     if ($("spareMatchSearch")) $("spareMatchSearch").addEventListener("input", function () {
       renderSpareMatchRows(spareMatchRowsCache);
     });
+    document.querySelectorAll(".spare-flt-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        spareMatchFilter = btn.getAttribute("data-flt") || "all";
+        document.querySelectorAll(".spare-flt-btn").forEach(function (b) {
+          b.classList.toggle("on", b === btn);
+        });
+        renderSpareMatchRows(spareMatchRowsCache);
+      });
+    });
+    var spareMatchHead = document.querySelector("#spareMatchTable thead");
+    if (spareMatchHead) {
+      spareMatchHead.addEventListener("click", function (e) {
+        var th = e.target.closest("th[data-sort]");
+        if (!th) return;
+        var key = th.getAttribute("data-sort");
+        if (spareMatchSort.key === key) spareMatchSort.dir = -spareMatchSort.dir;
+        else { spareMatchSort.key = key; spareMatchSort.dir = 1; }
+        document.querySelectorAll("#spareMatchTable thead th").forEach(function (h) {
+          h.classList.remove("sort-asc", "sort-desc");
+        });
+        th.classList.add(spareMatchSort.dir > 0 ? "sort-asc" : "sort-desc");
+        renderSpareMatchRows(spareMatchRowsCache);
+      });
+    }
     if ($("spareExcelBtn")) $("spareExcelBtn").onclick = function () { downloadSpare("/api/spare/excel", "NozzleMatching.xlsx"); };
     if ($("spareHtmlBtn")) $("spareHtmlBtn").onclick = function () { downloadSpare("/api/spare/html", "NozzleMatching.html"); };
     refreshSpareLineGate();

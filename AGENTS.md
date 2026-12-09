@@ -34,7 +34,7 @@
 
 ## 고위험 변경 (반영 전 요약에 위험 기술)
 
-- GraphCache **manifest/section 버전** 상향·포맷 변경.
+- GraphCache **manifest/section 버전** 상향·포맷 변경 (현재 **v17**: CompositeYn/ParentInstanceId).
 - Pipe-owner POC 제거, dynprops dedup 등 Trace/철거/노즐 결과에 영향.
 - 운영 DB에 쓰기를 추가하는 Admin 로직.
 

@@ -861,6 +861,24 @@ tr.issue td { background: var(--chip); color: var(--text); white-space: pre-wrap
 #panel-what-if .row.gap {
   flex-wrap: wrap;
 }
+.spare-flt-btn {
+  cursor: pointer;
+  font: inherit;
+}
+.spare-flt-btn.on {
+  outline: 2px solid color-mix(in srgb, var(--accent, #0a84ff) 70%, transparent);
+}
+.spare-sortable th[data-sort] {
+  cursor: pointer;
+  user-select: none;
+}
+.spare-sortable th[data-sort]::after {
+  content: " ↕";
+  opacity: 0.35;
+  font-size: 11px;
+}
+.spare-sortable th.sort-asc::after { content: " ↑"; opacity: 0.9; }
+.spare-sortable th.sort-desc::after { content: " ↓"; opacity: 0.9; }
 .nav-item.nav-link { --ico: var(--ico-history); }
 .nav-item:hover { background: var(--chip); color: var(--text); }
 .nav-item.active {

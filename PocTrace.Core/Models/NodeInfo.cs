@@ -35,5 +35,9 @@ namespace PocTrace.Core.Models
         public double PosY { get; set; }
         /// <summary>tb_modelinstances.posz. 캐시 v14+. 소수 1자리. 없으면 0.</summary>
         public double PosZ { get; set; }
+        /// <summary>TB_MODELINSTANCES.COMPOSITE_YN==1. 캐시 v17+. 콤비 부모.</summary>
+        public bool CompositeYn { get; set; }
+        /// <summary>TB_MODELINSTANCES.PARENT_INSTANCE_ID. 캐시 v17+. 부속→부모. Empty면 없음.</summary>
+        public Guid ParentInstanceId { get; set; }
     }
 }

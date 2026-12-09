@@ -618,6 +618,16 @@ namespace PocTrace.Core.Infrastructure.Repositories
                     node.PosY = r.ReadDouble();
                     node.PosZ = r.ReadDouble();
                 }
+                if (cacheVersion >= 17)
+                {
+                    node.CompositeYn = r.ReadByte() != 0;
+                    node.ParentInstanceId = new Guid(r.ReadBytes(16));
+                }
+                else
+                {
+                    node.CompositeYn = false;
+                    node.ParentInstanceId = Guid.Empty;
+                }
                 list.Add(node);
             }
             return list;
@@ -738,6 +748,9 @@ namespace PocTrace.Core.Infrastructure.Repositories
                 w.Write(item.PosX);
                 w.Write(item.PosY);
                 w.Write(item.PosZ);
+                // v17+: CompositeYn + ParentInstanceId
+                w.Write((byte)(item.CompositeYn ? 1 : 0));
+                w.Write(item.ParentInstanceId.ToByteArray());
             }
         }
 

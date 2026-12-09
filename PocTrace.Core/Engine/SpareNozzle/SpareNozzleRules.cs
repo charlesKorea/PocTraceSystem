@@ -249,12 +249,19 @@ namespace PocTrace.Core.Engine.SpareNozzle
             {
                 if (group == null)
                     continue;
-                string mapped;
-                if (group.TryGetValue(a, out mapped)
-                    && string.Equals(mapped, b, StringComparison.OrdinalIgnoreCase))
+                string mappedA;
+                string mappedB;
+                bool hasA = group.TryGetValue(a, out mappedA);
+                bool hasB = group.TryGetValue(b, out mappedB);
+                // A→B 또는 B→A
+                if (hasA && string.Equals(mappedA, b, StringComparison.OrdinalIgnoreCase))
                     return true;
-                if (group.TryGetValue(b, out mapped)
-                    && string.Equals(mapped, a, StringComparison.OrdinalIgnoreCase))
+                if (hasB && string.Equals(mappedB, a, StringComparison.OrdinalIgnoreCase))
+                    return true;
+                // 둘 다 같은 표준 UT로 매핑
+                if (hasA && hasB
+                    && !string.IsNullOrWhiteSpace(mappedA)
+                    && string.Equals(mappedA, mappedB, StringComparison.OrdinalIgnoreCase))
                     return true;
             }
             return false;

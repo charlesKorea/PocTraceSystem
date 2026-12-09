@@ -320,11 +320,19 @@ namespace PocTrace.Core.Infrastructure.Data
                     var type = Classify(row, out unresolved);
                     if (type == NodeType.Unknown)
                     {
-                        diag.UnknownVocabulary++;
-                        RememberSample(diag, unresolved);
-                        if (IsModuleChild(row))
-                            diag.ModuleChildrenSkipped++;
-                        continue;
+                        // 콤비 부속(parent_instance_id 있음)은 POC 집계를 위해 Equipment로 남긴다.
+                        if (IsModuleChild(row) && !IsNullGuid(row.ParentInstanceId))
+                        {
+                            type = NodeType.Equipment;
+                        }
+                        else
+                        {
+                            diag.UnknownVocabulary++;
+                            RememberSample(diag, unresolved);
+                            if (IsModuleChild(row))
+                                diag.ModuleChildrenSkipped++;
+                            continue;
+                        }
                     }
 
                     string bim = row.BimId;
@@ -353,7 +361,9 @@ namespace PocTrace.Core.Infrastructure.Data
                         PosX = NormalizeCoord(row.PosX),
                         PosY = NormalizeCoord(row.PosY),
                         PosZ = NormalizeCoord(row.PosZ),
-                        PZ = row.Pz
+                        PZ = row.Pz,
+                        CompositeYn = row.CompositeYn.HasValue && row.CompositeYn.Value != 0,
+                        ParentInstanceId = IsNullGuid(row.ParentInstanceId) ? Guid.Empty : row.ParentInstanceId.Value
                     });
                 }
             }

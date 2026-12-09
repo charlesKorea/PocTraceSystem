@@ -53,16 +53,34 @@ namespace PocTrace.Core.Engine
       CancellationToken cancellationToken,
       bool includePartialTagMatch = false)
     {
-      _logger.Information("🚀 [TraceEngine] Searching for Equipment Line:{Line} Tag: {Tag}", _cache.DbName, targetTag);
+      return RunTrace(targetTag, limitCount, detailedLog, cancellationToken, includePartialTagMatch, false);
+    }
 
-      var startPocs = _cache.FindStartPocs(targetTag, includePartialTagMatch);
+    public List<TraceResult> RunTrace(
+      string key,
+      int limitCount,
+      bool detailedLog,
+      CancellationToken cancellationToken,
+      bool includePartialTagMatch,
+      bool byConstructionCode)
+    {
+      string targetTag = key;
+      _logger.Information(
+        "🚀 [TraceEngine] Searching for Equipment Line:{Line} Key: {Key} ByConstruction:{ByCode}",
+        _cache.DbName, key, byConstructionCode);
+
+      var startPocs = byConstructionCode
+        ? _cache.FindStartPocsByConstructionCode(key, includePartialTagMatch)
+        : _cache.FindStartPocs(key, includePartialTagMatch);
       if (startPocs == null || !startPocs.Any())
       {
-        _logger.Warning("⚠️ No POCs found for tag: {Tag}", targetTag);
+        _logger.Warning("⚠️ No POCs found for {Kind}: {Key}",
+          byConstructionCode ? "construction" : "tag", key);
         return new List<TraceResult>();
       }
 
-      var equipGroups = startPocs.GroupBy(p => p.OwnerId);
+      // 콤비 부속 POC는 부모 설비로 묶어 Trace (OwnerId는 부속이어도 root로 귀속)
+      var equipGroups = startPocs.GroupBy(p => _cache.ResolveCompositeRoot(p.OwnerId));
       var currentDbMap = ResolveUtilityMap();
       var allResults = new List<TraceResult>();
 
@@ -142,8 +160,17 @@ namespace PocTrace.Core.Engine
 
     public List<TraceResult> RunBatchTag(string targetTag, bool detailedLog, CancellationToken cancellationToken)
     {
-      string tag = (targetTag ?? "").Trim();
-      var placed = PlacedNodes(tag);
+      return RunBatchTag(targetTag, detailedLog, cancellationToken, false);
+    }
+
+    public List<TraceResult> RunBatchTag(
+      string key,
+      bool detailedLog,
+      CancellationToken cancellationToken,
+      bool byConstructionCode)
+    {
+      string tag = (key ?? "").Trim();
+      var placed = PlacedNodes(tag, byConstructionCode);
       if (placed.Count == 0)
       {
         return new List<TraceResult>
@@ -159,7 +186,8 @@ namespace PocTrace.Core.Engine
         };
       }
 
-      var results = RunTrace(tag, 0, detailedLog, cancellationToken, true) ?? new List<TraceResult>();
+      var results = RunTrace(tag, 0, detailedLog, cancellationToken, true, byConstructionCode)
+        ?? new List<TraceResult>();
       bool noPipe = results.Count == 0 || results.TrueForAll(r => r != null && r.EndType == EndPointType.Empty);
       if (!noPipe)
         return results;
@@ -190,10 +218,12 @@ namespace PocTrace.Core.Engine
       return results;
     }
 
-    private List<NodeInfo> PlacedNodes(string tag)
+    private List<NodeInfo> PlacedNodes(string key, bool byConstructionCode)
     {
       var placed = new List<NodeInfo>();
-      var nodes = _cache.FindNodesByTag(tag, true);
+      var nodes = byConstructionCode
+        ? _cache.FindNodesByConstructionCode(key, true)
+        : _cache.FindNodesByTag(key, true);
       if (nodes == null)
         return placed;
       foreach (var node in nodes)

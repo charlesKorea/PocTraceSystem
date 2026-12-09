@@ -46,8 +46,9 @@ GraphLoaderRepository → GraphCacheManager
 - `SchemaKind`는 S5d/TbStar/WebDdw 중 하나이며 실패 시 **자동 전환하지 않는다**.
 - DDW 캐시 키는 `x2_m`이며 S5D 캐시 폴더와 섞지 않는다.
 - Admin만 공유 GraphCache를 쓰고 나머지 프로그램은 읽기만 한다.
-- 현재 캐시 CurrentVersion은 **16**이다 (POC `BimDesignInfo` + `spaces.bin`).
+- 현재 캐시 CurrentVersion은 **17**이다 (v16 + nodes `CompositeYn`/`ParentInstanceId` 콤비 POC 집계).
 - DDW/Spare 요약: `docs/DDW_OVERVIEW_KO.md`, `docs/SPARE_NOZZLE_KO.md`.
+- Pipe Trace Web: EQPID↔건설코드 조회 선택. 콤비는 부속 POC를 부모에 합쳐 Trace.
 
 ## DB·데이터 구조
 
@@ -96,7 +97,7 @@ GraphLoaderRepository → GraphCacheManager
 - 한글/중문 사용자 필터: UTF-8 Base64URL `user64` + Unicode NFC.
 - Admin 권한 사용자 검수 기록 제외.
 - 상위 2개 오류 추이: 최신 이력일 기준 최근 1개월; 1,000 이상 3.8k 형식.
-- **Spare Nozzle Hitmap / Nozzle Matching** (`x2_m`, GraphCache **v16**): 사이드바 **노즐 분석**. Hitmap empty filter 제외·휠줌·색상 범례·타일 클릭 팝업. Matching은 electric/exhaust/foreline 제외·제외행 숨김·Sub1/Sub2·UT Group. 확정: `docs/SPARE_NOZZLE_KO.md`.
+- **Spare Nozzle Hitmap / Nozzle Matching** (`x2_m`, GraphCache **v17**): 노즐 분석. Matching UT map·헤더 정렬·상태 필터·HTML top view. 콤비 부모+부속 POC 집계. 확정: `docs/SPARE_NOZZLE_KO.md`.
 
 ### DDW SQL / 캐시 연구
 

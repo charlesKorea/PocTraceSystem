@@ -405,18 +405,20 @@ namespace PocTrace.Core.Engine.SpareNozzle
             string key = request.Key.Trim();
             if (request.LookupKind == SpareLookupKind.ConstructionCode)
             {
-                return _cache.EnumerateNodes()
+                return _cache.FindNodesByConstructionCode(key, request.IncludePartialTagMatch)
                     .Where(n => n != null
                         && n.Type == NodeType.Equipment
-                        && !string.IsNullOrWhiteSpace(n.ConstructionCode)
-                        && string.Equals(n.ConstructionCode.Trim(), key, StringComparison.OrdinalIgnoreCase))
+                        // 콤비 부속은 부모로 Trace/Matching — 부속 단독 제외
+                        && n.ParentInstanceId == Guid.Empty)
                     .OrderBy(n => n.Tag ?? string.Empty, StringComparer.OrdinalIgnoreCase)
                     .ThenBy(n => n.InstanceId)
                     .ToList();
             }
 
             return _cache.FindNodesByTag(key, request.IncludePartialTagMatch)
-                .Where(n => n != null && n.Type == NodeType.Equipment)
+                .Where(n => n != null
+                    && n.Type == NodeType.Equipment
+                    && n.ParentInstanceId == Guid.Empty)
                 .OrderBy(n => n.Tag ?? string.Empty, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(n => n.InstanceId)
                 .ToList();

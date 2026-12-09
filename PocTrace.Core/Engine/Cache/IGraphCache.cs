@@ -17,6 +17,8 @@ namespace PocTrace.Core.Engine.Cache
         bool TryGetPoc(Guid instanceId, out PocData poc);
         bool TryGetPipe(Guid pipeId, out PipeData pipe);
         IEnumerable<PocData> GetPocsByOwner(Guid ownerId);
+        /// <summary>콤비 부속 Owner면 부모 InstanceId, 아니면 본인.</summary>
+        Guid ResolveCompositeRoot(Guid ownerId);
         NodeType GetNodeType(Guid instanceId);
         // [누락된 메서드 추가 - 여기를 복사해 넣으세요]
         string GetNodeName(Guid nodeId);
@@ -32,8 +34,14 @@ namespace PocTrace.Core.Engine.Cache
         // includePartialMatch=false(기본, Admin 스케줄러): 정확 일치만 반환(중복 검수 방지).
         IEnumerable<PocData> FindStartPocs(string equipTag, bool includePartialMatch = false);
 
+        /// <summary>건설코드로 시작 POC. 콤비 부모면 부속 POC 포함.</summary>
+        IEnumerable<PocData> FindStartPocsByConstructionCode(string constructionCode, bool includePartialMatch = false);
+
         /// <summary>태그가 맞는 노드. POC가 없는 설비도 포함한다.</summary>
         IReadOnlyList<NodeInfo> FindNodesByTag(string equipTag, bool includePartialMatch = false);
+
+        /// <summary>건설코드가 맞는 노드.</summary>
+        IReadOnlyList<NodeInfo> FindNodesByConstructionCode(string constructionCode, bool includePartialMatch = false);
 
         // [New] ID로 NodeInfo 전체 조회 (Validator용)
         NodeInfo GetNode(Guid nodeId);

@@ -274,7 +274,13 @@ namespace PocTrace.Web
                 if (method == "POST" && path == "/api/traces")
                 {
                     var body = ReadJson(context.Request);
-                    string id = _portal.StartTrace(Value(body, "db"), Value(body, "tag"), Flag(body, "html"), Flag(body, "pipe"), Flag(body, "bom", true));
+                    string id = _portal.StartTrace(
+                        Value(body, "db"),
+                        Value(body, "tag"),
+                        Flag(body, "html"),
+                        Flag(body, "pipe"),
+                        Flag(body, "bom", true),
+                        Value(body, "lookupKind"));
                     WriteJson(context, 202, new { jobId = id });
                     return;
                 }
@@ -282,7 +288,14 @@ namespace PocTrace.Web
                 if (method == "POST" && path == "/api/batches")
                 {
                     var body = ReadJson(context.Request);
-                    string id = _portal.StartBatch(Value(body, "db"), Value(body, "text"), Flag(body, "html"), Flag(body, "pipe"), body["rows"], Flag(body, "bom", true));
+                    string id = _portal.StartBatch(
+                        Value(body, "db"),
+                        Value(body, "text"),
+                        Flag(body, "html"),
+                        Flag(body, "pipe"),
+                        body["rows"],
+                        Flag(body, "bom", true),
+                        Value(body, "lookupKind"));
                     WriteJson(context, 202, new { jobId = id });
                     return;
                 }

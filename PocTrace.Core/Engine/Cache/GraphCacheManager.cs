@@ -17,6 +17,8 @@ namespace PocTrace.Core.Engine.Cache
         private Dictionary<string, List<Guid>> _nodeInstanceIdsByTag;
         private Dictionary<string, NodeInfo> _nodesByBimId;
         private Dictionary<long, NodeInfo> _nodesByInstanceNumericId;
+        private Dictionary<string, List<Guid>> _nodeIdsByConstructionCode;
+        private Dictionary<Guid, List<Guid>> _childOwnerIdsByParent;
         private ReverseGraphIndex _reverseGraphIndex;
 
         private Dictionary<Guid, PocData> _pocs;
@@ -103,12 +105,17 @@ namespace PocTrace.Core.Engine.Cache
             _nodesByBimId = new Dictionary<string, NodeInfo>(nodeCapacity, StringComparer.OrdinalIgnoreCase);
             Mark(progress, "Initialize.Dict.NodesByNumericId", "Initializing Graph: nodes", "cap=" + nodeCapacity);
             _nodesByInstanceNumericId = new Dictionary<long, NodeInfo>(nodeCapacity);
+            Mark(progress, "Initialize.Dict.NodesByConstruction", "Initializing Graph: nodes", "cap=" + nodeCapacity);
+            _nodeIdsByConstructionCode = new Dictionary<string, List<Guid>>(nodeCapacity, StringComparer.OrdinalIgnoreCase);
+            Mark(progress, "Initialize.Dict.ComboChildren", "Initializing Graph: combo", "cap=" + nodeCapacity);
+            _childOwnerIdsByParent = new Dictionary<Guid, List<Guid>>(Math.Max(16, nodeCapacity / 8));
 
             this.DbName = dbName;
             this.UtilityMaps = utMaps ?? new Dictionary<string, Dictionary<string, Dictionary<string, string>>>();
 
             int duplicateCount = 0;
             int damperUpdateCount = 0;
+            int comboChildLinks = 0;
 
             // 2. Nodes 로딩 및 인덱싱 (Damper 우선순위 로직 포함)
             foreach (var node in nodeList)
@@ -127,6 +134,8 @@ namespace PocTrace.Core.Engine.Cache
                     }
 
                     IndexNodeLookupKeys(node);
+                    if (IndexComboChild(node))
+                        comboChildLinks++;
                 }
                 // [Logic B] 중복 발생 시 (Damper 우선순위 처리)
                 else
@@ -155,6 +164,8 @@ namespace PocTrace.Core.Engine.Cache
                         }
 
                         IndexNodeLookupKeys(node);
+                        if (IndexComboChild(node))
+                            comboChildLinks++;
 
                         damperUpdateCount++;
                         Log.Debug("   -> [Update] Replaced Node '{Tag}' with Damper Type.", node.Tag);
@@ -162,8 +173,9 @@ namespace PocTrace.Core.Engine.Cache
                     duplicateCount++;
                 }
             }
-            Log.Information("   -> Nodes Loaded: {Count:N0} (Updates: {Upd}, Duplicates Ignored: {Dup})",
-                _nodes.Count, damperUpdateCount, duplicateCount);
+            Log.Information(
+                "   -> Nodes Loaded: {Count:N0} (Updates: {Upd}, Duplicates Ignored: {Dup}, ComboChildLinks: {Combo})",
+                _nodes.Count, damperUpdateCount, duplicateCount, comboChildLinks);
 
             // 3. POCs 초기화 — 단일 패스 (ToDictionary+GroupBy 이중 적재 방지)
             try
@@ -286,6 +298,8 @@ namespace PocTrace.Core.Engine.Cache
             _nodeInstanceIdsByTag = null;
             _nodesByBimId = null;
             _nodesByInstanceNumericId = null;
+            _nodeIdsByConstructionCode = null;
+            _childOwnerIdsByParent = null;
             _pocs = null;
             _pocsByOwner = null;
             _pipes = null;
@@ -328,12 +342,67 @@ namespace PocTrace.Core.Engine.Cache
 
         public IEnumerable<PocData> GetPocsByOwner(Guid ownerId)
         {
-            //return _pocsByOwner.Contains(ownerId) ? _pocsByOwner[ownerId] : Enumerable.Empty<PocData>();
-            if (_pocsByOwner.TryGetValue(ownerId, out var list))
+            if (_pocsByOwner == null)
+                return Enumerable.Empty<PocData>();
+
+            List<PocData> own;
+            _pocsByOwner.TryGetValue(ownerId, out own);
+
+            List<Guid> children;
+            if (_childOwnerIdsByParent == null
+                || !_childOwnerIdsByParent.TryGetValue(ownerId, out children)
+                || children == null
+                || children.Count == 0)
             {
-                return list;
+                return own ?? (IEnumerable<PocData>)Enumerable.Empty<PocData>();
             }
-            return Enumerable.Empty<PocData>();
+
+            // 콤비 부모: 본인 POC + 부속(parent_instance_id) POC
+            var merged = new List<PocData>(
+                (own != null ? own.Count : 0) + children.Count * 4);
+            if (own != null)
+                merged.AddRange(own);
+            var seen = new HashSet<Guid>();
+            if (own != null)
+            {
+                for (int i = 0; i < own.Count; i++)
+                {
+                    if (own[i] != null)
+                        seen.Add(own[i].InstanceId);
+                }
+            }
+            for (int c = 0; c < children.Count; c++)
+            {
+                List<PocData> childPocs;
+                if (!_pocsByOwner.TryGetValue(children[c], out childPocs) || childPocs == null)
+                    continue;
+                for (int i = 0; i < childPocs.Count; i++)
+                {
+                    var poc = childPocs[i];
+                    if (poc == null || !seen.Add(poc.InstanceId))
+                        continue;
+                    merged.Add(poc);
+                }
+            }
+            return merged;
+        }
+
+        /// <summary>콤비 부속이면 부모 InstanceId, 아니면 본인.</summary>
+        public Guid ResolveCompositeRoot(Guid ownerId)
+        {
+            if (ownerId == Guid.Empty || _nodes == null)
+                return ownerId;
+            NodeInfo node;
+            if (!_nodes.TryGetValue(ownerId, out node) || node == null)
+                return ownerId;
+            Guid parent = node.ParentInstanceId;
+            if (parent == Guid.Empty || parent == ownerId)
+                return ownerId;
+            // 1단 부모만 (DDW 콤비는 보통 1단). 부모가 캐시에 없으면 본인.
+            NodeInfo parentNode;
+            if (_nodes.TryGetValue(parent, out parentNode) && parentNode != null)
+                return parent;
+            return ownerId;
         }
 
         public NodeType GetNodeType(Guid instanceId)
@@ -442,14 +511,15 @@ namespace PocTrace.Core.Engine.Cache
                 return Enumerable.Empty<PocData>();
 
             var nodeIds = MatchingNodeIds(equipTag, includePartialMatch);
-            var result = new List<PocData>();
-            foreach (var nodeId in nodeIds)
-            {
-                if (_pocsByOwner.TryGetValue(nodeId, out var ownerPocs))
-                    result.AddRange(ownerPocs);
-            }
+            return CollectStartPocs(nodeIds);
+        }
 
-            return result;
+        public IEnumerable<PocData> FindStartPocsByConstructionCode(
+            string constructionCode, bool includePartialMatch = false)
+        {
+            if (string.IsNullOrWhiteSpace(constructionCode))
+                return Enumerable.Empty<PocData>();
+            return CollectStartPocs(MatchingNodeIdsByConstruction(constructionCode.Trim(), includePartialMatch));
         }
 
         public IReadOnlyList<NodeInfo> FindNodesByTag(string equipTag, bool includePartialMatch = false)
@@ -462,6 +532,40 @@ namespace PocTrace.Core.Engine.Cache
                     nodes.Add(node);
             }
             return nodes;
+        }
+
+        public IReadOnlyList<NodeInfo> FindNodesByConstructionCode(
+            string constructionCode, bool includePartialMatch = false)
+        {
+            var nodes = new List<NodeInfo>();
+            if (string.IsNullOrWhiteSpace(constructionCode))
+                return nodes;
+            foreach (var nodeId in MatchingNodeIdsByConstruction(constructionCode.Trim(), includePartialMatch))
+            {
+                NodeInfo node;
+                if (_nodes != null && _nodes.TryGetValue(nodeId, out node) && node != null)
+                    nodes.Add(node);
+            }
+            return nodes;
+        }
+
+        private List<PocData> CollectStartPocs(HashSet<Guid> nodeIds)
+        {
+            var result = new List<PocData>();
+            var seen = new HashSet<Guid>();
+            if (nodeIds == null)
+                return result;
+            foreach (var nodeId in nodeIds)
+            {
+                // GetPocsByOwner가 콤비 부속 POC까지 합친다.
+                foreach (var poc in GetPocsByOwner(nodeId))
+                {
+                    if (poc == null || !seen.Add(poc.InstanceId))
+                        continue;
+                    result.Add(poc);
+                }
+            }
+            return result;
         }
 
         private HashSet<Guid> MatchingNodeIds(string equipTag, bool includePartialMatch)
@@ -525,6 +629,65 @@ namespace PocTrace.Core.Engine.Cache
                 if (!_nodesByInstanceNumericId.ContainsKey(node.InstanceNumericId))
                     _nodesByInstanceNumericId[node.InstanceNumericId] = node;
             }
+
+            if (!string.IsNullOrWhiteSpace(node.ConstructionCode) && _nodeIdsByConstructionCode != null)
+            {
+                string code = node.ConstructionCode.Trim();
+                List<Guid> ids;
+                if (!_nodeIdsByConstructionCode.TryGetValue(code, out ids))
+                {
+                    ids = new List<Guid>();
+                    _nodeIdsByConstructionCode[code] = ids;
+                }
+                if (!ids.Contains(node.InstanceId))
+                    ids.Add(node.InstanceId);
+            }
+        }
+
+        private bool IndexComboChild(NodeInfo node)
+        {
+            if (node == null || node.ParentInstanceId == Guid.Empty || _childOwnerIdsByParent == null)
+                return false;
+            if (node.ParentInstanceId == node.InstanceId)
+                return false;
+            List<Guid> kids;
+            if (!_childOwnerIdsByParent.TryGetValue(node.ParentInstanceId, out kids))
+            {
+                kids = new List<Guid>();
+                _childOwnerIdsByParent[node.ParentInstanceId] = kids;
+            }
+            if (kids.Contains(node.InstanceId))
+                return false;
+            kids.Add(node.InstanceId);
+            return true;
+        }
+
+        private HashSet<Guid> MatchingNodeIdsByConstruction(string code, bool includePartialMatch)
+        {
+            var nodeIds = new HashSet<Guid>();
+            if (string.IsNullOrWhiteSpace(code) || _nodeIdsByConstructionCode == null)
+                return nodeIds;
+
+            List<Guid> exact;
+            if (_nodeIdsByConstructionCode.TryGetValue(code, out exact) && exact != null)
+            {
+                for (int i = 0; i < exact.Count; i++)
+                    nodeIds.Add(exact[i]);
+            }
+
+            if (!includePartialMatch)
+                return nodeIds;
+
+            foreach (var kv in _nodeIdsByConstructionCode)
+            {
+                if (kv.Key == null)
+                    continue;
+                if (kv.Key.IndexOf(code, StringComparison.OrdinalIgnoreCase) < 0)
+                    continue;
+                for (int i = 0; i < kv.Value.Count; i++)
+                    nodeIds.Add(kv.Value[i]);
+            }
+            return nodeIds;
         }
 
         public bool TryGetNodeByBimId(string bimId, out NodeInfo node)

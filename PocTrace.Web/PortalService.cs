@@ -391,39 +391,65 @@ namespace PocTrace.Web
 
         public string StartTrace(string db, string tag, bool writeHtml, bool writePipe, bool writeBom = true)
         {
+            return StartTrace(db, tag, writeHtml, writePipe, writeBom, "tag");
+        }
+
+        public string StartTrace(
+            string db, string tag, bool writeHtml, bool writePipe, bool writeBom, string lookupKind)
+        {
             db = RequireDb(db);
             tag = (tag ?? "").Trim();
             if (tag.Length == 0)
-                throw new PortalInputException(Msg("Tag를 입력하세요.", "请输入 Tag。"));
+                throw new PortalInputException(Msg("EQPID 또는 건설코드를 입력하세요.", "请输入 EQPID 或建设代码。"));
             if (tag.Length > 200)
-                throw new PortalInputException(Msg("Tag가 너무 깁니다.", "Tag 过长。"));
+                throw new PortalInputException(Msg("키가 너무 깁니다.", "关键字过长。"));
 
-            JobRecord job = BeginJob("trace", db, tag);
+            bool byCode = IsConstructionLookup(lookupKind);
+            JobRecord job = BeginJob("trace", db, (byCode ? "code:" : "tag:") + tag);
             job.WriteHtml = writeHtml;
             job.WritePipe = writePipe;
             job.WriteBom = writeBom;
+            job.ByConstructionCode = byCode;
             Task.Run(() => RunSingle(job, tag));
             return job.Id;
         }
 
         public string StartBatch(string db, string text, bool writeHtml, bool writePipe, JToken rows = null, bool writeBom = true)
         {
+            return StartBatch(db, text, writeHtml, writePipe, rows, writeBom, "tag");
+        }
+
+        public string StartBatch(
+            string db, string text, bool writeHtml, bool writePipe, JToken rows, bool writeBom, string lookupKind)
+        {
             db = RequireDb(db);
             var tags = SplitTags(text);
             if (tags.Count == 0)
-                throw new PortalInputException(Msg("배치 Tag를 입력하세요.", "请输入批量 Tag。"));
+                throw new PortalInputException(Msg("배치 키를 입력하세요.", "请输入批量关键字。"));
             if (tags.Count > MaxBatchTags)
                 throw new PortalInputException(Msg(
                     "배치는 한 번에 " + MaxBatchTags + "개까지입니다. 지금은 " + tags.Count + "개입니다.",
                     "批量一次最多 " + MaxBatchTags + " 个。当前 " + tags.Count + " 个。"));
 
-            JobRecord job = BeginJob("batch", db, tags.Count + " tags");
+            bool byCode = IsConstructionLookup(lookupKind);
+            JobRecord job = BeginJob("batch", db, tags.Count + (byCode ? " codes" : " tags"));
             job.WriteHtml = writeHtml;
             job.WritePipe = writePipe;
             job.WriteBom = writeBom;
+            job.ByConstructionCode = byCode;
             job.UploadRows = ReadUploadRows(rows);
             Task.Run(() => RunBatch(job, tags));
             return job.Id;
+        }
+
+        private static bool IsConstructionLookup(string lookupKind)
+        {
+            if (string.IsNullOrWhiteSpace(lookupKind))
+                return false;
+            string k = lookupKind.Trim();
+            return string.Equals(k, "construction", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(k, "constructioncode", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(k, "code", StringComparison.OrdinalIgnoreCase);
         }
 
         private static List<EqCodeSheet.BatchUploadRow> ReadUploadRows(JToken token)
@@ -494,7 +520,10 @@ namespace PocTrace.Web
                 SetPhase(job, "trace", 50, 86, Msg("Trace 중: ", "Trace 中: ") + tag);
 
                 var engine = _services.CreateTraceEngine();
-                var results = engine.RunTrace(tag, 0, GlobalConfig.EnableDetailedDebug, token, includePartialTagMatch: true)
+                var results = engine.RunTrace(
+                        tag, 0, GlobalConfig.EnableDetailedDebug, token,
+                        includePartialTagMatch: true,
+                        byConstructionCode: job.ByConstructionCode)
                     ?? new List<TraceResult>();
 
                 token.ThrowIfCancellationRequested();
@@ -581,7 +610,8 @@ namespace PocTrace.Web
                     try
                     {
                         var engine = _services.CreateTraceEngine();
-                        var results = engine.RunBatchTag(tag, GlobalConfig.EnableDetailedDebug, token);
+                        var results = engine.RunBatchTag(
+                            tag, GlobalConfig.EnableDetailedDebug, token, job.ByConstructionCode);
                         if (results == null || results.Count == 0)
                         {
                             Log.Warning("[WebBatch] 결과 없음: {Tag}", tag);
@@ -2155,6 +2185,8 @@ namespace PocTrace.Web
         public bool WriteHtml { get; set; }
         public bool WritePipe { get; set; }
         public bool WriteBom { get; set; } = true;
+        /// <summary>Pipe Trace 조회 키가 건설코드일 때 true.</summary>
+        public bool ByConstructionCode { get; set; }
         public List<EqCodeSheet.BatchUploadRow> UploadRows { get; set; }
         public string OutputDirectory { get; set; }
         public DateTime CreatedUtc { get; set; }
