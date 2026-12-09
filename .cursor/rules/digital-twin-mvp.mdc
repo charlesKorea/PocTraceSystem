@@ -14,7 +14,7 @@ alwaysApply: true
 - **3D:** Pipe = POC↔POC **직선 근사**, 직경은 **내경**. 장비 = **박스**. 중심선·Elbow 실형상·GLB/BIM **비필수**.
 - **UI:** 기존 `jcs-glass` HTML. Vue 3는 MVP에 넣지 않음(이득 대비 빌드·반입 비용).
 - **색상 KPI / Drawing·P&ID:** 하지 않음.
-- **Three.js:** CDN 금지. 인터넷 PC에서 tarball 받아 `wwwroot/vendor` 반입. 런타임 외부망 불필요.
+- **Three.js:** CDN 금지. `PocTrace.Web.exe` 옆 `wwwroot\assets\jcs-ui\vendor\three\<ver>\`에 `three.module.js`+`OrbitControls.js` 반입 (`PocTraceData`·DailyReport 금지). PortalServer는 `/assets/jcs-ui/`만 서빙.
 
 ## 금지
 

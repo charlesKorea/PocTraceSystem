@@ -198,16 +198,84 @@ npm pack three@0.170.0
 curl -L -o three-0.170.0.tgz https://registry.npmjs.org/three/-/three-0.170.0.tgz
 ```
 
-반입 후 SVDI/공유폴더 예:
+반입 후 SVDI 위치는 **§6.6** (캐시 폴더가 아님).
+
+HTML/JS는 **같은 origin 상대 경로**만 쓴다. GLB 안 쓰므로 Draco wasm **불필요**.
+
+### 6.6 SVDI `X:\jHOOK`에 three.js를 넣는 방법
+
+**넣지 말 곳**
+
+| 경로 | 이유 |
+|------|------|
+| `X:\jHOOK\PocTraceData\` | GraphCache 전용. JS 넣어도 Web이 안 읽음 |
+| `X:\jHOOK\DailyReport\` | Admin DailyReport용. Web Twin과 무관 |
+| `D:\PocAdmin\` | Admin 전용 |
+
+**넣을 곳 = `PocTrace.Web.exe`와 같은 폴더의 `wwwroot`**
+
+Web은 `BaseDirectory\wwwroot`만 본다 (`PortalServer`). 공유 실행 폴더 예(현장 실제 이름은 다를 수 있음):
 
 ```text
-wwwroot/vendor/three/
-  three.module.js          (또는 build 산출)
-  controls/OrbitControls.js
+X:\jHOOK\Apps\PocTrace\   ← PocTrace.Web.exe, Core.dll 이 있는 곳
+  PocTrace.Web.exe
+  PocTrace.Core.dll
+  wwwroot\
+    index.html
+    assets\
+      jcs-ui\
+        ...
+        vendor\
+          three\          ← 여기
+```
+
+**현재 코드 제약:** `PortalServer`는 정적 파일로 `/assets/jcs-ui/`와 `/assets/fonts/`만 연다.  
+그래서 three는 **`wwwroot\assets\jcs-ui\vendor\three\`** 아래에 둬야 브라우저가 받는다.  
+(`wwwroot\vendor\three\`만 만들면 파일은 있어도 **404** — 서버 화이트리스트에 없음.)
+
+**인터넷 PC → 반입 후 풀기**
+
+1. `https://registry.npmjs.org/three/-/three-0.170.0.tgz` 받기  
+2. tgz 풀면 보통 `package\` 폴더가 나옴  
+3. 아래만 골라 복사 (버전 폴더명에 `0.170.0` 고정 권장)
+
+| tarball 안 원본 | SVDI에 둘 경로 |
+|-----------------|----------------|
+| `package\build\three.module.js` | `...\wwwroot\assets\jcs-ui\vendor\three\0.170.0\three.module.js` |
+| `package\examples\jsm\controls\OrbitControls.js` | `...\wwwroot\assets\jcs-ui\vendor\three\0.170.0\OrbitControls.js` |
+| `package\LICENSE` (있으면) | `...\wwwroot\assets\jcs-ui\vendor\three\0.170.0\LICENSE` |
+
+최종 트리:
+
+```text
+wwwroot\assets\jcs-ui\vendor\three\0.170.0\
+  three.module.js
+  OrbitControls.js
   LICENSE
 ```
 
-HTML/JS는 `./vendor/three/...` **상대 경로만** 쓴다. GLB 안 쓰므로 Draco wasm **불필요**.
+**브라우저에서 열리는 URL (Web.exe 실행 후)**
+
+- `http://127.0.0.1:5088/assets/jcs-ui/vendor/three/0.170.0/three.module.js`
+- `http://127.0.0.1:5088/assets/jcs-ui/vendor/three/0.170.0/OrbitControls.js`
+
+페이지에서는 예:
+
+```html
+<script type="importmap">
+{
+  "imports": {
+    "three": "/assets/jcs-ui/vendor/three/0.170.0/three.module.js"
+  }
+}
+</script>
+```
+
+`OrbitControls.js`가 `from 'three'`를 쓰면 import map이 필요하거나, 컨트롤 파일 상단 import를 상대경로 `./three.module.js`로 맞춰야 한다. **CDN URL은 넣지 않는다.**
+
+**저장소 쪽:** 가능하면 Git에 `PocTrace.Web/wwwroot/assets/jcs-ui/vendor/three/0.170.0/`을 두고 Release 배포 시 `wwwroot` 통째 복사. SVDI에만 수동 넣어도 동일.
+
+**최소 파일:** MVP는 위 **2개 JS + LICENSE**면 충분. `three.min.js` UMD, examples 전체, docs, Draco wasm은 **넣지 않아도 됨**.
 
 ### 6.2 Vue 3 — **MVP 비권장·선택** (쓰려면 아래)
 
