@@ -24,7 +24,7 @@
       <button type="button" class="nav-item active" id="nav-trace" data-nav="trace" data-i18n="navPipe">Pipe 검수</button>
       <button type="button" class="nav-item" id="nav-demolition" data-nav="demolition" data-i18n="navDemo" hidden>철거</button>
       <button type="button" class="nav-item" id="nav-nozzle" data-nav="nozzle" data-i18n="navNozzle" hidden>노즐검수</button>
-      <p class="sidebar-label" data-i18n="navSpare">Spare 노즐</p>
+      <p class="sidebar-label" data-i18n="navSpare">노즐 분석</p>
       <button type="button" class="nav-item" id="nav-spare-heatmap" data-nav="spare-heatmap" data-i18n="navSpareHeatmap">Spare Nozzle Hitmap</button>
       <button type="button" class="nav-item" id="nav-what-if" data-nav="what-if" data-i18n="navWhatIf">Nozzle Matching</button>
       <p class="sidebar-label" data-i18n="navMore">기타</p>
@@ -323,6 +323,7 @@
         <div class="spare-heat-viewport" id="spareHeatViewport">
           <canvas id="spareHeatCanvas" width="960" height="520" aria-label="Spare Nozzle Hitmap"></canvas>
         </div>
+        <div class="spare-heat-legend-scale" id="spareHeatLegendScale" aria-label="Hitmap color legend"></div>
         <div class="spare-heat-legend" id="spareHeatLegend"></div>
       </div>
       <p class="hint" id="spareHeatHover"></p>
@@ -380,7 +381,7 @@
     <section class="panel-stack card panel" id="panel-what-if" role="tabpanel" data-panel="what-if" hidden>
       <div class="cache-mount" data-cache-for="what-if"></div>
       <p class="spare-line-guide" id="spareMatchLineGuide" hidden data-i18n="spareX2mOnly">Spare Nozzle Hitmap / Nozzle Matching은 X2-M(x2_m)만 지원합니다. 다른 Line은 사용할 수 없습니다.</p>
-      <p class="hint" data-i18n="whatIfBody">설비 Tag/건설코드로 빈 nozzle을 매칭합니다. 3-template·명칭 template·POC 0,0,0은 제외합니다. BDI(건설코드 일치)는 거리 제한 없이 우선합니다.</p>
+      <p class="hint" data-i18n="whatIfBody">설비 Tag/건설코드로 빈 nozzle을 매칭합니다. exhaust/foreline/electric·template·0,0,0 제외. BDI 일치 시 거리 제한 없음.</p>
       <div class="row gap">
         <label><span data-i18n="spareLookup">조회</span>
           <select id="spareLookupKind">
@@ -444,8 +445,11 @@
               <th data-i18n="spareColEqpName">Object Name</th>
               <th data-i18n="spareColEqpTag">Tag</th>
               <th data-i18n="spareColCode">건설코드</th>
+              <th data-i18n="spareColSub1">Subdivision1</th>
+              <th data-i18n="spareColSub2">Subdivision2</th>
               <th data-i18n="spareColEqpPoc">설비POC</th>
               <th>UT</th>
+              <th data-i18n="spareColUtGroup">UT Group</th>
               <th data-i18n="spareColEqpSize">설비Size</th>
               <th data-i18n="spareColEqpXyz">POC XYZ</th>
               <th data-i18n="spareColNozName">노즐Name</th>
@@ -532,6 +536,41 @@
     </div>
   </div>
 
+  <div class="modal-back spare-tile-modal" id="spareTileModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="spareTileTitle">
+      <div class="modal-head">
+        <h2 id="spareTileTitle">Tile nozzles</h2>
+        <button type="button" class="icon-close" id="spareTileClose" aria-label="닫기">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="hint" id="spareTileHint"></p>
+        <div class="row gap" style="margin-bottom:8px">
+          <button type="button" id="spareTileExcelBtn" data-i18n="excel">Excel 받기</button>
+        </div>
+        <div class="table-wrap">
+          <table class="spare-center-table" id="spareTileTable">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Tag</th>
+                <th>POC</th>
+                <th>InstanceId</th>
+                <th>UT</th>
+                <th>UT Group</th>
+                <th>BDI</th>
+                <th>Size</th>
+                <th>X</th>
+                <th>Y</th>
+                <th>Z</th>
+              </tr>
+            </thead>
+            <tbody id="spareTileRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     var I18N = {
       ko: {
@@ -541,9 +580,15 @@
         navPipe: "Pipe 검수",
         navDemo: "철거",
         navNozzle: "노즐검수",
-        navSpare: "Spare 노즐",
+        navSpare: "노즐 분석",
         navSpareHeatmap: "Spare Nozzle Hitmap",
         navWhatIf: "Nozzle Matching",
+        spareColSub1: "Subdivision1",
+        spareColSub2: "Subdivision2",
+        spareColUtGroup: "UT Group",
+        spareTilePopupTitle: "Tile nozzle {tx},{ty}",
+        spareTilePopupEmpty: "이 tile에 nozzle이 없습니다.",
+        spareHeatLegendTitle: "색상 기준 (많을수록 녹)",
         navSettings: "설정",
         pageTitlePipe: "Pipe 검수",
         pageTitleDemo: "철거",
@@ -555,7 +600,7 @@
         spareHeatmapLead: "X2-M Cache를 올린 뒤 Spare Nozzle Hitmap으로 빈 nozzle 용량을 봅니다.",
         whatIfLead: "X2-M Cache를 올린 뒤 main 설비 좌표로 빈 nozzle을 매칭합니다.",
         spareHeatmapBody: "X2-M Cache를 올린 뒤 Spare Nozzle Hitmap으로 빈 nozzle 용량을 봅니다. Spare가 많을수록 녹색입니다.",
-        whatIfBody: "설비 Tag/건설코드로 빈 nozzle을 매칭합니다. template·0,0,0 제외. BDI 일치 시 거리 제한 없음.",
+        whatIfBody: "설비 Tag/건설코드로 빈 nozzle을 매칭합니다. exhaust/foreline/electric·template·0,0,0 제외. BDI 일치 시 거리 제한 없음.",
         spareHeatmapPending: "",
         whatIfPending: "",
         spareUtFilter: "UT Filter",
@@ -780,9 +825,15 @@
         navPipe: "Pipe 检查",
         navDemo: "拆除",
         navNozzle: "管嘴检查",
-        navSpare: "Spare 管嘴",
+        navSpare: "管嘴分析",
         navSpareHeatmap: "Spare Nozzle Hitmap",
         navWhatIf: "Nozzle Matching",
+        spareColSub1: "Subdivision1",
+        spareColSub2: "Subdivision2",
+        spareColUtGroup: "UT Group",
+        spareTilePopupTitle: "Tile nozzle {tx},{ty}",
+        spareTilePopupEmpty: "该 tile 无 nozzle。",
+        spareHeatLegendTitle: "颜色基准（越多越绿）",
         navSettings: "设置",
         pageTitlePipe: "Pipe 检查",
         pageTitleDemo: "拆除",
@@ -794,7 +845,7 @@
         spareHeatmapLead: "载入 X2-M Cache 后以 Spare Nozzle Hitmap 查看空 nozzle 容量。",
         whatIfLead: "载入 X2-M Cache 后按 main 设备坐标匹配空 nozzle。",
         spareHeatmapBody: "载入 X2-M Cache 后查看 Spare Nozzle Hitmap。Spare 越多越绿，越少越红。",
-        whatIfBody: "用设备 Tag/建设代码匹配空 nozzle。排除 template 与 POC 0,0,0。BDI 一致时无距离限制。",
+        whatIfBody: "用设备 Tag/建设代码匹配空 nozzle。排除 exhaust/foreline/electric·template·0,0,0。BDI 一致时无距离限制。",
         spareHeatmapPending: "",
         whatIfPending: "",
         spareUtFilter: "UT Filter",
@@ -2413,6 +2464,7 @@
     var spareUgSelected = "";
     var spareMeta = { utilityNames: [], utilityGroupNames: [], utilitiesByGroup: {} };
     var spareMatchRowsCache = [];
+    var spareTilePopupRows = [];
 
     function isSpareLineSupported() {
       var db = selectedDbName();
@@ -2467,6 +2519,84 @@
       var g = Math.round(48 + 170 * t);
       var b = Math.round(48 * (1 - t) + 90 * t);
       return "rgb(" + r + "," + g + "," + b + ")";
+    }
+
+    function renderHeatLegendScale(maxV, metric) {
+      var box = $("spareHeatLegendScale");
+      if (!box) return;
+      var max = Math.max(1, Number(maxV) || 1);
+      var steps = [
+        { t: 0, label: "0" },
+        { t: 0.25, label: "≤" + Math.max(1, Math.round(max * 0.25)) },
+        { t: 0.5, label: "≤" + Math.max(1, Math.round(max * 0.5)) },
+        { t: 0.75, label: "≤" + Math.max(1, Math.round(max * 0.75)) },
+        { t: 1, label: max + "+" }
+      ];
+      var html = "<span>" + esc(t("spareHeatLegendTitle") || "Legend") + "</span>";
+      steps.forEach(function (s) {
+        html += "<span class=\"swatch\"><i style=\"background:" + heatColor(s.t) + "\"></i>"
+          + esc(s.label) + (metric === "size" ? " Size" : "") + "</span>";
+      });
+      box.innerHTML = html;
+    }
+
+    function csvEscape(v) {
+      var s = v == null ? "" : String(v);
+      if (/[",\n\r]/.test(s)) return "\"" + s.replace(/"/g, "\"\"") + "\"";
+      return s;
+    }
+
+    function openSpareTilePopup(tx, ty) {
+      var modal = $("spareTileModal");
+      if (!modal) return;
+      var nozzles = (spareHeatData && spareHeatData.nozzles) || [];
+      spareTilePopupRows = nozzles.filter(function (n) {
+        return Number(n.tx) === Number(tx) && Number(n.ty) === Number(ty);
+      });
+      if ($("spareTileTitle")) {
+        $("spareTileTitle").textContent = fill(t("spareTilePopupTitle") || "Tile {tx},{ty}", { tx: tx, ty: ty });
+      }
+      if ($("spareTileHint")) {
+        $("spareTileHint").textContent = spareTilePopupRows.length
+          ? ("n=" + spareTilePopupRows.length)
+          : (t("spareTilePopupEmpty") || "");
+      }
+      var body = $("spareTileRows");
+      if (body) {
+        body.innerHTML = "";
+        spareTilePopupRows.forEach(function (n) {
+          var tr = document.createElement("tr");
+          tr.innerHTML = "<td>" + esc(n.name || "") + "</td><td>" + esc(n.tag || "")
+            + "</td><td>" + esc(n.pocName || "") + "</td><td>" + esc(n.instanceId || "")
+            + "</td><td>" + esc(n.utility || "") + "</td><td>" + esc(n.utilityGroup || "")
+            + "</td><td>" + esc(n.bdi || "") + "</td><td>" + fmtNum(n.size)
+            + "</td><td>" + fmtNum(n.posX) + "</td><td>" + fmtNum(n.posY)
+            + "</td><td>" + fmtNum(n.posZ) + "</td>";
+          body.appendChild(tr);
+        });
+      }
+      modal.hidden = false;
+    }
+
+    function closeSpareTilePopup() {
+      if ($("spareTileModal")) $("spareTileModal").hidden = true;
+    }
+
+    function downloadSpareTileExcel() {
+      var rows = spareTilePopupRows || [];
+      var lines = ["Name,Tag,POC,InstanceId,UT,UT Group,BDI,Size,X,Y,Z"];
+      rows.forEach(function (n) {
+        lines.push([
+          n.name, n.tag, n.pocName, n.instanceId, n.utility, n.utilityGroup, n.bdi,
+          n.size, n.posX, n.posY, n.posZ
+        ].map(csvEscape).join(","));
+      });
+      var blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "SpareTileNozzles.csv";
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
     }
 
     function fillDatalist(listId, values) {
@@ -2666,8 +2796,9 @@
       ctx.fillText("Y ↑", 8, pad);
       if ($("spareHeatLegend")) {
         $("spareHeatLegend").textContent = (metric === "size" ? "SizeΣ max " : "Count max ")
-          + maxV + " · green=more spare · red=less";
+          + maxV + " · green=more spare · red=less · wheel=zoom · click=tile detail";
       }
+      renderHeatLegendScale(maxV, metric);
       canvas._spareAgg = { agg: agg, minTx: minTx, maxTx: maxTx, minTy: minTy, maxTy: maxTy, pad: pad, cellW: cellW, cellH: cellH, metric: metric };
       applySpareZoom();
     }
@@ -2857,16 +2988,16 @@
       tbody.innerHTML = "";
       var q = String(($("spareMatchSearch") && $("spareMatchSearch").value) || "").trim().toLowerCase();
       (rows || []).forEach(function (r) {
+        var skipped = r.gray || r.statusEn === "Skipped" || r.status === "제외" || r.status === "排除";
+        if (skipped) return;
         var blob = [
-          r.status, r.reason, r.eqpName, r.eqpTag, r.constructionCode, r.equipPocName, r.ut,
-          r.nozzleName, r.nozzleTag, r.nozzleBdi
+          r.status, r.reason, r.eqpName, r.eqpTag, r.constructionCode, r.sub1, r.sub2,
+          r.equipPocName, r.ut, r.utGroup, r.nozzleName, r.nozzleTag, r.nozzleBdi
         ].join(" ").toLowerCase();
         if (q && blob.indexOf(q) < 0) return;
         var tr = document.createElement("tr");
         var matched = r.statusEn === "Matched" || r.status === "매칭" || r.status === "匹配";
-        var skipped = r.gray || r.statusEn === "Skipped" || r.status === "제외" || r.status === "排除";
-        if (skipped) tr.style.color = "#8e8e93";
-        else if (!matched) tr.style.color = "#c0504d";
+        if (!matched) tr.style.color = "#c0504d";
         if (r.slaExceeded) tr.classList.add("sla-over");
         var xyz = matched || r.equipX != null
           ? (fmtNum(r.equipX) + ", " + fmtNum(r.equipY) + ", " + fmtNum(r.equipZ))
@@ -2874,7 +3005,9 @@
         tr.innerHTML = "<td>" + esc(r.status || "") + "</td><td>" + esc(r.reason || "")
           + "</td><td>" + esc(r.eqpName || "") + "</td><td>" + esc(r.eqpTag || "")
           + "</td><td>" + esc(r.constructionCode || "")
+          + "</td><td>" + esc(r.sub1 || "") + "</td><td>" + esc(r.sub2 || "")
           + "</td><td>" + esc(r.equipPocName || "") + "</td><td>" + esc(r.ut || "")
+          + "</td><td>" + esc(r.utGroup || "")
           + "</td><td>" + (r.equipSize != null ? fmtNum(r.equipSize) : "")
           + "</td><td>" + xyz
           + "</td><td>" + esc(r.nozzleName || r.nozzleTag || "")
@@ -3022,16 +3155,44 @@
         var hover = $("spareHeatHover");
         if (!meta || !hover) return;
         var rect = this.getBoundingClientRect();
-        var mx = (e.clientX - rect.left) * (this.width / rect.width);
-        var my = (e.clientY - rect.top) * (this.height / rect.height);
+        var mx = (e.clientX - rect.left) * (this.width / Math.max(1, rect.width));
+        var my = (e.clientY - rect.top) * (this.height / Math.max(1, rect.height));
         var tx = Math.floor((mx - meta.pad) / meta.cellW) + meta.minTx;
         var ty = meta.maxTy - Math.floor((my - meta.pad) / meta.cellH);
         var cell = meta.agg[tx + "|" + ty];
         if (!cell) { hover.textContent = ""; return; }
         hover.textContent = "TX " + tx + " · TY " + ty
           + " · nozzle " + cell.n + " · SizeΣ " + fmtNum(cell.size)
-          + (cell.ut.length ? " · " + cell.ut.slice(0, 4).join(", ") : "");
+          + (cell.ut.length ? " · " + cell.ut.slice(0, 4).join(", ") : "")
+          + " · click";
       };
+      $("spareHeatCanvas").onclick = function (e) {
+        var meta = this._spareAgg;
+        if (!meta) return;
+        var rect = this.getBoundingClientRect();
+        var mx = (e.clientX - rect.left) * (this.width / Math.max(1, rect.width));
+        var my = (e.clientY - rect.top) * (this.height / Math.max(1, rect.height));
+        var tx = Math.floor((mx - meta.pad) / meta.cellW) + meta.minTx;
+        var ty = meta.maxTy - Math.floor((my - meta.pad) / meta.cellH);
+        if (tx < meta.minTx || tx > meta.maxTx || ty < meta.minTy || ty > meta.maxTy) return;
+        openSpareTilePopup(tx, ty);
+      };
+    }
+    if ($("spareHeatViewport")) {
+      $("spareHeatViewport").addEventListener("wheel", function (e) {
+        if (!spareHeatData) return;
+        e.preventDefault();
+        var step = e.deltaY > 0 ? -0.1 : 0.1;
+        spareHeatZoom = Math.max(0.5, Math.min(4, Math.round((spareHeatZoom + step) * 100) / 100));
+        applySpareZoom();
+      }, { passive: false });
+    }
+    if ($("spareTileClose")) $("spareTileClose").onclick = closeSpareTilePopup;
+    if ($("spareTileExcelBtn")) $("spareTileExcelBtn").onclick = downloadSpareTileExcel;
+    if ($("spareTileModal")) {
+      $("spareTileModal").addEventListener("click", function (e) {
+        if (e.target === $("spareTileModal")) closeSpareTilePopup();
+      });
     }
     if ($("sparePreviewBtn")) $("sparePreviewBtn").onclick = runSparePreview;
     if ($("spareKey")) {

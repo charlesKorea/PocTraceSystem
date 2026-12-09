@@ -60,6 +60,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public string EquipmentName { get; set; }
         public string ConstructionCode { get; set; }
         public string Sub1Name { get; set; }
+        public string Sub2Name { get; set; }
         public Guid EquipPocId { get; set; }
         public string EquipPocName { get; set; }
         public string UtilityName { get; set; }
@@ -146,6 +147,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public int MaxNozzleCount { get; set; }
         public double MaxCapacitySizeSum { get; set; }
         public List<SpareHeatmapTile> Tiles { get; set; } = new List<SpareHeatmapTile>();
+        public List<SpareHeatmapNozzleDetail> Nozzles { get; set; } = new List<SpareHeatmapNozzleDetail>();
         public List<SpareHeatmapUtSummary> ByUtility { get; set; } = new List<SpareHeatmapUtSummary>();
         public List<SpareHeatmapUtSummary> ByUtilityGroup { get; set; } = new List<SpareHeatmapUtSummary>();
         public List<string> UtilityNames { get; set; } = new List<string>();
@@ -163,6 +165,25 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public string UtilityGroupName { get; set; }
         public int NozzleCount { get; set; }
         public double CapacitySizeSum { get; set; }
+    }
+
+    /// <summary>Hitmap 타일 클릭 팝업용 노즐 POC 상세.</summary>
+    public sealed class SpareHeatmapNozzleDetail
+    {
+        public int Tx { get; set; }
+        public int Ty { get; set; }
+        public Guid InstanceId { get; set; }
+        public Guid OwnerId { get; set; }
+        public string Name { get; set; }
+        public string Tag { get; set; }
+        public string PocName { get; set; }
+        public string UtilityName { get; set; }
+        public string UtilityGroupName { get; set; }
+        public string BimDesignInfo { get; set; }
+        public double Size { get; set; }
+        public double PosX { get; set; }
+        public double PosY { get; set; }
+        public double PosZ { get; set; }
     }
 
     public sealed class SpareHeatmapUtSummary

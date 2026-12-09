@@ -114,6 +114,10 @@ namespace PocTrace.Core.Engine.SpareNozzle
             return poc == null || !poc.Outlet.HasValue || poc.Outlet.Value == Guid.Empty;
         }
 
+        /// <summary>
+        /// Pipe 검수와 같이 노즐 연결 대상이 아닌 UT Group.
+        /// exhaust / foreline / electric(텍스트 포함) 제외.
+        /// </summary>
         public static bool IsExcludedUtGroup(string utilityGroupName)
         {
             if (string.IsNullOrWhiteSpace(utilityGroupName))
@@ -121,8 +125,35 @@ namespace PocTrace.Core.Engine.SpareNozzle
             string g = utilityGroupName.Trim();
             if (ContainsIgnoreCase(g, "exhaust"))
                 return true;
+            if (ContainsIgnoreCase(g, "electric"))
+                return true;
             string norm = NormalizeForeline(g);
             return norm.IndexOf("foreline", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        /// <summary>필터 목록용. "(empty)"·공백 UT/UG 이름은 제외.</summary>
+        public static bool IsFilterLabelEmpty(string label)
+        {
+            if (string.IsNullOrWhiteSpace(label))
+                return true;
+            string s = label.Trim();
+            return string.Equals(s, "(empty)", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(s, "empty", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Matching 대상 설비 POC: 배관설계가 노즐 연결이 필요한 POC.
+        /// exhaust/foreline/electric UT Group·좌표 0,0,0 제외 (Pipe Trace 제외 계열).
+        /// </summary>
+        public static bool IsMatchingTargetEquipPoc(PocData poc)
+        {
+            if (poc == null)
+                return false;
+            if (IsExcludedUtGroup(poc.UtilityGroupName))
+                return false;
+            if (!HasValidCoords(poc))
+                return false;
+            return true;
         }
 
         public static string NormalizeForeline(string text)
@@ -302,10 +333,11 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 case "Sub1NotMainOrSub": return "Sub1에 main/sub 없음";
                 case "TemplateExcluded": return "3-template 또는 명칭 template 제외";
                 case "NoPocs": return "설비 POC 없음";
-                case "ExcludedUtGroup": return "UT Group exhaust/foreline 제외";
+                case "ExcludedUtGroup": return "UT Group exhaust/foreline/electric 제외";
                 case "InvalidCoords": return "POC 좌표 없음(0,0,0)";
                 case "NoCandidateInRadius": return "반경 내 빈 노즐 없음";
                 case "CapacityExhausted": return "노즐 Size 용량 초과";
+                case "NotPipeDesignPoc": return "배관설계 노즐연결 대상 아님";
                 default: return reason;
             }
         }

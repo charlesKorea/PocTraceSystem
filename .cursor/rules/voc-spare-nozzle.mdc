@@ -5,8 +5,9 @@
 ## 확정 요약
 
 - 라인 `GraphCache_x2_m`, 캐시 **v16+** (BIM_DESIGN_INFO + spaces.bin).
-- Hitmap SPARE = POC `BimDesignInfo` 건설코드 `SPARE`. UT Group → UT **단일** 선택.
+- Hitmap SPARE = POC `BimDesignInfo` 건설코드 `SPARE`. UT Group → UT **단일** 선택. Filter에서 empty 제외.
+- Matching: exhaust/foreline/**electric** UT Group·template·0,0,0 제외. 제외행 표/Excel 미표시. Sub1/Sub2·UT Group 표시.
 - Matching BDI = 같은 POC `BIM_DESIGN_INFO` 건설코드 일치 → 거리 제한 없음. 노즐 POC 중복 매핑 없음.
-- Size·exhaust/foreline 제외 유지. template·0,0,0 제외.
 - 반경 기본 50000 / min 1000 / max 500000 mm.
 - `NozzleStartResolver` **재사용 금지**.
+- 사이드바 그룹명: **노즐 분석**. history 링크에 `data-nav` 필수.

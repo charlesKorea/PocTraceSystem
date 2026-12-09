@@ -1073,6 +1073,23 @@ namespace PocTrace.Web
                     nozzleCount = t.NozzleCount,
                     capacitySizeSum = t.CapacitySizeSum
                 }).ToList(),
+                nozzles = report.Nozzles.Take(20000).Select(n => new
+                {
+                    tx = n.Tx,
+                    ty = n.Ty,
+                    instanceId = n.InstanceId.ToString(),
+                    ownerId = n.OwnerId.ToString(),
+                    name = n.Name,
+                    tag = n.Tag,
+                    pocName = n.PocName,
+                    utility = n.UtilityName,
+                    utilityGroup = n.UtilityGroupName,
+                    bdi = n.BimDesignInfo,
+                    size = n.Size,
+                    posX = n.PosX,
+                    posY = n.PosY,
+                    posZ = n.PosZ
+                }).ToList(),
                 spaces = report.Spaces.Select(s => new
                 {
                     spaceName = s.SpaceName,
@@ -1083,7 +1100,8 @@ namespace PocTrace.Web
                     sizeY = s.SizeY,
                     sizeZ = s.SizeZ
                 }).ToList(),
-                tilesTruncated = report.Tiles.Count > 5000
+                tilesTruncated = report.Tiles.Count > 5000,
+                nozzlesTruncated = report.Nozzles.Count > 20000
             };
         }
 
@@ -1262,7 +1280,9 @@ namespace PocTrace.Web
                 unmatched = report.UnmatchedCount,
                 slaExceeded = report.SlaExceededCount,
                 warnings = report.Warnings,
-                rows = report.Rows.Select(r => new
+                rows = report.Rows
+                    .Where(r => r.Status != SpareMatchStatus.Skipped && !r.GrayExcluded)
+                    .Select(r => new
                 {
                     status = string.IsNullOrEmpty(r.StatusTextKo) ? r.StatusText : r.StatusTextKo,
                     statusEn = r.StatusText,
@@ -1274,6 +1294,7 @@ namespace PocTrace.Web
                     eqpNumericId = r.EquipmentNumericId == 0 ? (long?)null : r.EquipmentNumericId,
                     constructionCode = r.ConstructionCode,
                     sub1 = r.Sub1Name,
+                    sub2 = r.Sub2Name,
                     equipPocId = r.EquipPocId == Guid.Empty ? null : r.EquipPocId.ToString(),
                     equipPocName = r.EquipPocName,
                     ut = r.UtilityName,

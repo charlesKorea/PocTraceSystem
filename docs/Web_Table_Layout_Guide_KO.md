@@ -11,7 +11,7 @@
 
 | 증상 | 원인 | 고친 방법 |
 |------|------|-----------|
-| 스크롤하면 본문 글자가 머리글 뒤로 비쳐 보임 | `th`의 배경이 반투명(`--chip`)이라 `position: sticky`인 머리글 뒤가 비침 | `th`에 불투명 바탕(`--card-solid`)을 깔고 그 위에 `--chip`을 `linear-gradient`로 덮음 |
+| 스크롤하면 본문 글자가 머리글 뒤로 비쳐 보임 | `th` 배경 반투명·`border-collapse:collapse`·낮은 z-index | `border-collapse: separate`, `thead`/`th` sticky z-index≥5, 불투명 `--card-solid`+`--chip` gradient |
 | 열 폭이 좁아 한 글자씩 줄바꿈 | 표 `width:100%`만 주어 긴 값이 있는 열이 다른 열을 눌러 버림 | 표 `min-width: max-content`, 셀 `white-space: nowrap`. 긴 문장 열만 `cell-wrap`으로 줄바꿈 허용 |
 | 표가 카드 밖으로 밀려남 | `grid`의 칸은 `min-width: auto`라 안의 표 폭만큼 늘어남 | `.grid-2 > * { min-width: 0 }`, `.card { min-width: 0 }`, `grid-template-columns: minmax(0, 1fr)` |
 | 머리글 칸 수와 본문 칸 수가 다름 | 행마다 셀 수가 다른 데이터를 그대로 그림 | 그리기 전에 최대 열 수를 구해 머리글과 모든 행을 같은 수로 맞춤 (`paintDemoResult`) |

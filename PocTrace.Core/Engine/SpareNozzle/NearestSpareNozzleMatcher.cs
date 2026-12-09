@@ -57,10 +57,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
             {
                 if (!SpareNozzleRules.IsNozzleTargetEquipment(eq))
                 {
-                    string reason = SpareNozzleRules.IsDeleteConstruction(eq.ConstructionCode)
-                        ? "DeleteConstruction"
-                        : (SpareNozzleRules.IsTemplateExcluded(eq) ? "TemplateExcluded" : "Sub1NotMainOrSub");
-                    report.Rows.Add(SkipEquipmentRow(eq, reason));
+                    // 제외 행은 표/Excel에 넣지 않음 (KPI skipped만 증가)
                     report.SkippedCount++;
                     continue;
                 }
@@ -78,23 +75,17 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     continue;
                 }
 
+                int matchedPocs = 0;
                 foreach (var poc in pocs)
                 {
-                    if (SpareNozzleRules.IsExcludedUtGroup(poc.UtilityGroupName))
+                    // Pipe Trace 계열: exhaust/foreline/electric·좌표 0,0,0 제외. 표에 제외행 미표시.
+                    if (!SpareNozzleRules.IsMatchingTargetEquipPoc(poc))
                     {
-                        report.Rows.Add(SkipPocRow(eq, poc, request, "ExcludedUtGroup", gray: true));
                         report.SkippedCount++;
                         continue;
                     }
 
-                    // VOC: POC XYZ 0,0,0 은 매칭 제외 (오프셋만으로 살리지 않음)
-                    if (!SpareNozzleRules.HasValidCoords(poc))
-                    {
-                        report.Rows.Add(SkipPocRow(eq, poc, request, "InvalidCoords", gray: true));
-                        report.SkippedCount++;
-                        continue;
-                    }
-
+                    matchedPocs++;
                     double ex = poc.PosX + request.OffsetX;
                     double ey = poc.PosY + request.OffsetY;
                     double ez = poc.PosZ + request.OffsetZ;
@@ -159,6 +150,11 @@ namespace PocTrace.Core.Engine.SpareNozzle
                             report.SlaExceededCount++;
                     }
                 }
+
+                if (matchedPocs == 0 && pocs.Count > 0)
+                {
+                    // 모든 POC가 electric/exhaust 등으로 제외되면 설비 단위 Unmatched 행도 넣지 않음
+                }
             }
 
             return report;
@@ -180,6 +176,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
             var ugMap = new Dictionary<string, SpareHeatmapUtSummary>(StringComparer.OrdinalIgnoreCase);
             var allUt = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var allUg = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var nozzles = new List<SpareHeatmapNozzleDetail>();
 
             foreach (var poc in EnumerateHitmapSparePocs())
             {
@@ -188,8 +185,11 @@ namespace PocTrace.Core.Engine.SpareNozzle
 
                 string ut = string.IsNullOrWhiteSpace(poc.UtilityName) ? "(empty)" : poc.UtilityName.Trim();
                 string ug = string.IsNullOrWhiteSpace(poc.UtilityGroupName) ? "(empty)" : poc.UtilityGroupName.Trim();
-                allUt.Add(ut);
-                allUg.Add(ug);
+                // Filter 목록에서 empty 제외 (데이터 집계는 유지)
+                if (!SpareNozzleRules.IsFilterLabelEmpty(ut))
+                    allUt.Add(ut);
+                if (!SpareNozzleRules.IsFilterLabelEmpty(ug))
+                    allUg.Add(ug);
 
                 // 단일 선택: UT Group 먼저, 그 안 UT.
                 if (ugFilter != null && !string.Equals(ug, ugFilter, StringComparison.OrdinalIgnoreCase))
@@ -219,6 +219,26 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 cell.NozzleCount++;
                 cell.CapacitySizeSum += poc.Size > 0 ? poc.Size : 1;
 
+                NodeInfo owner;
+                _cache.TryGetNode(poc.OwnerId, out owner);
+                nozzles.Add(new SpareHeatmapNozzleDetail
+                {
+                    Tx = tx,
+                    Ty = ty,
+                    InstanceId = poc.InstanceId,
+                    OwnerId = poc.OwnerId,
+                    Name = owner != null ? owner.Name : null,
+                    Tag = owner != null ? owner.Tag : null,
+                    PocName = poc.PocName,
+                    UtilityName = ut,
+                    UtilityGroupName = ug,
+                    BimDesignInfo = poc.BimDesignInfo,
+                    Size = poc.Size,
+                    PosX = poc.PosX,
+                    PosY = poc.PosY,
+                    PosZ = poc.PosZ
+                });
+
                 SpareHeatmapUtSummary sum;
                 if (!utMap.TryGetValue(ut, out sum))
                 {
@@ -243,6 +263,11 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 .ThenBy(t => t.UtilityName, StringComparer.OrdinalIgnoreCase)
                 .ToList();
             report.TileCount = report.Tiles.Count;
+            report.Nozzles = nozzles
+                .OrderBy(n => n.Tx)
+                .ThenBy(n => n.Ty)
+                .ThenBy(n => n.InstanceId)
+                .ToList();
             report.ByUtility = utMap.Values
                 .OrderByDescending(u => u.NozzleCount)
                 .ThenBy(u => u.UtilityName, StringComparer.OrdinalIgnoreCase)
@@ -276,13 +301,16 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     continue;
                 string ut = string.IsNullOrWhiteSpace(poc.UtilityName) ? "(empty)" : poc.UtilityName.Trim();
                 string ug = string.IsNullOrWhiteSpace(poc.UtilityGroupName) ? "(empty)" : poc.UtilityGroupName.Trim();
+                if (SpareNozzleRules.IsFilterLabelEmpty(ug))
+                    continue;
                 HashSet<string> set;
                 if (!byGroup.TryGetValue(ug, out set))
                 {
                     set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                     byGroup[ug] = set;
                 }
-                set.Add(ut);
+                if (!SpareNozzleRules.IsFilterLabelEmpty(ut))
+                    set.Add(ut);
             }
             meta.UtilityGroupNames = byGroup.Keys.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
             meta.UtilitiesByGroup = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
@@ -363,15 +391,10 @@ namespace PocTrace.Core.Engine.SpareNozzle
                         PosX = poc.PosX,
                         PosY = poc.PosY,
                         PosZ = poc.PosZ,
-                        ExcludedUtGroup = SpareNozzleRules.IsExcludedUtGroup(poc.UtilityGroupName)
+                        ExcludedUtGroup = !SpareNozzleRules.IsMatchingTargetEquipPoc(poc)
                     });
                 }
-                item.DefaultPoc = item.Pocs.FirstOrDefault(x => !x.ExcludedUtGroup && SpareNozzleRules.HasValidCoords(new PocData
-                {
-                    PosX = x.PosX,
-                    PosY = x.PosY,
-                    PosZ = x.PosZ
-                })) ?? item.Pocs.FirstOrDefault();
+                item.DefaultPoc = item.Pocs.FirstOrDefault(x => !x.ExcludedUtGroup) ?? item.Pocs.FirstOrDefault();
                 preview.Equipment.Add(item);
             }
             return preview;
@@ -543,6 +566,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 EquipmentName = eq.Name,
                 ConstructionCode = eq.ConstructionCode,
                 Sub1Name = eq.Sub1Name,
+                Sub2Name = eq.Sub2Name,
                 EquipNodeX = eq.PosX,
                 EquipNodeY = eq.PosY,
                 EquipNodeZ = eq.PosZ

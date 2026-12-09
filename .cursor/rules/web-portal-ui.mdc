@@ -22,12 +22,12 @@ alwaysApply: false
 | Pipe 검수 | 기존 배관 Trace / POC trace |
 | 철거 | 철거검수 |
 | 노즐검수 | 노즐 추적 |
-| Spare 용량 히트맵 | `data-nav="spare-heatmap"`. **Spare Nozzle Hitmap** canvas 주 결과 + UT 요약·타일 보조 표. VOC §7-2 |
-| 노즐 매칭 시뮬레이터 | `data-nav="what-if"`(해시 유지). 표시명 What-if→시뮬레이터. main Sub1 좌표 기본·ΔXYZ·한글 표·HTML 3D. VOC §7-3 |
-| 검수 기록 | `history.html` |
+| Spare Nozzle Hitmap | `data-nav="spare-heatmap"`. Hitmap canvas + UT 요약·타일 표·색상 범례·휠 줌·타일 클릭 팝업 |
+| Nozzle Matching | `data-nav="what-if"`(해시 유지). main Sub1 좌표·ΔXYZ·매칭 표(제외행 숨김) |
+| 검수 기록 | `history.html` — 사이드바 링크에 `data-nav` 필수(아이콘 mask) |
 | 설정 | 테마·언어·도움말·향후 설정 확장 슬롯 |
 
-Spare 두 메뉴는 사이드바 **Spare 노즐** 그룹에 둔다. `history.html`도 동일 링크(`/#spare-heatmap`, `/#what-if`)를 맞춘다. **VOC UX는 기존 Web 통합**(단독 Spare UI 분리 비권장). 상세: `docs/VOC_Spare_Nozzle_Impl_Guide_KO.md`, `docs/VOC_Web_UX_Review_KO.md`, `.cursor/rules/voc-spare-nozzle.mdc`.
+Hitmap/Matching 메뉴는 사이드바 **노즐 분석** 그룹에 둔다. `history.html`도 동일 링크·`data-nav`를 맞춘다. 상세: `docs/SPARE_NOZZLE_KO.md`, `.cursor/rules/voc-spare-nozzle.mdc`.
 
 ## Cache 로드
 

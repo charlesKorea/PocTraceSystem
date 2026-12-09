@@ -13,7 +13,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 var ws = package.Workbook.Worksheets.Add("NozzleMatching");
                 string[] headers =
                 {
-                    "상태", "사유", "설비Tag", "설비Name", "건설코드", "Sub1", "설비NumericId",
+                    "상태", "사유", "설비Tag", "설비Name", "건설코드", "Subdivision1", "Subdivision2", "설비NumericId",
                     "설비POC", "UT", "UTGroup", "설비POC_Size",
                     "설비POC_X", "설비POC_Y", "설비POC_Z",
                     "설비삽입점_X", "설비삽입점_Y", "설비삽입점_Z",
@@ -34,6 +34,9 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     for (int i = 0; i < report.Rows.Count; i++)
                     {
                         var r = report.Rows[i];
+                        // 제외(Skipped) 행은 Excel에도 넣지 않음
+                        if (r.Status == SpareMatchStatus.Skipped || r.GrayExcluded)
+                            continue;
                         int col = 1;
                         ws.Cells[row, col++].Value = string.IsNullOrEmpty(r.StatusTextKo) ? r.StatusText : r.StatusTextKo;
                         ws.Cells[row, col++].Value = string.IsNullOrEmpty(r.ExcludeReasonKo) ? r.ExcludeReason : r.ExcludeReasonKo;
@@ -41,6 +44,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
                         ws.Cells[row, col++].Value = r.EquipmentName;
                         ws.Cells[row, col++].Value = r.ConstructionCode;
                         ws.Cells[row, col++].Value = r.Sub1Name;
+                        ws.Cells[row, col++].Value = r.Sub2Name;
                         ws.Cells[row, col++].Value = r.EquipmentNumericId == 0 ? "" : (object)r.EquipmentNumericId;
                         ws.Cells[row, col++].Value = r.EquipPocName;
                         ws.Cells[row, col++].Value = r.UtilityName;

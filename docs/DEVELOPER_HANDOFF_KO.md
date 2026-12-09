@@ -96,7 +96,7 @@ GraphLoaderRepository → GraphCacheManager
 - 한글/중문 사용자 필터: UTF-8 Base64URL `user64` + Unicode NFC.
 - Admin 권한 사용자 검수 기록 제외.
 - 상위 2개 오류 추이: 최신 이력일 기준 최근 1개월; 1,000 이상 3.8k 형식.
-- **Spare Nozzle Hitmap / Nozzle Matching** (`x2_m` only, GraphCache **v16**): UT Group→UT 단일선택·자동완성, SPARE=`BIM_DESIGN_INFO` 건설코드 SPARE, BDI는 POC 속성·거리 무제한·노즐 중복 없음, `spaces.bin` 구역, HTML 3D Space. 확정: `docs/SPARE_NOZZLE_KO.md`.
+- **Spare Nozzle Hitmap / Nozzle Matching** (`x2_m`, GraphCache **v16**): 사이드바 **노즐 분석**. Hitmap empty filter 제외·휠줌·색상 범례·타일 클릭 팝업. Matching은 electric/exhaust/foreline 제외·제외행 숨김·Sub1/Sub2·UT Group. 확정: `docs/SPARE_NOZZLE_KO.md`.
 
 ### DDW SQL / 캐시 연구
 

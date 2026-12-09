@@ -38,7 +38,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
             sb.Append("<table><thead><tr>");
             string[] heads =
             {
-                "상태", "사유", "설비Tag", "설비Name", "건설코드", "설비POC", "UT", "설비Size",
+                "상태", "사유", "설비Tag", "설비Name", "건설코드", "Subdivision1", "Subdivision2",
+                "설비POC", "UT", "UT Group", "설비Size",
                 "POC_XYZ", "노즐Name", "노즐Numeric", "노즐Size", "거리(m)", "점수", "SLA", "BDI", "노즐BDI"
             };
             for (int i = 0; i < heads.Length; i++)
@@ -53,19 +54,24 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 for (int i = 0; i < report.Rows.Count; i++)
                 {
                     var r = report.Rows[i];
+                    if (r.Status == SpareMatchStatus.Skipped || r.GrayExcluded)
+                        continue;
                     string status = string.IsNullOrEmpty(r.StatusTextKo) ? r.StatusText : r.StatusTextKo;
                     string reason = string.IsNullOrEmpty(r.ExcludeReasonKo) ? r.ExcludeReason : r.ExcludeReasonKo;
                     string cls = r.Status == SpareMatchStatus.Matched
                         ? (r.SlaExceeded ? "fail" : "")
-                        : (r.Status == SpareMatchStatus.Skipped || r.GrayExcluded ? "skip" : "fail");
+                        : "fail";
                     sb.Append("<tr class=\"").Append(cls).Append("\">");
                     sb.Append("<td>").Append(Esc(status)).Append("</td>");
                     sb.Append("<td>").Append(Esc(reason)).Append("</td>");
                     sb.Append("<td>").Append(Esc(r.EquipmentTag)).Append("</td>");
                     sb.Append("<td>").Append(Esc(r.EquipmentName)).Append("</td>");
                     sb.Append("<td>").Append(Esc(r.ConstructionCode)).Append("</td>");
+                    sb.Append("<td>").Append(Esc(r.Sub1Name)).Append("</td>");
+                    sb.Append("<td>").Append(Esc(r.Sub2Name)).Append("</td>");
                     sb.Append("<td>").Append(Esc(r.EquipPocName)).Append("</td>");
                     sb.Append("<td>").Append(Esc(r.UtilityName)).Append("</td>");
+                    sb.Append("<td>").Append(Esc(r.UtilityGroupName)).Append("</td>");
                     sb.Append("<td>").Append(Num(r.EquipSize)).Append("</td>");
                     sb.Append("<td>").Append(Num(r.EquipX)).Append(", ").Append(Num(r.EquipY)).Append(", ").Append(Num(r.EquipZ)).Append("</td>");
                     sb.Append("<td>").Append(Esc(r.NozzleName)).Append("</td>");
@@ -78,12 +84,12 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     sb.Append("<td>").Append(Esc(r.NozzleBdiConstructionCode)).Append("</td>");
                     sb.Append("</tr>");
 
-                    if (r.Status == SpareMatchStatus.Matched || r.GrayExcluded)
+                    if (r.Status == SpareMatchStatus.Matched)
                     {
                         if (!first) scene.Append(",");
                         first = false;
                         scene.Append("{");
-                        scene.Append("\"s\":\"").Append(r.Status == SpareMatchStatus.Matched ? "m" : "g").Append("\",");
+                        scene.Append("\"s\":\"m\",");
                         scene.Append("\"ex\":").Append(Num(r.EquipX)).Append(",\"ey\":").Append(Num(r.EquipY)).Append(",\"ez\":").Append(Num(r.EquipZ)).Append(",");
                         scene.Append("\"nx\":").Append(Num(r.NozzleX)).Append(",\"ny\":").Append(Num(r.NozzleY)).Append(",\"nz\":").Append(Num(r.NozzleZ)).Append(",");
                         scene.Append("\"et\":\"").Append(Js(r.EquipmentTag)).Append("\",");
