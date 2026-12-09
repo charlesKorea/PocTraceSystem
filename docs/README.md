@@ -11,6 +11,7 @@
 | `WORKFLOW_KO.md` | main 반영·브랜치 |
 | `DDW_OVERVIEW_KO.md` | DDW `x2_m`·캐시 v16 요약 |
 | `SPARE_NOZZLE_KO.md` | Spare Hitmap / Nozzle Matching 확정 규칙 |
+| `DIGITAL_TWIN_FEASIBILITY_KO.md` | Digital Twin 설계서 ↔ 현재 코드 난이도·가능·오프라인 반입 |
 | `../AGENTS.md` | Cursor Agent 진입점 |
 
 ## 사용자·검수 카탈로그
