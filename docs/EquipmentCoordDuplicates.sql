@@ -9,7 +9,9 @@
 --
 -- 「설비」모수: Subdivision1 이 아래 네 값만 (대소문자·공백 trim 무시)
 --   1-MAIN TOOL, 2-SUB TOOL, 4-PCS, 7-FACILITY
--- COMPOSITE_YN / PARENT 강제하지 않는다.
+-- 콤비설비: 여러 설비가 모여 하나인 경우 대표 1건만 집계한다.
+--   대표 = tb_modelinstances.PARENT_INSTANCE_ID 가 NULL 또는 전부 0(0x00…00)
+--   부속 = PARENT_INSTANCE_ID 가 유효 GUID → 수량·중복 집계에서 제외
 -- 제외: Nozzle·Damper·Architecture·Structure·피팅형 MODEL_TYPE,
 --       이름에 nozzle/노즐, 건설코드 Delete, (0,0,0), POSZ>=100000
 --
@@ -113,6 +115,12 @@ WHERE mi.version_sequence < 1000000000
         N'2-sub tool',
         N'4-pcs',
         N'7-facility'
+      )
+  -- 콤비 대표만: PARENT 없거나 전부 0. 유효 PARENT 는 부속 → 제외
+  AND (
+        mi.PARENT_INSTANCE_ID IS NULL
+        OR CONVERT(uniqueidentifier, mi.PARENT_INSTANCE_ID)
+           = CONVERT(uniqueidentifier, 0x00000000000000000000000000000000)
       )
   -- 노즐·댐퍼·건축·구조·피팅형 MODEL_TYPE 제외
   AND (
