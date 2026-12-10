@@ -7,7 +7,15 @@
 -- Material: TB_MODELINSTANCES.MATERIAL_ID → TB_MATERIALS.DISPLAY_NM (LEFT JOIN).
 -- Size: POC DIAMETER/WIDTH, 없으면 템플릿 PIPESIZE.
 --
--- 사용: 1) #ids 에 GUID 문자열을 INSERT 한 뒤 2) 아래 SELECT 실행.
+-- ========== Excel A열 230행 넣는 법 (권장) ==========
+-- 1) Excel A열 GUID만 복사 (Ctrl+C).
+-- 2) 아래 @guid_list = N' ... ' 안쪽을 비우고 붙여넣기.
+--    줄바꿈 그대로 두면 된다. 한 줄에 하나.
+-- 3) 스크립트 전체 실행.
+--
+-- 대안) Excel B2에 수식 후 B열 복사 → INSERT VALUES 로 붙여넣기:
+--   ="    (CONVERT(uniqueidentifier, N'"&A2&"')),"
+--
 -- SSMS에서 스크립트 전체를 실행한다.
 
 SET NOCOUNT ON;
@@ -18,15 +26,37 @@ CREATE TABLE #ids (
     model_instance_id uniqueidentifier NOT NULL PRIMARY KEY
 );
 
--- ▼ 여기 GUID 목록을 채운다 (DDW 화면 표시값, 하이픈 GUID).
-INSERT INTO #ids (model_instance_id) VALUES
-    (CONVERT(uniqueidentifier, N'00000000-0000-0000-0000-000000000000'));
-    -- (CONVERT(uniqueidentifier, N'00a44000-....-....-....-............')),
-    -- (CONVERT(uniqueidentifier, N'........-....-....-....-............'));
+-- ▼ Excel A열을 여기 안쪽에 한 번에 붙여넣는다 (줄바꿈 유지).
+DECLARE @guid_list nvarchar(max) = N'
+00000000-0000-0000-0000-000000000000
+';
 
--- 위 샘플 0 GUID 행은 지우고 실제 id만 남긴다.
-DELETE FROM #ids
-WHERE model_instance_id = CONVERT(uniqueidentifier, N'00000000-0000-0000-0000-000000000000');
+-- 줄바꿈 정규화 + {GUID} 형태 제거
+SET @guid_list = REPLACE(@guid_list, NCHAR(13) + NCHAR(10), NCHAR(10));
+SET @guid_list = REPLACE(@guid_list, NCHAR(13), NCHAR(10));
+SET @guid_list = REPLACE(@guid_list, N'{', N'');
+SET @guid_list = REPLACE(@guid_list, N'}', N'');
+
+;WITH raw_lines AS (
+    SELECT LTRIM(RTRIM(T.c.value(N'.', N'nvarchar(100)'))) AS guid_text
+    FROM (
+        SELECT CONVERT(xml, N'<r><i>' + REPLACE(@guid_list, NCHAR(10), N'</i><i>') + N'</i></r>') AS x
+    ) AS X
+    CROSS APPLY X.x.nodes(N'/r/i') AS T(c)
+),
+clean AS (
+    SELECT guid_text
+    FROM raw_lines
+    WHERE LEN(guid_text) = 36
+      AND guid_text NOT LIKE N'%[^0-9A-Fa-f-]%'
+      AND guid_text <> N'00000000-0000-0000-0000-000000000000'
+)
+INSERT INTO #ids (model_instance_id)
+SELECT DISTINCT CONVERT(uniqueidentifier, guid_text)
+FROM clean;
+
+-- 몇 건 들어갔는지 확인
+SELECT COUNT(1) AS id_count FROM #ids;
 
 SELECT
     CONVERT(nvarchar(36), CONVERT(uniqueidentifier, mi.INSTANCE_ID)) AS model_instance_id,
