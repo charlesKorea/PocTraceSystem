@@ -29,7 +29,7 @@
 
 ## SQL (SSMS)
 
-`docs/queries/` — `EquipmentCoordDuplicates.sql`, `MiddleForeline*.sql`, `DDW_UserVersionAudit.sql`, `TbSpace_Select.sql`
+`docs/queries/` — `EquipmentCoordDuplicates.sql`, `MiddleForeline*.sql`, `DDW_UserVersionAudit.sql`, `TbSpace_Select.sql`, `ModelInstancePocList.sql`
 
 ## 참고·초안 (현재 기준과 다를 수 있음)
 
