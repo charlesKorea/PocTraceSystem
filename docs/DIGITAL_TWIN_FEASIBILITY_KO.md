@@ -231,7 +231,7 @@ X:\jHOOK\Apps\PocTrace\   ← PocTrace.Web.exe, Core.dll 이 있는 곳
 
 **현재 코드 제약:** `PortalServer`는 정적 파일로 `/assets/jcs-ui/`와 `/assets/fonts/`만 연다.  
 그래서 three는 **`wwwroot\assets\jcs-ui\vendor\three\`** 아래에 둬야 브라우저가 받는다.  
-(`wwwroot\vendor\three\`만 만들면 파일은 있어도 **404** — 서버 화이트리스트에 없음.)
+(`wwwroot\vendor\three\`만 만들면 파일은 있어도 **404** — PortalServer 정적 경로 허용 목록에 없음.)
 
 **인터넷 PC → 반입 후 풀기**
 
