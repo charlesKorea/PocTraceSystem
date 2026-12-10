@@ -16,8 +16,8 @@
 |------|------|------|
 | Scene | POC↔POC **직선** Pipe + 설비 **800mm 박스** + POC 구체 | Elbow 박스는 seed POC 군집 중심. Node.Pos와 다를 수 있음(주황 표식+점선) |
 | Coordinate Trust | `unverified` 배지·축/Grid | 축·원점 실측 전. 추측 승인 없음 |
-| Connection Health | Open POC, 좌표 의심, endpoint 부족 등 | **Readiness**만. 설계/설치 점수 아님 |
-| Journey Replay | TraceEngine 분기·step 강조·누적 재생 | Scene 밖 Pipe는 `overlayGeometry` 임시 표시 |
+| Connection Health | Open POC, 좌표 의심, endpoint 부족 등 | **Readiness**만. DDW는 `connected_poc_id`/배관 endpoint로 연결 판정(S5D outlet 열 아님). 미연결만 warn/info |
+| Journey Replay | TraceEngine 분기·step 강조·누적 재생 | Trace 없으면 ▶ 시 자동 Trace. Scene 밖 Pipe는 `overlayGeometry` 임시 표시. 박스=설비·구=POC·직선=배관·점선=미연결 소유 스텁 |
 | Space Navigator | 캐시 Space 박스 | 건축 룸 경계 단정 금지 |
 | Design Change | Pipe.`OpTime` 최근 변경 | Snapshot Diff 아님 |
 | Spare 3D Finder | `/api/spare/match` 결과 점 | Matching 재사용 |

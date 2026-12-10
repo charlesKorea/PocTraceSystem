@@ -124,6 +124,8 @@ namespace PocTrace.NozzleTrace.Jobs
 
         var spaces = tuple.Item8;
 
+        var utCompat = tuple.Item9;
+
 
 
         if (nodes == null)
@@ -166,6 +168,8 @@ namespace PocTrace.NozzleTrace.Jobs
               buildReverseGraphIndex: false);
 
             services.CacheManager.SetSpaces(spaces);
+
+            services.CacheManager.SetUtilityCompatible(utCompat);
 
             var nodeList = nodes as IList<NodeInfo> ?? nodes.ToList();
 

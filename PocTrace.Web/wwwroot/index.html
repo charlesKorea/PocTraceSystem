@@ -409,8 +409,9 @@
           </select>
         </label>
         <label class="grow"><span data-i18n="spareKey">키</span>
-          <input id="spareKey" type="text" data-i18n-placeholder="spareKeyPh" placeholder="설비 Tag 또는 건설코드" />
+          <input id="spareKey" type="text" list="spareRecentKeys" data-i18n-placeholder="spareKeyPh" placeholder="설비 Tag 또는 건설코드" autocomplete="off" />
         </label>
+        <datalist id="spareRecentKeys"></datalist>
         <button type="button" id="sparePreviewBtn" data-i18n="sparePreviewRun">main 좌표 불러오기</button>
       </div>
       <div class="row gap spare-main-coords">
@@ -511,8 +512,9 @@
           </select>
         </label>
         <label class="grow"><span data-i18n="spareKey">키</span>
-          <input id="twinKey" type="text" data-i18n-placeholder="spareKeyPh" placeholder="설비 Tag 또는 건설코드" />
+          <input id="twinKey" type="text" list="twinRecentKeys" data-i18n-placeholder="spareKeyPh" placeholder="설비 Tag 또는 건설코드" autocomplete="off" />
         </label>
+        <datalist id="twinRecentKeys"></datalist>
         <button type="button" id="twinSearchBtn" data-i18n="twinSearchRun">검색</button>
         <label><span data-i18n="twinRange">범위</span>
           <select id="twinRangePreset">
@@ -1500,6 +1502,9 @@
     var JOB_KEY = "poc_last_job";
     var JOBS_KEY = "poc_recent_jobs";
     var TAGS_KEY = "poc_recent_tags";
+    var SPARE_KEYS_KEY = "poc_spare_recent_keys";
+    var TWIN_KEYS_KEY = "poc_twin_recent_keys";
+    var PIPE_OPTS_KEY = "poc_pipe_opts";
     var DB_KEY = "poc_db";
 
     function $(id) { return document.getElementById(id); }
@@ -2060,6 +2065,49 @@
       localStorage.setItem(TAGS_KEY, JSON.stringify(list));
       paintRecentTags();
     }
+    function paintRecentKeyList(storageKey, datalistId) {
+      var list = $(datalistId);
+      if (!list) return;
+      list.innerHTML = "";
+      var keys = readJson(storageKey, []);
+      if (!Array.isArray(keys)) return;
+      keys.forEach(function (key) {
+        var opt = document.createElement("option");
+        opt.value = key;
+        list.appendChild(opt);
+      });
+    }
+    function rememberRecentKey(storageKey, datalistId, key) {
+      var value = String(key || "").trim();
+      if (!value) return;
+      var list = readJson(storageKey, []);
+      if (!Array.isArray(list)) list = [];
+      list = [value].concat(list.filter(function (item) {
+        return String(item).toLowerCase() !== value.toLowerCase();
+      })).slice(0, 12);
+      localStorage.setItem(storageKey, JSON.stringify(list));
+      paintRecentKeyList(storageKey, datalistId);
+    }
+    function rememberSpareKey(key) {
+      rememberRecentKey(SPARE_KEYS_KEY, "spareRecentKeys", key);
+    }
+    function rememberTwinKey(key) {
+      rememberRecentKey(TWIN_KEYS_KEY, "twinRecentKeys", key);
+    }
+    function loadPipeOpts() {
+      var opts = readJson(PIPE_OPTS_KEY, null);
+      if (!opts || typeof opts !== "object") return;
+      if ($("htmlOpt") && typeof opts.html === "boolean") $("htmlOpt").checked = opts.html;
+      if ($("bomOpt") && typeof opts.bom === "boolean") $("bomOpt").checked = opts.bom;
+      if ($("pipeOpt") && typeof opts.pipe === "boolean") $("pipeOpt").checked = opts.pipe;
+    }
+    function savePipeOpts() {
+      localStorage.setItem(PIPE_OPTS_KEY, JSON.stringify({
+        html: !!( $("htmlOpt") && $("htmlOpt").checked ),
+        bom: !!( $("bomOpt") && $("bomOpt").checked ),
+        pipe: !!( $("pipeOpt") && $("pipeOpt").checked )
+      }));
+    }
     function paintRecent(jobs) {
       lastJobList = jobs || [];
       var box = $("recentJobs");
@@ -2457,6 +2505,7 @@
       if (!$("db").value) { rejectInput("needTag"); return; }
       rememberTag(tag);
       localStorage.setItem(DB_KEY, $("db").value);
+      savePipeOpts();
       var lookupKind = ($("traceLookupKind") && $("traceLookupKind").value) || "tag";
       start("/api/traces", {
         db: $("db").value,
@@ -2475,6 +2524,7 @@
       if (!count) { rejectInput("needBatch"); return; }
       if (count > max) { rejectInput("overBatch", { max: max, n: count }); return; }
       localStorage.setItem(DB_KEY, $("db").value);
+      savePipeOpts();
       var lookupKind = ($("traceLookupKind") && $("traceLookupKind").value) || "tag";
       start("/api/batches", {
         db: $("db").value,
@@ -2802,7 +2852,8 @@
           t: t,
           lang: lang,
           selectedDbName: selectedDbName,
-          isX2m: isSpareLineSupported
+          isX2m: isSpareLineSupported,
+          rememberKey: rememberTwinKey
         });
         twinWb.wire();
         twinWb.refreshGate(isSpareLineSupported());
@@ -3300,6 +3351,7 @@
         $("spareMatchStatus").textContent = t("spareNeedKey");
         return;
       }
+      rememberSpareKey(body.key);
       $("spareMatchStatus").textContent = "...";
       fetch("/api/spare/preview", {
         method: "POST",
@@ -3400,6 +3452,7 @@
         $("spareMatchStatus").textContent = t("spareNeedKey");
         return;
       }
+      rememberSpareKey(body.key);
       $("spareMatchStatus").textContent = "...";
       fetch("/api/spare/what-if", {
         method: "POST",
@@ -3832,6 +3885,12 @@
         setStatusState("error", 0);
       }
       paintRecentTags();
+      paintRecentKeyList(SPARE_KEYS_KEY, "spareRecentKeys");
+      paintRecentKeyList(TWIN_KEYS_KEY, "twinRecentKeys");
+      loadPipeOpts();
+      ["htmlOpt", "bomOpt", "pipeOpt"].forEach(function (id) {
+        if ($(id)) $(id).addEventListener("change", savePipeOpts);
+      });
       await refreshJobList();
       if (!cacheReady && !busy) {
         $("status").textContent = t("pickLineFirst");

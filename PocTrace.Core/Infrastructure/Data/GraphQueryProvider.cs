@@ -15,6 +15,7 @@ namespace PocTrace.Core.Infrastructure.Data
         public List<TakeoffData> Takeoffs { get; set; }
         public List<DynamicPropertiesData> HookupNumbers { get; set; }
         public List<SpaceZone> Spaces { get; set; } = new List<SpaceZone>();
+        public List<UtilityCompatiblePair> UtilityCompatible { get; set; } = new List<UtilityCompatiblePair>();
         public DdwLoadDiagnostics Diagnostics { get; set; }
     }
 

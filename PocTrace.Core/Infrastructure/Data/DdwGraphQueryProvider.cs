@@ -76,6 +76,19 @@ namespace PocTrace.Core.Infrastructure.Data
                 bundle.Spaces = new System.Collections.Generic.List<SpaceZone>();
                 Log.Warning(ex, "[DDW] TB_SPACE load skipped (non-fatal)");
             }
+            try
+            {
+                progress?.Report("   - Fetching DDW utility compatible...");
+                bundle.UtilityCompatible = await QueryStep<UtilityCompatiblePair>(
+                    connection, "utility compatible", DdwSql.SelectUtilityCompatible(quoted)).ConfigureAwait(false);
+                Log.Information("[DDW] utcompat={Count}",
+                    bundle.UtilityCompatible == null ? 0 : bundle.UtilityCompatible.Count);
+            }
+            catch (Exception ex)
+            {
+                bundle.UtilityCompatible = new System.Collections.Generic.List<UtilityCompatiblePair>();
+                Log.Warning(ex, "[DDW] TB_UTILITY_COMPATIBLE load skipped (non-fatal)");
+            }
             var diag = bundle.Diagnostics;
             Log.Information(
                 "[DDW] {Profile} nodes={Nodes} pocs={Pocs} pipes={Pipes} takeoffs={Takeoffs} modelPocs={ModelPocs} pipePocs={PipePocs} connected={Connected} unconnected={Unconnected} dangling={Dangling} pipes4plus={Pipes4} maxEnds={MaxEnds} orderDup={OrderDup} unknown={Unknown} unknownEmitted={UnknownEmitted} moduleChildren={ModuleChildren} deletedSkipped={Deleted} attrDup={AttrDup} skipBim1={SkipBim1} skipArchitecture={SkipArch} skipDuctTray={SkipDuct}",

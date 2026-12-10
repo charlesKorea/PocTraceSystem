@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using PocTrace.Core.Engine.ReverseTrace;
+using PocTrace.Core.Infrastructure;
 using PocTrace.Core.Infrastructure.Diagnostics;
 using PocTrace.Core.Models;
 using PocTrace.Core.Enums;
@@ -30,15 +31,25 @@ namespace PocTrace.Core.Engine.Cache
         private Dictionary<Guid, Guid> _outletToPipeId;
         private Dictionary<Guid, DynamicPropertiesData> _dynamicProperties;
         private List<SpaceZone> _spaces = new List<SpaceZone>();
+        private Dictionary<string, HashSet<string>> _compatibleUtilityNames =
+            new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
 
         private static readonly Dictionary<string, Dictionary<string, Dictionary<string, string>>> EmptyUtilityMaps =
             new Dictionary<string, Dictionary<string, Dictionary<string, string>>>(StringComparer.OrdinalIgnoreCase);
+
+        private static readonly Dictionary<string, HashSet<string>> EmptyCompatibleNames =
+            new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
 
         public bool IsInitialized { get; private set; }
 
         public IReadOnlyList<SpaceZone> Spaces
         {
             get { return _spaces ?? new List<SpaceZone>(); }
+        }
+
+        public IReadOnlyDictionary<string, HashSet<string>> CompatibleUtilityNames
+        {
+            get { return _compatibleUtilityNames ?? EmptyCompatibleNames; }
         }
 
         /// <summary>같은 끝점 대상에 먼저 등록된 배관만 남긴 뒤 무시한 횟수.</summary>
@@ -308,6 +319,7 @@ namespace PocTrace.Core.Engine.Cache
             _outletToPipeId = null;
             _dynamicProperties = null;
             _spaces = new List<SpaceZone>();
+            _compatibleUtilityNames = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
             _reverseGraphIndex = null;
             UtilityMaps = EmptyUtilityMaps;
             IsInitialized = false;
@@ -847,6 +859,11 @@ namespace PocTrace.Core.Engine.Cache
             _spaces = spaces == null
                 ? new List<SpaceZone>()
                 : (spaces as List<SpaceZone> ?? spaces.ToList());
+        }
+
+        public void SetUtilityCompatible(IEnumerable<UtilityCompatiblePair> pairs)
+        {
+            _compatibleUtilityNames = UtMapAlias.BuildCompatibleNames(pairs);
         }
 
         public DynamicPropertiesData GetDynamicProperties(Guid ownerId)

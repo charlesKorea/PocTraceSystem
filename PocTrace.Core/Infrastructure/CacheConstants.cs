@@ -17,13 +17,14 @@ namespace PocTrace.Core.Infrastructure
     /// v15: pocs에 PosX, PosY, PosZ. tb_pocinstances 좌표를 소수 1자리로 둔다. v14 이하는 0.
     /// v16: pocs에 BimDesignInfo(BIM_DESIGN_INFO). spaces.bin(tb_space 구역).
     /// v17: nodes에 CompositeYn·ParentInstanceId (콤비 설비 POC 집계).
+    /// v18: utcompat.bin (TB_UTILITY_COMPATIBLE Utility_id_a↔b 이름 쌍). Trace·Matching UT 동의어.
     /// Folder layout (independent of record version): GraphCache_{db}/current.txt
     /// points at g{utc}_{id}/ containing all section bins + manifest. Legacy flat
     /// GraphCache_{db}/*.bin is still readable. Manifest may append per-section versions.
     /// </summary>
     public static class CacheConstants
     {
-        public const int CurrentVersion = 17;
+        public const int CurrentVersion = 18;
         /// <summary>v5+ split still loadable (newer fields defaulted). Prefer Admin re-save to CurrentVersion.</summary>
         public const int MinimumSupportedVersion = 5;
 
@@ -43,6 +44,7 @@ namespace PocTrace.Core.Infrastructure
         public const string SectionTakeoffs = "takeoffs.bin";
         public const string SectionDynProps = "dynprops.bin";
         public const string SectionSpaces = "spaces.bin";
+        public const string SectionUtCompat = "utcompat.bin";
     }
 
     public enum CacheSectionKind
@@ -52,6 +54,7 @@ namespace PocTrace.Core.Infrastructure
         Pipes = 3,
         Takeoffs = 4,
         DynProps = 5,
-        Spaces = 6
+        Spaces = 6,
+        UtCompat = 7
     }
 }

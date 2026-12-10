@@ -9,6 +9,7 @@ export function createTwinWorkbench(deps) {
   const selectedDbName = deps.selectedDbName;
   const isX2m = deps.isX2m;
   const fill = deps.fill || function (s) { return s; };
+  const rememberKey = deps.rememberKey || function () {};
 
   let api = null;
   let mounted = false;
@@ -321,10 +322,26 @@ export function createTwinWorkbench(deps) {
       return;
     }
     sceneDto = data;
+    rememberKey(($("twinKey") && $("twinKey").value) || "");
     setTrustBanner(data.coordinateSystem);
     if (data.placement && data.placement.note) {
       const el = $("twinTrustBanner");
       if (el) el.textContent = (el.textContent || "") + " · " + data.placement.note;
+    }
+    if (data.geometryLegend) {
+      const el = $("twinTrustBanner");
+      if (el) {
+        el.textContent =
+          (el.textContent || "") +
+          " · 박스=" +
+          (data.geometryLegend.equipment || "설비") +
+          " · 구=" +
+          (data.geometryLegend.poc || "POC") +
+          " · 직선배관=" +
+          (data.geometryLegend.pipe || "pipe") +
+          " · 점선=" +
+          (data.geometryLegend.ownerStub || "owner stub");
+      }
     }
     paintTree(data.tree);
     paintHealth(data.healthIssues, data.health);
@@ -342,6 +359,7 @@ export function createTwinWorkbench(deps) {
       lookupKind: ($("twinLookup") && $("twinLookup").value) || "tag",
       key: ($("twinKey") && $("twinKey").value) || ""
     };
+    rememberKey(body.key);
     const res = await fetch("/api/twin/trace", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -557,12 +575,27 @@ export function createTwinWorkbench(deps) {
     };
     if ($("twinReplayPlay")) $("twinReplayPlay").onclick = function () {
       if (!api) return;
+      const play = function () {
+        if (!replayBranch) {
+          status(t("twinReplayHint"));
+          return;
+        }
+        const steps = replayBranch.steps || [];
+        if (!steps.length) {
+          status(t("twinReplayHint") + " (steps=0)");
+          return;
+        }
+        if (api.ensureTraceOverlay && traceDto) api.ensureTraceOverlay(traceDto);
+        api.playJourney(steps, 700);
+      };
       if (!replayBranch) {
-        status(t("twinReplayHint"));
+        status(t("twinReplayHint") + " → Trace 실행 중…");
+        runTrace()
+          .then(function () { play(); })
+          .catch(function () { status(t("requestFail")); });
         return;
       }
-      if (api.ensureTraceOverlay && traceDto) api.ensureTraceOverlay(traceDto);
-      api.playJourney(replayBranch.steps || [], 700);
+      play();
     };
     if ($("twinRangePreset")) {
       $("twinRangePreset").onchange = function () {

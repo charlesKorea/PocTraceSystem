@@ -84,5 +84,10 @@ namespace PocTrace.Core.Engine.Cache
         IReadOnlyList<SpaceZone> Spaces { get; }
 
         void SetSpaces(IEnumerable<SpaceZone> spaces);
+
+        /// <summary>GraphCache v18 utcompat.bin. UT 이름 → 호환 UT 집합.</summary>
+        IReadOnlyDictionary<string, HashSet<string>> CompatibleUtilityNames { get; }
+
+        void SetUtilityCompatible(IEnumerable<UtilityCompatiblePair> pairs);
     }
 }

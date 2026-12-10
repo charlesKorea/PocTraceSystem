@@ -243,13 +243,16 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public static bool UtNamesMatch(
             string equipUt,
             string nozzleUt,
-            Dictionary<string, Dictionary<string, string>> utMap)
+            Dictionary<string, Dictionary<string, string>> utMap,
+            IReadOnlyDictionary<string, HashSet<string>> compatibleNames = null)
         {
             string a = (equipUt ?? string.Empty).Trim();
             string b = (nozzleUt ?? string.Empty).Trim();
             if (a.Length == 0 || b.Length == 0)
                 return false;
             if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (UtMapAlias.CompatibleNamesMatch(a, b, compatibleNames))
                 return true;
             if (utMap == null || utMap.Count == 0)
                 return false;

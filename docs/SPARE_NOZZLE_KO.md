@@ -21,14 +21,14 @@
 - 제외(표에 안 보임): Sub1 `3-template`, Name에 `template`, POC XYZ `0,0,0`, Delete, Sub1에 main/sub 없음,
   UT Group에 **exhaust / foreline / electric**, **설비 POC 없음**, POC Name에 **미사용**.
 - 표: 노즐 POC InstanceId 열 포함.
-- UT 일치: 동일 이름 + **UtMapping.csv** (A→B, B→A, 동일 표준 UT).
+- UT 일치: 동일 이름 + **UtMapping.csv** (A→B, B→A, 동일 표준 UT) + GraphCache v18 **`TB_UTILITY_COMPATIBLE`** (`Utility_id_a`↔`b` 이름 쌍).
 - 표: UT Group·Subdivision1/2. 헤더 클릭 정렬. KPI 버튼으로 매칭/미매칭/SLA 필터.
 - BDI: `TB_ATTRIBUTES` `BIM_DESIGN_INFO`, `OWNER_ID` = POC InstanceId.
   - 건설코드 일치 시 **거리 제한 없이** 우선. Size 제외 유지. 노즐 POC 중복 매핑 없음.
 - 반경(비-BDI): 기본 50000 / min 1000 / max 500000 mm.
 - HTML: **Top view**(구역선 없음). 매칭/미매칭/SLA 버튼 필터.
 
-## 콤비 설비 (GraphCache v17+)
+## 콤비 설비 (GraphCache v17+ / UT호환 v18+)
 
 - `COMPOSITE_YN=1` 부모 + `PARENT_INSTANCE_ID` 부속.
 - `GetPocsByOwner(부모)` = 부모 POC ∪ 부속 POC. Trace·Matching 공통.

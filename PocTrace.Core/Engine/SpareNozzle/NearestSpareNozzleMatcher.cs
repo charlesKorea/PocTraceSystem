@@ -95,7 +95,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     for (int i = 0; i < candidates.Count; i++)
                     {
                         var c = candidates[i];
-                        if (!SpareNozzleRules.UtNamesMatch(poc.UtilityName, c.Poc.UtilityName, utMap))
+                        if (!SpareNozzleRules.UtNamesMatch(
+                                poc.UtilityName, c.Poc.UtilityName, utMap, _cache.CompatibleUtilityNames))
                             continue;
                         bool bdi = SpareNozzleRules.IsBdiConstructionMatch(
                             eq.ConstructionCode, c.Poc.BimDesignInfo);

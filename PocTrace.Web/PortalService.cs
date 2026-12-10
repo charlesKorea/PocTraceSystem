@@ -767,16 +767,19 @@ namespace PocTrace.Web
             var takeoffs = loaded.Takeoffs;
             var dyn = loaded.HookupNumbers;
             var spaces = loaded.Spaces;
+            var utCompat = loaded.UtilityCompatible;
             loaded = default;
             _services.CacheManager.Initialize(
                 db, nodes, pocs, pipes, takeoffs, dyn, utMaps, buildReverseGraphIndex: false, progress: progress);
             _services.CacheManager.SetSpaces(spaces);
+            _services.CacheManager.SetUtilityCompatible(utCompat);
             nodes = null;
             pocs = null;
             pipes = null;
             takeoffs = null;
             dyn = null;
             spaces = null;
+            utCompat = null;
             _services.CacheManager.BuildReverseIndexAfterInputsReleased(progress);
 
             _loadedDb = db;
@@ -1511,10 +1514,12 @@ namespace PocTrace.Web
             var takeoffs = loaded.Takeoffs;
             var dyn = loaded.HookupNumbers;
             var spaces = loaded.Spaces;
+            var utCompat = loaded.UtilityCompatible;
             loaded = default;
             _services.CacheManager.Initialize(
                 db, nodes, pocs, pipes, takeoffs, dyn, utMaps, buildReverseGraphIndex: false, progress: null);
             _services.CacheManager.SetSpaces(spaces);
+            _services.CacheManager.SetUtilityCompatible(utCompat);
             _services.CacheManager.BuildReverseIndexAfterInputsReleased(null);
             _loadedDb = db;
             _loadedSavedAt = savedAt;

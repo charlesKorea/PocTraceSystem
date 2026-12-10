@@ -192,13 +192,17 @@ namespace PocTrace.Web
                     pocMap[pocId] = poc;
                 }
 
-                Guid? outlet = poc.Outlet;
-                if (!outlet.HasValue || outlet.Value == Guid.Empty)
-                    continue;
-
-                Guid pipeId;
-                if (!cache.TryFindPipeIdByOutlet(poc.InstanceId, out pipeId)
-                    && !cache.TryFindPipeIdByOutlet(outlet.Value, out pipeId))
+                // DDW: Outlet=connected_poc_id 해석. 비어 있어도 배관 endpoint가 이 POC를
+                // 가리키면 TryFindPipeIdByOutlet(poc)로 잡을 수 있다(S5D outlet 열 없음).
+                Guid pipeId = Guid.Empty;
+                bool foundPipe = cache.TryFindPipeIdByOutlet(poc.InstanceId, out pipeId);
+                if (!foundPipe)
+                {
+                    Guid? outlet = poc.Outlet;
+                    if (outlet.HasValue && outlet.Value != Guid.Empty)
+                        foundPipe = cache.TryFindPipeIdByOutlet(outlet.Value, out pipeId);
+                }
+                if (!foundPipe || pipeId == Guid.Empty)
                     continue;
 
                 if (pipeMap.ContainsKey(pipeId))
@@ -382,10 +386,12 @@ namespace PocTrace.Web
                 }
             }
 
-            // 설비(표시 위치) → seed POC 연결 스텁 (소유 관계 시각화)
+            // 설비(표시 위치) → 미연결 seed POC만 소유 스텁 (배관 연결 POC는 줄 생략)
             foreach (var sp in seedPocs)
             {
                 if (sp == null || IsNearZero(sp.PosX, sp.PosY, sp.PosZ))
+                    continue;
+                if (IsPocLinked(cache, sp, pipeMap))
                     continue;
                 geometry.Add(new
                 {
@@ -414,11 +420,14 @@ namespace PocTrace.Web
                         "POC 좌표 의심", "POC 坐标存疑",
                         "Pos가 (0,0,0) 근처입니다.", "坐标接近 (0,0,0)。"));
                 }
-                if (!poc.Outlet.HasValue || poc.Outlet.Value == Guid.Empty)
+                // DDW는 S5D outlet 열이 없고 connected_poc_id→Outlet. 배관 endpoint 역인덱스도 본다.
+                if (!IsPocLinked(cache, poc, pipeMap))
                 {
-                    issues.Add(Issue("open-poc", "error", oid,
+                    string sev = IsLikelySparePocName(poc) ? "info" : "warn";
+                    issues.Add(Issue("open-poc", sev, oid,
                         "Open POC", "Open POC",
-                        "Outlet이 비어 있습니다.", "Outlet 为空。"));
+                        "connected_poc_id/Outlet 비어 있고 Scene 배관 endpoint에도 없음(예비·미연결 가능).",
+                        "connected_poc_id/Outlet 为空，且 Scene 管段端点也无(可能备用/未连接)。"));
                 }
 
                 objects.Add(new
@@ -576,7 +585,7 @@ namespace PocTrace.Web
             var health = new
             {
                 label = "Connection/Data Readiness",
-                note = "설계 완료율·설치 품질 점수가 아닙니다.",
+                note = "설계 완료율·설치 품질 아님. 박스=설비·구=POC·직선=배관 근사·점선=미연결 소유 스텁. Journey는 Trace 후 Branch 필요.",
                 issueCount = issues.Count,
                 errorCount = errN,
                 warnCount = warnN,
@@ -1234,6 +1243,55 @@ namespace PocTrace.Web
         private static bool IsNearZero(double x, double y, double z)
         {
             return Math.Abs(x) < NearZeroEps && Math.Abs(y) < NearZeroEps && Math.Abs(z) < NearZeroEps;
+        }
+
+        /// <summary>
+        /// DDW: Outlet=connected_poc_id 해석 결과. S5D outlet 열과 동일 역할.
+        /// Outlet이 비어도 배관 endpoint NormalizedTarget이 이 POC면 연결로 본다.
+        /// </summary>
+        private static bool IsPocLinked(
+            IGraphCache cache,
+            PocData poc,
+            Dictionary<Guid, PipeData> pipeMap)
+        {
+            if (poc == null)
+                return false;
+            if (poc.Outlet.HasValue && poc.Outlet.Value != Guid.Empty)
+                return true;
+            Guid pipeId;
+            if (cache != null && cache.TryFindPipeIdByOutlet(poc.InstanceId, out pipeId) && pipeId != Guid.Empty)
+                return true;
+            if (pipeMap == null)
+                return false;
+            foreach (var kv in pipeMap)
+            {
+                var pipe = kv.Value;
+                if (pipe == null || pipe.Endpoints == null)
+                    continue;
+                for (int i = 0; i < pipe.Endpoints.Count; i++)
+                {
+                    var ep = pipe.Endpoints[i];
+                    if (ep == null || !ep.NormalizedTarget.HasValue)
+                        continue;
+                    if (ep.NormalizedTarget.Value == poc.InstanceId)
+                        return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool IsLikelySparePocName(PocData poc)
+        {
+            if (poc == null)
+                return false;
+            string name = (poc.PocName ?? string.Empty) + " " + (poc.Tag ?? string.Empty);
+            if (name.IndexOf("미사용", StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+            if (name.IndexOf("spare", StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+            if (name.IndexOf("unused", StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+            return false;
         }
     }
 }

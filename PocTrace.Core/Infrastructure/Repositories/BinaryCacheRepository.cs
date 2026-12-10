@@ -30,6 +30,7 @@ namespace PocTrace.Core.Infrastructure.Repositories
             public IEnumerable<TakeoffData> Takeoffs { get; set; }
             public IEnumerable<DynamicPropertiesData> HookupNumbers { get; set; }
             public IEnumerable<SpaceZone> Spaces { get; set; }
+            public IEnumerable<UtilityCompatiblePair> UtilityCompatible { get; set; }
         }
 
         private sealed class ManifestInfo
@@ -67,7 +68,8 @@ namespace PocTrace.Core.Infrastructure.Repositories
             CacheConstants.SectionPipes,
             CacheConstants.SectionTakeoffs,
             CacheConstants.SectionDynProps,
-            CacheConstants.SectionSpaces
+            CacheConstants.SectionSpaces,
+            CacheConstants.SectionUtCompat
         };
 
         public async Task<CacheLoadResult> LoadFromCacheAsync(string dbName, IProgress<string> progress = null)
@@ -176,6 +178,9 @@ namespace PocTrace.Core.Infrastructure.Repositories
             progress?.Report("캐시: spaces 로드…(缓存: 正在加载 spaces…)");
             var spaces = LoadSpacesOptional(liveDir, manifest);
 
+            progress?.Report("캐시: utcompat 로드…(缓存: 正在加载 utcompat…)");
+            var utCompat = LoadUtCompatOptional(liveDir, manifest);
+
             progress?.Report("캐시 로드 완료(缓存加载完成)");
 
             bool isStale = (DateTime.Now - manifest.SavedAt).TotalHours > GlobalConfig.CacheStaleHours
@@ -192,7 +197,8 @@ namespace PocTrace.Core.Infrastructure.Repositories
                 Pipes = pipes,
                 Takeoffs = takeoffs,
                 HookupNumbers = dyn,
-                Spaces = spaces
+                Spaces = spaces,
+                UtilityCompatible = utCompat
             };
         }
 
@@ -226,7 +232,8 @@ namespace PocTrace.Core.Infrastructure.Repositories
                     Pipes = pipes,
                     Takeoffs = takeoffs,
                     HookupNumbers = dynamicProperties,
-                    Spaces = new List<SpaceZone>()
+                    Spaces = new List<SpaceZone>(),
+                    UtilityCompatible = new List<UtilityCompatiblePair>()
                 };
             }
         }
@@ -242,7 +249,8 @@ namespace PocTrace.Core.Infrastructure.Repositories
             IEnumerable<PipeData> pipes,
             IEnumerable<TakeoffData> takeoffs,
             IEnumerable<DynamicPropertiesData> dynamicProperties,
-            IEnumerable<SpaceZone> spaces = null)
+            IEnumerable<SpaceZone> spaces = null,
+            IEnumerable<UtilityCompatiblePair> utilityCompatible = null)
         {
             var nodeList = nodes as List<NodeInfo> ?? nodes?.ToList() ?? new List<NodeInfo>();
             var pocList = pocs as List<PocData> ?? pocs?.ToList() ?? new List<PocData>();
@@ -251,6 +259,9 @@ namespace PocTrace.Core.Infrastructure.Repositories
             var dynList = dynamicProperties as List<DynamicPropertiesData> ?? dynamicProperties?.ToList()
                           ?? new List<DynamicPropertiesData>();
             var spaceList = spaces as List<SpaceZone> ?? spaces?.ToList() ?? new List<SpaceZone>();
+            var utCompatList = utilityCompatible as List<UtilityCompatiblePair>
+                ?? utilityCompatible?.ToList()
+                ?? new List<UtilityCompatiblePair>();
 
             var root = GlobalConfig.GetCacheDirectory(dbName);
             var genDir = CacheGenerationStore.CreateGenerationDirectory(root);
@@ -263,14 +274,15 @@ namespace PocTrace.Core.Infrastructure.Repositories
                 [CacheSectionKind.Pipes] = pipeList.Count,
                 [CacheSectionKind.Takeoffs] = takeoffList.Count,
                 [CacheSectionKind.DynProps] = dynList.Count,
-                [CacheSectionKind.Spaces] = spaceList.Count
+                [CacheSectionKind.Spaces] = spaceList.Count,
+                [CacheSectionKind.UtCompat] = utCompatList.Count
             };
             var sectionVersions = CurrentSectionVersions();
 
             Log.Information(
-                "[Cache] Saving v{Ver} generation for {Db}: Nodes={N}, Pocs={P}, Pipes={I}, Takeoffs={T}, Dyn={D}, Spaces={S}",
+                "[Cache] Saving v{Ver} generation for {Db}: Nodes={N}, Pocs={P}, Pipes={I}, Takeoffs={T}, Dyn={D}, Spaces={S}, UtCompat={U}",
                 CacheConstants.CurrentVersion,
-                dbName, nodeList.Count, pocList.Count, pipeList.Count, takeoffList.Count, dynList.Count, spaceList.Count);
+                dbName, nodeList.Count, pocList.Count, pipeList.Count, takeoffList.Count, dynList.Count, spaceList.Count, utCompatList.Count);
 
             WriteSectionAtomic(genDir, CacheSectionKind.Nodes, w => WriteNodes(w, nodeList));
             WriteSectionAtomic(genDir, CacheSectionKind.Pocs, w => WritePocs(w, pocList));
@@ -278,6 +290,7 @@ namespace PocTrace.Core.Infrastructure.Repositories
             WriteSectionAtomic(genDir, CacheSectionKind.Takeoffs, w => WriteTakeoffs(w, takeoffList));
             WriteSectionAtomic(genDir, CacheSectionKind.DynProps, w => WriteHookupNumbers(w, dynList));
             WriteSectionAtomic(genDir, CacheSectionKind.Spaces, w => WriteSpaces(w, spaceList));
+            WriteSectionAtomic(genDir, CacheSectionKind.UtCompat, w => WriteUtCompat(w, utCompatList));
 
             WriteManifestAtomic(genDir, savedAt, counts, sectionVersions);
 
@@ -359,6 +372,13 @@ namespace PocTrace.Core.Infrastructure.Repositories
                     count = spaceList.Count;
                     write = w => WriteSpaces(w, spaceList);
                     break;
+                case CacheSectionKind.UtCompat:
+                    var utCompat = data as IEnumerable<UtilityCompatiblePair>
+                                   ?? throw new ArgumentException("Expected IEnumerable<UtilityCompatiblePair>");
+                    var utCompatList = utCompat as List<UtilityCompatiblePair> ?? utCompat.ToList();
+                    count = utCompatList.Count;
+                    write = w => WriteUtCompat(w, utCompatList);
+                    break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(section));
             }
@@ -375,6 +395,11 @@ namespace PocTrace.Core.Infrastructure.Repositories
                     if (kind == CacheSectionKind.Spaces)
                     {
                         WriteSectionAtomic(genDir, CacheSectionKind.Spaces, w => WriteSpaces(w, new List<SpaceZone>()));
+                        continue;
+                    }
+                    if (kind == CacheSectionKind.UtCompat)
+                    {
+                        WriteSectionAtomic(genDir, CacheSectionKind.UtCompat, w => WriteUtCompat(w, new List<UtilityCompatiblePair>()));
                         continue;
                     }
                     throw new FileNotFoundException($"Missing cache section {kind}: {source}");
@@ -402,7 +427,8 @@ namespace PocTrace.Core.Infrastructure.Repositories
                 [CacheSectionKind.Pipes] = CacheConstants.CurrentVersion,
                 [CacheSectionKind.Takeoffs] = CacheConstants.CurrentVersion,
                 [CacheSectionKind.DynProps] = CacheConstants.CurrentVersion,
-                [CacheSectionKind.Spaces] = CacheConstants.CurrentVersion
+                [CacheSectionKind.Spaces] = CacheConstants.CurrentVersion,
+                [CacheSectionKind.UtCompat] = CacheConstants.CurrentVersion
             };
         }
 
@@ -863,6 +889,54 @@ namespace PocTrace.Core.Infrastructure.Repositories
                 w.Write(item.SizeX);
                 w.Write(item.SizeY);
                 w.Write(item.SizeZ);
+            }
+        }
+
+        private List<UtilityCompatiblePair> LoadUtCompatOptional(string liveDir, ManifestInfo manifest)
+        {
+            string path = GlobalConfig.GetSectionFilePathIn(liveDir, CacheSectionKind.UtCompat);
+            if (!File.Exists(path))
+                return new List<UtilityCompatiblePair>();
+            try
+            {
+                int ver = manifest.GetSectionVersion(CacheSectionKind.UtCompat);
+                return ReadSectionFile(path, r => ReadUtCompat(r, ver), CacheSectionKind.UtCompat, manifest);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "[Cache] utcompat.bin load failed; empty utility compatible");
+                return new List<UtilityCompatiblePair>();
+            }
+        }
+
+        private static List<UtilityCompatiblePair> ReadUtCompat(BinaryReader r, int cacheVersion)
+        {
+            int count = r.ReadInt32();
+            var list = new List<UtilityCompatiblePair>(count);
+            for (int i = 0; i < count; i++)
+            {
+                list.Add(new UtilityCompatiblePair
+                {
+                    UtilityIdA = new Guid(r.ReadBytes(16)),
+                    UtilityIdB = new Guid(r.ReadBytes(16)),
+                    UtilityNameA = r.ReadString(),
+                    UtilityNameB = r.ReadString()
+                });
+            }
+            return list;
+        }
+
+        private static void WriteUtCompat(BinaryWriter w, List<UtilityCompatiblePair> data)
+        {
+            w.Write(data == null ? 0 : data.Count);
+            if (data == null)
+                return;
+            foreach (var item in data)
+            {
+                w.Write((item.UtilityIdA).ToByteArray());
+                w.Write((item.UtilityIdB).ToByteArray());
+                w.Write(item.UtilityNameA ?? "");
+                w.Write(item.UtilityNameB ?? "");
             }
         }
 

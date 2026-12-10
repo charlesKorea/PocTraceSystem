@@ -154,6 +154,7 @@ namespace PocTrace.Core.Infrastructure
         case CacheSectionKind.Takeoffs: return CacheConstants.SectionTakeoffs;
         case CacheSectionKind.DynProps: return CacheConstants.SectionDynProps;
         case CacheSectionKind.Spaces: return CacheConstants.SectionSpaces;
+        case CacheSectionKind.UtCompat: return CacheConstants.SectionUtCompat;
         default: throw new ArgumentOutOfRangeException(nameof(section));
       }
     }

@@ -815,7 +815,8 @@ namespace PocTrace.Admin.Jobs
                     bundle.Pipes,
                     bundle.Takeoffs,
                     bundle.HookupNumbers,
-                    bundle.Spaces);
+                    bundle.Spaces,
+                    bundle.UtilityCompatible);
                 await SaveDdwBimGroupsAsync(conn, prefix).ConfigureAwait(false);
             }
 

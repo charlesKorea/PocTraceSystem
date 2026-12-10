@@ -4,7 +4,7 @@
 
 ## 확정 요약
 
-- 라인 `GraphCache_x2_m`, 캐시 **v17+** (BIM_DESIGN_INFO + spaces + 콤비 Parent).
+- 라인 `GraphCache_x2_m`, 캐시 **v18+** (BIM_DESIGN_INFO + spaces + 콤비 Parent + utcompat).
 - Hitmap SPARE = POC `BimDesignInfo` 건설코드 `SPARE`. UT Group → UT **단일** 선택. Filter에서 empty 제외.
 - Matching: exhaust/foreline/**electric**·template·0,0,0·**POC없음**·POC Name **미사용** 제외. UtMapping. 노즐 Poc InstanceId 열.
 - HTML Matching: top view, 구역선 없음.

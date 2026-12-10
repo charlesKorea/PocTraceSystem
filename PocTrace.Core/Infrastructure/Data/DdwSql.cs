@@ -211,6 +211,27 @@ WHERE s.SPACE_NAME IS NOT NULL";
         }
 
         /// <summary>
+        /// TB_UTILITY_COMPATIBLE. Utility_id_a↔Utility_id_b 를 서로 맵핑된 UT로 본다.
+        /// ID는 varbinary(16). CONVERT(uniqueidentifier)로 읽고 이름은 TB_UTILITIES 조인.
+        /// </summary>
+        public static string SelectUtilityCompatible(string quotedDb)
+        {
+            return @"
+SELECT
+    CONVERT(uniqueidentifier, c.UTILITY_ID_A) AS UtilityIdA,
+    CONVERT(uniqueidentifier, c.UTILITY_ID_B) AS UtilityIdB,
+    LTRIM(RTRIM(" + Text("ua.UTILITY_NM", 256) + @")) AS UtilityNameA,
+    LTRIM(RTRIM(" + Text("ub.UTILITY_NM", 256) + @")) AS UtilityNameB
+FROM " + T(quotedDb, "TB_UTILITY_COMPATIBLE") + @" c
+LEFT JOIN " + T(quotedDb, "TB_UTILITIES") + @" ua
+    ON ua.UTILITY_ID = c.UTILITY_ID_A AND ua." + Live + @"
+LEFT JOIN " + T(quotedDb, "TB_UTILITIES") + @" ub
+    ON ub.UTILITY_ID = c.UTILITY_ID_B AND ub." + Live + @"
+WHERE c.UTILITY_ID_A IS NOT NULL
+  AND c.UTILITY_ID_B IS NOT NULL";
+        }
+
+        /// <summary>
         /// BIM Group 사이드카. JSearchMK의 그룹 이름·capa·live 규칙을 트리 조회로 옮긴다.
         /// tb_instancegroupmembers 와 tb_attributes 는 조인하지 않는다. 멤버는 약 2천만 행이고,
         /// 노드 SELECT에 그룹을 중첩하면 S5D에서 이미 막은 타임아웃과 같다.
@@ -271,6 +292,7 @@ WHERE pi." + Live);
             Batch(sb, "12 cache model", SelectModels(quotedDb, SchemaKind.TbStar));
             Batch(sb, "13 cache attribute", SelectAttributes(quotedDb));
             Batch(sb, "14 cache bim group", SelectBimGroups(quotedDb));
+            Batch(sb, "15 cache utility compatible", SelectUtilityCompatible(quotedDb));
             return sb.ToString();
         }
 

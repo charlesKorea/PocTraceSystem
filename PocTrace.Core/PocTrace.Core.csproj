@@ -149,6 +149,7 @@
     <Compile Include="Models\PipeEndpoint.cs" />
     <Compile Include="Models\PocData.cs" />
     <Compile Include="Models\SpaceZone.cs" />
+    <Compile Include="Models\UtilityCompatiblePair.cs" />
     <Compile Include="Models\TakeoffData.cs" />
     <Compile Include="Models\TraceResult.cs" />
     <Compile Include="Infrastructure\Repositories\BinaryCacheRepository.cs" />

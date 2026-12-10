@@ -107,7 +107,7 @@
 | `tb_poctemplates` | 193,150 | POC 유형, Takeoff 플래그 |
 | `tb_utilities` | 44,482 | Utility |
 | `tb_utility_groups` | 48 | Utility 그룹 |
-| `tb_utility_compatible` | 254 | 현재 캐시 SQL에 없음 |
+| `tb_utility_compatible` | 254 | GraphCache v18 `utcompat.bin` (`Utility_id_a`↔`b` → UT 이름 쌍) |
 | `tb_versions` | 4,591 | 배관 `version_sequence` = `version_number`. `user_id`, `last_update`를 읽고 `tb_new_users`로 작업자를 붙인다 |
 
 읽는 법:
@@ -115,7 +115,7 @@
 - 쿼리 팩 주석과 전략 문서 초안의 규모 가정이 이 DB와 다르다. 속성은 1.8억이 아니라 약 1,195만, 템플릿은 약 120만이 아니라 148,110, 그룹은 약 9만이 아니라 8,057이다. 주석은 02 결과로 고쳤다.
 - 큰 테이블이 모델 102만, POC 147만 정도라 SLOW 쿼리들은 초안이 가정한 것보다 빨리 끝날 것으로 본다. 속성이 가장 크다(1,195만).
 - 이 수치로 본 추정: POC 147만은 모델 POC와 배관 끝점(배관당 대략 둘)이 섞인 수다. 정확한 구성은 SLOW-03이 준다.
-- 현재 캐시 SQL이 읽지 않는 테이블이 있다: `tb_categories`, `tb_instanceaabbs`, `tb_utility_compatible`. 캐시 범위에 넣을지는 03, 04 열 명세를 본 뒤 정한다.
+- 현재 캐시 SQL이 읽지 않는 테이블이 있다: `tb_categories`, `tb_instanceaabbs`. `tb_utility_compatible`은 v18 `utcompat.bin`으로 넣는다.
 
 회신에 없는 테이블: `tb_pipesize`, `tb_poctypes`, `tb_new_usergroups`. 쿼리 팩 08이 이 셋을 읽는다. 중요 테이블만 골라 보낸 것이면 문제 없고, DB에 없다면 08이 오류가 난다. 03, 04로 이름이 확인될 때까지 08은 보류한다.
 

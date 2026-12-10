@@ -12,7 +12,7 @@ namespace PocTrace.Core.Infrastructure.Repositories
         Task<(bool IsStale, DateTime SavedAt,
             IEnumerable<NodeInfo> Nodes, IEnumerable<PocData> Pocs, IEnumerable<PipeData> Pipes,
             IEnumerable<TakeoffData> Takeoffs, IEnumerable<DynamicPropertiesData> HookupNumbers,
-            IEnumerable<SpaceZone> Spaces)>
+            IEnumerable<SpaceZone> Spaces, IEnumerable<UtilityCompatiblePair> UtilityCompatible)>
             LoadGraphDataAsync(string dbName, IProgress<string> progress);
 
         // [Fix] 이 줄을 추가해야 MainViewModel에서 호출 가능합니다.

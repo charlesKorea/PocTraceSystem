@@ -28,11 +28,11 @@ namespace PocTrace.Core.Infrastructure.Repositories
             _binaryRepo = new BinaryCacheRepository();
         }
 
-        // 반환값: (IsStale, SavedAt, Nodes, Pocs, Pipes, Takeoffs)
+        // 반환값: (IsStale, SavedAt, Nodes, Pocs, Pipes, Takeoffs, Spaces, UtilityCompatible)
         public async Task<(bool IsStale, DateTime SavedAt,
             IEnumerable<NodeInfo> Nodes, IEnumerable<PocData> Pocs, IEnumerable<PipeData> Pipes,
             IEnumerable<TakeoffData> Takeoffs, IEnumerable<DynamicPropertiesData> HookupNumbers,
-            IEnumerable<SpaceZone> Spaces)>
+            IEnumerable<SpaceZone> Spaces, IEnumerable<UtilityCompatiblePair> UtilityCompatible)>
             LoadGraphDataAsync(string dbName, IProgress<string> progress)
         {
             // [1] 바이너리 캐시 시도 (User/Admin 공통)
@@ -53,7 +53,8 @@ namespace PocTrace.Core.Infrastructure.Repositories
                 return (cacheResult.IsStale, cacheResult.SavedAt,
                     cacheResult.Nodes, cacheResult.Pocs, cacheResult.Pipes,
                     cacheResult.Takeoffs, cacheResult.HookupNumbers,
-                    cacheResult.Spaces ?? new List<SpaceZone>());
+                    cacheResult.Spaces ?? new List<SpaceZone>(),
+                    cacheResult.UtilityCompatible ?? new List<UtilityCompatiblePair>());
             }
             catch (Exception ex)
             {
@@ -100,6 +101,7 @@ namespace PocTrace.Core.Infrastructure.Repositories
             IEnumerable<TakeoffData> takeoffs;
             IEnumerable<DynamicPropertiesData> dynamicProperties;
             IEnumerable<SpaceZone> spaces = new List<SpaceZone>();
+            IEnumerable<UtilityCompatiblePair> utCompat = new List<UtilityCompatiblePair>();
 
             using (var conn = _connectionFactory.CreateSourceConnection())
             {
@@ -114,6 +116,7 @@ namespace PocTrace.Core.Infrastructure.Repositories
                 takeoffs = bundle.Takeoffs;
                 dynamicProperties = bundle.HookupNumbers;
                 spaces = bundle.Spaces ?? new List<SpaceZone>();
+                utCompat = bundle.UtilityCompatible ?? new List<UtilityCompatiblePair>();
             }
 
             Log.Information("✅ Data Fetched from DB. Nodes: {N}, POCs: {P}, Pipes: {I}, TakeOffs: {T}, HookupNumbers: {H}", 
@@ -126,7 +129,7 @@ namespace PocTrace.Core.Infrastructure.Repositories
             progress?.Report("DB fallback (공유 캐시는 쓰지 않음 / 不写入共享缓存)");
 
             // DB에서 막 가져온 것이므로 Stale=false, Date=Now
-            return (false, DateTime.Now, nodes, pocs, pipes, takeoffs, dynamicProperties, spaces);
+            return (false, DateTime.Now, nodes, pocs, pipes, takeoffs, dynamicProperties, spaces, utCompat);
         }
 		
 		// [재구현] Context-based UT Mapping Load

@@ -29,10 +29,11 @@ S5D SQL ─ S5dGraphQueryProvider ─┐
 DDW SQL ─ DdwGraphQueryProvider ─┼─ Admin ─ BinaryCacheRepository
                                   ▼
 GraphCache_{db}/current.txt → generation/
-  manifest.bin (PTCH, v16)
+  manifest.bin (PTCH, v18)
   nodes.bin | pocs.bin | pipes.bin | takeoffs.bin | dynprops.bin
   BimGroupCache / TemplateEqpCache sidecar
   GraphCache v16: spaces.bin (TB_SPACE)
+  GraphCache v18: utcompat.bin (TB_UTILITY_COMPATIBLE)
                                   │ 읽기 전용
                                   ▼
 GraphLoaderRepository → GraphCacheManager
@@ -46,9 +47,10 @@ GraphLoaderRepository → GraphCacheManager
 - `SchemaKind`는 S5d/TbStar/WebDdw 중 하나이며 실패 시 **자동 전환하지 않는다**.
 - DDW 캐시 키는 `x2_m`이며 S5D 캐시 폴더와 섞지 않는다.
 - Admin만 공유 GraphCache를 쓰고 나머지 프로그램은 읽기만 한다.
-- 현재 캐시 CurrentVersion은 **17**이다 (v16 + nodes `CompositeYn`/`ParentInstanceId` 콤비 POC 집계).
+- 현재 캐시 CurrentVersion은 **18**이다 (v17 + `utcompat.bin` UT 호환 쌍).
 - DDW/Spare 요약: `docs/DDW_OVERVIEW_KO.md`, `docs/SPARE_NOZZLE_KO.md`.
 - Pipe Trace Web: EQPID↔건설코드 조회 선택. 콤비는 부속 POC를 부모에 합쳐 Trace.
+- `TB_UTILITY_COMPATIBLE` (`Utility_id_a`↔`b`) → 이름 쌍 캐시 → Matching·Pipe UT 상이 동의어.
 
 ## DB·데이터 구조
 
@@ -73,6 +75,7 @@ GraphLoaderRepository → GraphCacheManager
 | 사용자/버전 | TB_VERSIONS, TB_NEW_USERS | Pipe version_sequence로 작업자 연결 |
 | 속성 | TB_ATTRIBUTES | owner_id; tag, Construction-code, ConnectionTag 등 |
 | Utility | TB_UTILITIES, TB_UTILITY_GROUPS | POC utility_id 체인 |
+| UT 호환 | TB_UTILITY_COMPATIBLE | Utility_id_a↔b → utcompat.bin (v18) |
 
 ### DDW SQL (필수)
 
@@ -97,7 +100,8 @@ GraphLoaderRepository → GraphCacheManager
 - 한글/중문 사용자 필터: UTF-8 Base64URL `user64` + Unicode NFC.
 - Admin 권한 사용자 검수 기록 제외.
 - 상위 2개 오류 추이: 최신 이력일 기준 최근 1개월; 1,000 이상 3.8k 형식.
-- **Spare Nozzle Hitmap / Nozzle Matching** (`x2_m`, GraphCache **v17**): 노즐 분석. Matching UT map·헤더 정렬·상태 필터·HTML top view. 콤비 부모+부속 POC 집계. 확정: `docs/SPARE_NOZZLE_KO.md`.
+- **Spare Nozzle Hitmap / Nozzle Matching** (`x2_m`, GraphCache **v18**): 노즐 분석. Matching UT map·`TB_UTILITY_COMPATIBLE`·헤더 정렬·상태 필터·HTML top view. 콤비 부모+부속 POC 집계. 확정: `docs/SPARE_NOZZLE_KO.md`.
+- **Digital Twin**: Scene BFS가 Outlet뿐 아니라 배관 endpoint 역인덱스도 사용(DDW `connected_poc_id`). Open POC는 진짜 미연결만 warn/info. Journey는 Trace 없으면 자동 Trace 후 재생.
 
 ### DDW SQL / 캐시 연구
 

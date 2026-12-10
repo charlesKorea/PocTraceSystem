@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using PocTrace.Core.Infrastructure;
 using PocTrace.Core.Models;
 using PocTrace.Core.Utils;
 
@@ -25,9 +26,10 @@ namespace PocTrace.Core.Engine.Validation.Rules
       if (r == null) return false;
 
       var utMap = context.UtilityGroupMap;
+      var compatible = context.Cache == null ? null : context.Cache.CompatibleUtilityNames;
       string result = string.Empty;
       string fb = string.Empty;
-      Evaluate(r, utMap, ref result, ref fb);
+      Evaluate(r, utMap, compatible, ref result, ref fb);
 
       if (string.IsNullOrEmpty(result))
         return false;
@@ -40,6 +42,7 @@ namespace PocTrace.Core.Engine.Validation.Rules
     private void Evaluate(
       TraceResult r,
       Dictionary<string, Dictionary<string, string>> utMapList,
+      IReadOnlyDictionary<string, HashSet<string>> compatible,
       ref string result,
       ref string feedback)
     {
@@ -55,7 +58,7 @@ namespace PocTrace.Core.Engine.Validation.Rules
       }
 
       if (string.Equals(r.STATUS, "TOF") || string.Equals(r.STATUS, "EQP"))
-        EvaluateTofOrEqp(r, utMapList, ref result, ref feedback);
+        EvaluateTofOrEqp(r, utMapList, compatible, ref result, ref feedback);
     }
 
     private void EvaluateNoz(TraceResult r, ref string result, ref string feedback)
@@ -87,6 +90,7 @@ namespace PocTrace.Core.Engine.Validation.Rules
     private void EvaluateTofOrEqp(
       TraceResult r,
       Dictionary<string, Dictionary<string, string>> utMapList,
+      IReadOnlyDictionary<string, HashSet<string>> compatible,
       ref string result,
       ref string feedback)
     {
@@ -147,15 +151,18 @@ namespace PocTrace.Core.Engine.Validation.Rules
         if (_util.IsEmptyValue(r.StartPocUtilityName)) feedback += $" S.UT: {r.StartPocUtilityName} ";
         if (_util.IsEmptyValue(r.TargetPocUtilityName)) feedback += $" T.UT: {r.TargetPocUtilityName} ";
       }
-      else if (IsUtilityMismatched(r, utMapList))
+      else if (IsUtilityMismatched(r, utMapList, compatible))
       {
         result = " UT 상이 ";
         feedback += $" S:ConnectedUT({r.StartPocConnectedUtility}) != T:ConnectedUT({r.TargetPocConnectedUtility})";
       }
     }
 
-    /// <summary>Connected UT 상호 불일치 + UtMapping 그룹 동의어. (기존 TraceValidator 로직 보존)</summary>
-    private bool IsUtilityMismatched(TraceResult r, Dictionary<string, Dictionary<string, string>> dbGroupMap)
+    /// <summary>Connected UT 상호 불일치 + UtMapping 그룹 동의어 + TB_UTILITY_COMPATIBLE. (기존 TraceValidator 로직 보존)</summary>
+    private bool IsUtilityMismatched(
+      TraceResult r,
+      Dictionary<string, Dictionary<string, string>> dbGroupMap,
+      IReadOnlyDictionary<string, HashSet<string>> compatible)
     {
       string sConUT = r.StartPocConnectedUtility;
       string tConUT = r.TargetPocConnectedUtility;
@@ -163,6 +170,11 @@ namespace PocTrace.Core.Engine.Validation.Rules
       if (string.IsNullOrEmpty(sConUT) || string.IsNullOrEmpty(tConUT)) return false;
 
       if (string.Equals(sConUT, tConUT, StringComparison.OrdinalIgnoreCase)) return false;
+
+      if (UtMapAlias.CompatibleNamesMatch(sConUT, tConUT, compatible)
+          || UtMapAlias.CompatibleNamesMatch(r.StartPocUtilityName, tConUT, compatible)
+          || UtMapAlias.CompatibleNamesMatch(r.StartPocUtilityName, r.TargetPocUtilityName, compatible))
+        return false;
 
       if (_util.IsStringContainsOneOfList(sConUT, new List<string> { "VENT", "FORE", "VAC", "DIVERT VAC" }) &&
           _util.IsStringContainsOneOfList(tConUT, new List<string> { "VENT", "FORE", "VAC", "DIVERT VAC" }))
