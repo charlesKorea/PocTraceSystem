@@ -1,22 +1,20 @@
--- 주어진 model instance id 목록의 설비 POC 목록을 뽑는다.
--- DDW 화면 GUID 문자열(예: 00a44000-....) → DB varbinary(16) 조인은
--- CONVERT(uniqueidentifier, INSTANCE_ID) 로 맞춘다.
--- TRY_CONVERT / TRY_CAST 금지. binary ID만 CONVERT(uniqueidentifier, ...).
+-- 주어진 model instance id 목록 → 설비 라이브러리(Modeltemplates) 기준 POC 기본정보.
 --
--- 대상: OWNER_TYPE = 768 (모델 POC). live만 (version_sequence < 1e9).
--- Material: TB_MODELINSTANCES.MATERIAL_ID → TB_MATERIALS.DISPLAY_NM (LEFT JOIN).
--- Size: POC DIAMETER/WIDTH, 없으면 템플릿 PIPESIZE.
+-- 흐름 (DDW_Trace_Flow_KO.md 와 동일):
+--   modelinstances(id) → model_template_id
+--   → modeltemplates (이름·MATERIAL_ID)
+--   → poctemplates (model_template_id, equipment_yn=1) 라이브러리 POC
+--   → (선택) pocinstances 같은 설비에 배치된 행으로 order·XYZ 보강
 --
--- ========== Excel A열 230행 넣는 법 (권장) ==========
--- 1) Excel A열 GUID만 복사 (Ctrl+C).
--- 2) 아래 @guid_list = N' ... ' 안쪽을 비우고 붙여넣기.
---    줄바꿈 그대로 두면 된다. 한 줄에 하나.
--- 3) 스크립트 전체 실행.
+-- Material: TB_MODELTEMPLATES.MATERIAL_ID → TB_MATERIALS.DISPLAY_NM
+--   (TB_MODELINSTANCES.MATERIAL_ID 를 쓰지 않는다)
 --
--- 대안) Excel B2에 수식 후 B열 복사 → INSERT VALUES 로 붙여넣기:
---   ="    (CONVERT(uniqueidentifier, N'"&A2&"')),"
+-- DDW 화면 GUID → CONVERT(uniqueidentifier, ...). TRY_CONVERT/TRY_CAST 금지.
+-- live: version_sequence < 1000000000.
 --
--- SSMS에서 스크립트 전체를 실행한다.
+-- ========== Excel A열 넣는 법 ==========
+-- 1) A열 GUID 복사 → 아래 @guid_list = N' ... ' 안쪽에 붙여넣기.
+-- 2) 스크립트 전체 실행. id_count 확인.
 
 SET NOCOUNT ON;
 SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
@@ -26,12 +24,11 @@ CREATE TABLE #ids (
     model_instance_id uniqueidentifier NOT NULL PRIMARY KEY
 );
 
--- ▼ Excel A열을 여기 안쪽에 한 번에 붙여넣는다 (줄바꿈 유지).
+-- ▼ Excel A열 GUID (한 줄에 하나)
 DECLARE @guid_list nvarchar(max) = N'
 00000000-0000-0000-0000-000000000000
 ';
 
--- 줄바꿈 정규화 + {GUID} 형태 제거
 SET @guid_list = REPLACE(@guid_list, NCHAR(13) + NCHAR(10), NCHAR(10));
 SET @guid_list = REPLACE(@guid_list, NCHAR(13), NCHAR(10));
 SET @guid_list = REPLACE(@guid_list, N'{', N'');
@@ -55,60 +52,75 @@ INSERT INTO #ids (model_instance_id)
 SELECT DISTINCT CONVERT(uniqueidentifier, guid_text)
 FROM clean;
 
--- 몇 건 들어갔는지 확인
 SELECT COUNT(1) AS id_count FROM #ids;
 
 SELECT
     CONVERT(nvarchar(36), CONVERT(uniqueidentifier, mi.INSTANCE_ID)) AS model_instance_id,
+    CONVERT(nvarchar(36), CONVERT(uniqueidentifier, mt.MODEL_TEMPLATE_ID)) AS model_template_id,
+    -- 1. Model name (라이브러리 display 우선, 없으면 instance 이름)
     COALESCE(
-        NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(512), mi.INSTANCE_NM))), N''),
-        LTRIM(RTRIM(CONVERT(nvarchar(512), mt.DISPLAY_NM)))
+        NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(512), mt.DISPLAY_NM))), N''),
+        NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(512), mt.MODEL_TEMPLATE_NM))), N''),
+        LTRIM(RTRIM(CONVERT(nvarchar(512), mi.INSTANCE_NM)))
     ) AS model_name,
-    CONVERT(int, p.CONNECTION_ORDER) AS poc_order,
-    LTRIM(RTRIM(CONVERT(nvarchar(512), pt.POC_TEMPLATE_NM))) AS poc_name,
+    -- 2. Poc order (배치 POC connection_order, 없으면 템플릿 이름 순 번호)
     COALESCE(
-        NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(256), iu.UTILITY_NM))), N''),
-        LTRIM(RTRIM(CONVERT(nvarchar(256), tu.UTILITY_NM)))
-    ) AS poc_utility,
+        CONVERT(int, p.CONNECTION_ORDER),
+        ROW_NUMBER() OVER (
+            PARTITION BY CONVERT(uniqueidentifier, mi.INSTANCE_ID)
+            ORDER BY LTRIM(RTRIM(CONVERT(nvarchar(512), pt.POC_TEMPLATE_NM)))
+        )
+    ) AS poc_order,
+    -- 3. Poc name (라이브러리)
+    LTRIM(RTRIM(CONVERT(nvarchar(512), pt.POC_TEMPLATE_NM))) AS poc_name,
+    -- 4. Poc utility (라이브러리 utility_id)
+    LTRIM(RTRIM(CONVERT(nvarchar(256), u.UTILITY_NM))) AS poc_utility,
+    -- 5. Poc material (모델템플릿 MATERIAL_ID → materials.display_nm)
     LTRIM(RTRIM(CONVERT(nvarchar(512), mat.DISPLAY_NM))) AS poc_material,
+    -- 6. Poc size (템플릿 PIPESIZE, 배치 POC diameter/width 보강)
     CAST(
         COALESCE(
-            NULLIF(CONVERT(float, p.DIAMETER), 0),
-            NULLIF(CONVERT(float, p.WIDTH), 0),
             NULLIF(CONVERT(float, psz.DIAMETER), 0),
             NULLIF(CONVERT(float, psz.WIDTH), 0),
+            NULLIF(CONVERT(float, p.DIAMETER), 0),
+            NULLIF(CONVERT(float, p.WIDTH), 0),
             0
         ) AS float
     ) AS poc_size,
-    CAST(ROUND(ISNULL(CONVERT(float, p.POSX), 0), 1) AS float) AS poc_position_x,
-    CAST(ROUND(ISNULL(CONVERT(float, p.POSY), 0), 1) AS float) AS poc_position_y,
-    CAST(ROUND(ISNULL(CONVERT(float, p.POSZ), 0), 1) AS float) AS poc_position_z,
-    CONVERT(nvarchar(36), CONVERT(uniqueidentifier, p.INSTANCE_ID)) AS poc_instance_id
+    -- 7~9. Position (배치된 pocinstances 좌표. 라이브러리만 있으면 NULL)
+    CAST(ROUND(CONVERT(float, p.POSX), 1) AS float) AS poc_position_x,
+    CAST(ROUND(CONVERT(float, p.POSY), 1) AS float) AS poc_position_y,
+    CAST(ROUND(CONVERT(float, p.POSZ), 1) AS float) AS poc_position_z,
+    CONVERT(nvarchar(36), CONVERT(uniqueidentifier, pt.POC_TEMPLATE_ID)) AS poc_template_id,
+    CASE
+        WHEN p.INSTANCE_ID IS NULL THEN NULL
+        ELSE CONVERT(nvarchar(36), CONVERT(uniqueidentifier, p.INSTANCE_ID))
+    END AS poc_instance_id
 FROM remote_monami.monami.dbo.TB_MODELINSTANCES AS mi WITH (NOLOCK)
 INNER JOIN #ids AS ids
     ON ids.model_instance_id = CONVERT(uniqueidentifier, mi.INSTANCE_ID)
-LEFT JOIN remote_monami.monami.dbo.TB_MODELTEMPLATES AS mt WITH (NOLOCK)
+INNER JOIN remote_monami.monami.dbo.TB_MODELTEMPLATES AS mt WITH (NOLOCK)
     ON mt.MODEL_TEMPLATE_ID = mi.MODEL_TEMPLATE_ID
    AND mt.version_sequence < 1000000000
+INNER JOIN remote_monami.monami.dbo.TB_POCTEMPLATES AS pt WITH (NOLOCK)
+    ON pt.MODEL_TEMPLATE_ID = mt.MODEL_TEMPLATE_ID
+   AND pt.version_sequence < 1000000000
+   -- 설비 라이브러리 POC만 (노즐 등 비설비 제외)
+   AND LTRIM(RTRIM(CONVERT(nvarchar(32), pt.EQUIPMENT_YN))) = N'1'
 LEFT JOIN remote_monami.monami.dbo.TB_MATERIALS AS mat WITH (NOLOCK)
-    ON mat.MATERIAL_ID = mi.MATERIAL_ID
+    ON mat.MATERIAL_ID = mt.MATERIAL_ID
    AND mat.version_sequence < 1000000000
-INNER JOIN remote_monami.monami.dbo.TB_POCINSTANCES AS p WITH (NOLOCK)
-    ON CONVERT(uniqueidentifier, p.OWNER_INSTANCE_ID) = CONVERT(uniqueidentifier, mi.INSTANCE_ID)
+LEFT JOIN remote_monami.monami.dbo.TB_UTILITIES AS u WITH (NOLOCK)
+    ON u.UTILITY_ID = pt.UTILITY_ID
+   AND u.version_sequence < 1000000000
+LEFT JOIN remote_monami.monami.dbo.TB_PIPESIZE AS psz WITH (NOLOCK)
+    ON psz.PIPESIZE_ID = pt.PIPESIZE_ID
+   AND psz.version_sequence < 1000000000
+LEFT JOIN remote_monami.monami.dbo.TB_POCINSTANCES AS p WITH (NOLOCK)
+    ON p.POC_TEMPLATE_ID = pt.POC_TEMPLATE_ID
+   AND CONVERT(uniqueidentifier, p.OWNER_INSTANCE_ID) = CONVERT(uniqueidentifier, mi.INSTANCE_ID)
    AND p.version_sequence < 1000000000
    AND LTRIM(RTRIM(CONVERT(nvarchar(32), p.OWNER_TYPE))) = N'768'
-LEFT JOIN remote_monami.monami.dbo.TB_POCTEMPLATES AS pt WITH (NOLOCK)
-    ON pt.POC_TEMPLATE_ID = p.POC_TEMPLATE_ID
-   AND pt.version_sequence < 1000000000
-LEFT JOIN remote_monami.monami.dbo.TB_PIPESIZE AS psz WITH (NOLOCK)
-    ON psz.PIPESIZE_ID = COALESCE(p.PIPESIZE_ID, pt.PIPESIZE_ID)
-   AND psz.version_sequence < 1000000000
-LEFT JOIN remote_monami.monami.dbo.TB_UTILITIES AS iu WITH (NOLOCK)
-    ON iu.UTILITY_ID = p.UTILITY_ID
-   AND iu.version_sequence < 1000000000
-LEFT JOIN remote_monami.monami.dbo.TB_UTILITIES AS tu WITH (NOLOCK)
-    ON tu.UTILITY_ID = pt.UTILITY_ID
-   AND tu.version_sequence < 1000000000
 WHERE mi.version_sequence < 1000000000
 ORDER BY
     model_name,
