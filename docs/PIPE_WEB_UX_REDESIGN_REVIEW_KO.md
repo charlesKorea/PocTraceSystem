@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 |------|------|
 | 작성 | 2026-12-10 |
-| 성격 | **검토·방향 확정** (이 문서만. 코드 미수정) |
+| 성격 | 검토·방향 확정 → **2026-12-10 Pipe ATM 위저드 1차 구현** |
 | 관점 | 애플 수석 디자이너 원칙(Clarity / Deference / Depth) + ATM·키오스크형 업무앱 |
 | 대상 | 주로 **Pipe 검수** (`#panel-trace`). 철거·노즐·Spare·Twin은 2차 |
 | 기준 코드 | `PocTrace.Web/wwwroot/index.html`, `jcs-glass.css`, `PortalService.cs` |
@@ -207,8 +207,17 @@ flowchart LR
 | `Web_Table_Layout_Guide_KO.md` | 이슈 표 열 배치 시 참고 |
 | `.cursor/rules/web-portal-ui.mdc` | 셸·캐시 위치 + **Pipe ATM 위저드 방향** 요약 |
 
-## 7. 미검증
+## 7. 구현 반영 (1차) · 미검증
 
-- SVDI·실 Web.exe에서 위저드 UI 미기동 (Cloud VM 한계).
-- 네이티브 저장 다이얼로그·Open Folder는 설계만. 구현·현장 확인 전.
-- 이슈 설비 수 집계 정의(FAIL vs Issues>0)는 구현 PR에서 코드와 한 줄로 고정.
+코드 (Pipe만):
+
+- `index.html` ATM 단계: Cache → Tag(batch 단일) → jobCard 원형 Progress → Summary KPI → 이슈 표 → Three 미리보기
+- `ShellIo.cs` + `/api/shell/*` · `POST /api/jobs/{id}/export` · `POST /api/pipe/geometry-preview`
+- 이슈 설비 수 = `CheckResult === FAIL` 또는 `CountERR > 0`인 summary 건수. 수행 설비 수 = `summaries.length`
+- 예상 초: `localStorage` `poc_cache_sec_by_line` · `poc_trace_sec_per_eqp`
+- 철거·노즐·Spare·Twin 메뉴 UI는 이번 변경 범위 밖
+
+미검증 (Cloud VM):
+
+- SVDI·실 `PocTrace.Web.exe` 기동, FolderBrowserDialog, Open Folder, WebGL 미리보기
+- 비Admin 사용자 geometry-preview / x2_m 외 Line

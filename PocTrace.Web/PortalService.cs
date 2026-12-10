@@ -533,7 +533,8 @@ namespace PocTrace.Web
                 var issues = new List<TraceIssueView>();
                 bool truncated = false;
                 AppendIssues(results, issues, ref truncated);
-                string path = Path.Combine(JobDirectory(job), TraceExcelFileName(job.Db, tag));
+                string jobDir = JobDirectory(job);
+                string path = Path.Combine(jobDir, TraceExcelFileName(job.Db, tag));
                 _services.ExcelReport.SaveSingleFileReport(
                     path, results, _services.CacheManager, job.WriteHtml, null, job.WritePipe, job.WriteBom);
 
@@ -545,6 +546,7 @@ namespace PocTrace.Web
                     if (truncated)
                         job.Warnings.Add(IssueCapWarning());
                     job.ExcelPath = path;
+                    job.OutputDirectory = jobDir;
                     if (job.WriteHtml)
                         job.HtmlPath = Path.ChangeExtension(path, ".html");
                     job.ResultCount = results.Count;
@@ -952,7 +954,9 @@ namespace PocTrace.Web
                     excelReady = !string.IsNullOrEmpty(job.ExcelPath) && File.Exists(job.ExcelPath),
                     zipReady = !string.IsNullOrEmpty(job.ZipPath) && File.Exists(job.ZipPath),
                     htmlReady = !string.IsNullOrEmpty(job.HtmlPath) && File.Exists(job.HtmlPath),
-                    outputDirectory = job.OutputDirectory,
+                    outputDirectory = string.IsNullOrEmpty(job.OutputDirectory)
+                        ? JobDirectory(job)
+                        : job.OutputDirectory,
                     warnings = job.Warnings.ToList(),
                     summaries = job.Summaries,
                     preview = job.Preview.ToList(),
@@ -1376,6 +1380,77 @@ namespace PocTrace.Web
                     "설비를 찾지 못했습니다: " + key,
                     "未找到设备: " + key));
             return TwinSceneBuilder.BuildScene(_services.CacheManager, eq, maxHops, maxPipes);
+        }
+
+        /// <summary>
+        /// Pipe 결과 drill-down용 형상 미리보기. Admin 게이트 없이 동일 Cache·x2_m만 사용.
+        /// 설계상태 색상 KPI 없음 — POC↔POC 직선·장비 박스.
+        /// </summary>
+        public object BuildPipeGeometryPreview(string db, string lookupKind, string key, int maxHops, int maxPipes)
+        {
+            return BuildTwinScene(db, lookupKind, key, maxHops, maxPipes);
+        }
+
+        public object GetSaveDefaults()
+        {
+            string dir = ShellIo.DefaultSaveDirectory();
+            return new { defaultDirectory = dir };
+        }
+
+        public object PickSaveFolder(string startDirectory)
+        {
+            string chosen = ShellIo.PickFolder(startDirectory);
+            if (string.IsNullOrWhiteSpace(chosen))
+                return new { cancelled = true, directory = (string)null };
+            return new { cancelled = false, directory = chosen };
+        }
+
+        public object OpenSaveFolder(string directory)
+        {
+            ShellIo.OpenFolder(directory);
+            return new { ok = true, directory = Path.GetFullPath(directory.Trim()) };
+        }
+
+        public object ExportJobFiles(string jobId, string directory, bool excel, bool html)
+        {
+            JobRecord job = FindJob(jobId);
+            if (job == null)
+                throw new PortalInputException(Msg("작업을 찾을 수 없습니다.", "找不到作业。"));
+            if (!excel && !html)
+                throw new PortalInputException(Msg(
+                    "Excel 또는 HTML 중 하나 이상 선택하세요.",
+                    "请至少选择 Excel 或 HTML。"));
+
+            ShellIo.EnsureWritableDirectory(directory);
+            var saved = new List<object>();
+            lock (_gate)
+            {
+                if (excel)
+                {
+                    if (string.IsNullOrEmpty(job.ExcelPath) || !File.Exists(job.ExcelPath))
+                        throw new PortalInputException(Msg(
+                            "Excel 파일이 아직 없습니다.",
+                            "Excel 文件还不存在。"));
+                    string dest = ShellIo.CopyArtifact(job.ExcelPath, directory, Path.GetFileName(job.ExcelPath));
+                    saved.Add(new { kind = "excel", path = dest });
+                }
+                if (html)
+                {
+                    if (string.IsNullOrEmpty(job.HtmlPath) || !File.Exists(job.HtmlPath))
+                        throw new PortalInputException(Msg(
+                            "HTML 요약이 아직 없습니다. Option에서 HTML을 켠 뒤 Trace하세요.",
+                            "HTML 摘要还不存在。请在 Option 中开启 HTML 后再 Trace。"));
+                    string dest = ShellIo.CopyArtifact(job.HtmlPath, directory, Path.GetFileName(job.HtmlPath));
+                    saved.Add(new { kind = "html", path = dest });
+                }
+                job.OutputDirectory = Path.GetFullPath(directory.Trim());
+            }
+            return new
+            {
+                ok = true,
+                directory = Path.GetFullPath(directory.Trim()),
+                files = saved
+            };
         }
 
         public object SearchTwinEquipment(string db, string lookupKind, string key, int limit)

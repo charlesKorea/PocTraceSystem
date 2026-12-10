@@ -343,6 +343,39 @@ namespace PocTrace.Web
                     return;
                 }
 
+                // Pipe 결과 형상 미리보기 — Admin 불필요, x2_m Cache만 (설계상태 KPI 아님)
+                if (method == "POST" && path == "/api/pipe/geometry-preview")
+                {
+                    var body = ReadJson(context.Request);
+                    WriteJson(context, 200, _portal.BuildPipeGeometryPreview(
+                        Value(body, "db"),
+                        Value(body, "lookupKind"),
+                        Value(body, "key"),
+                        (int)Num(body, "maxHops"),
+                        (int)Num(body, "maxPipes")));
+                    return;
+                }
+
+                if (method == "GET" && path == "/api/shell/save-defaults")
+                {
+                    WriteJson(context, 200, _portal.GetSaveDefaults());
+                    return;
+                }
+
+                if (method == "POST" && path == "/api/shell/pick-folder")
+                {
+                    var body = ReadJson(context.Request);
+                    WriteJson(context, 200, _portal.PickSaveFolder(Value(body, "directory")));
+                    return;
+                }
+
+                if (method == "POST" && path == "/api/shell/open-folder")
+                {
+                    var body = ReadJson(context.Request);
+                    WriteJson(context, 200, _portal.OpenSaveFolder(Value(body, "directory")));
+                    return;
+                }
+
                 if (method == "POST" && path == "/api/twin/scene")
                 {
                     var body = ReadJson(context.Request);
@@ -524,11 +557,13 @@ namespace PocTrace.Web
                     bool html = rest.EndsWith("/html", StringComparison.OrdinalIgnoreCase);
                     bool zip = rest.EndsWith("/zip", StringComparison.OrdinalIgnoreCase);
                     bool cancel = rest.EndsWith("/cancel", StringComparison.OrdinalIgnoreCase);
+                    bool export = rest.EndsWith("/export", StringComparison.OrdinalIgnoreCase);
                     string id = rest;
                     if (excel) id = rest.Substring(0, rest.Length - "/excel".Length);
                     else if (html) id = rest.Substring(0, rest.Length - "/html".Length);
                     else if (zip) id = rest.Substring(0, rest.Length - "/zip".Length);
                     else if (cancel) id = rest.Substring(0, rest.Length - "/cancel".Length);
+                    else if (export) id = rest.Substring(0, rest.Length - "/export".Length);
 
                     if (method == "POST" && cancel)
                     {
@@ -539,6 +574,21 @@ namespace PocTrace.Web
                         }
                         _portal.CancelJob(id);
                         WriteJson(context, 200, new { ok = true });
+                        return;
+                    }
+
+                    if (method == "POST" && export)
+                    {
+                        if (_portal.FindJob(id) == null)
+                        {
+                            WriteJson(context, 404, Err("작업을 찾을 수 없습니다.", "找不到作业。"));
+                            return;
+                        }
+                        var body = ReadJson(context.Request);
+                        bool wantExcel = Flag(body, "excel", true);
+                        bool wantHtml = Flag(body, "html", false);
+                        WriteJson(context, 200, _portal.ExportJobFiles(
+                            id, Value(body, "directory"), wantExcel, wantHtml));
                         return;
                     }
 

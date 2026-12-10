@@ -1307,3 +1307,101 @@ button.icon-close {
   font-weight: 700; box-shadow: 0 12px 32px rgba(215, 0, 21, 0.35);
 }
 .server-gone[hidden] { display: none; }
+
+/* Pipe ATM wizard */
+#panel-trace.atm .atm-step[hidden] { display: none !important; }
+#panel-trace.atm .atm-hero {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 28px 28px 32px;
+}
+#panel-trace.atm .atm-primary {
+  min-height: 52px;
+  min-width: 180px;
+  font-size: 17px;
+  font-weight: 700;
+  padding: 0 28px;
+}
+#panel-trace.atm .atm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+  align-items: center;
+}
+#panel-trace.atm .atm-textarea {
+  min-height: 140px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+#panel-trace.atm .atm-eta {
+  font-size: 15px;
+  margin: 10px 0 0;
+}
+#panel-trace.atm.atm-loading-linear .bar-row,
+#panel-trace.atm:not(.show-linear) .bar-row { display: none; }
+#panel-trace.atm #recentJobs { display: none; }
+.atm-kpi-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin: 28px 0 8px;
+}
+.atm-kpi {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--card-solid);
+  border-radius: 20px;
+  padding: 28px 20px;
+  text-align: left;
+  cursor: default;
+  color: inherit;
+  box-shadow: var(--shadow);
+}
+.atm-kpi-issue:not([disabled]) { cursor: pointer; }
+.atm-kpi-issue:not([disabled]):hover { border-color: var(--danger); }
+.atm-kpi-issue[disabled] { opacity: 0.55; cursor: default; }
+.atm-kpi-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.atm-kpi-value {
+  display: block;
+  font-size: 56px;
+  font-weight: 780;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.atm-kpi-issue .atm-kpi-value { color: var(--danger); }
+.atm-preview-canvas {
+  width: 100%;
+  max-width: 960px;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  display: block;
+  margin: 12px auto 0;
+  border-radius: 16px;
+  background: #0b1220;
+  border: 1px solid var(--line);
+}
+.atm-dialog {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 22px 24px;
+  max-width: min(520px, calc(100vw - 32px));
+  background: var(--card-solid);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+.atm-dialog::backdrop { background: rgba(20, 24, 32, 0.45); }
+.atm-dialog h2 { margin: 0 0 8px; font-size: 20px; }
+.atm-dialog label { display: block; margin: 12px 0; }
+.atm-dialog input[type=text] { width: 100%; min-height: 42px; font-size: 15px; }
+#panel-trace.atm #jobCardHost { margin: 12px auto; max-width: 720px; }
+@media (max-width: 700px) {
+  .atm-kpi-row { grid-template-columns: 1fr; }
+  .atm-kpi-value { font-size: 44px; }
+}

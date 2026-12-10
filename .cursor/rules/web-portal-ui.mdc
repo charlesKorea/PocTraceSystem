@@ -35,17 +35,16 @@ Hitmap/Matching 메뉴는 사이드바 **노즐 분석** 그룹에 둔다. Twin�
 - **Cache 불러오기(Line·진행·최근 작업)** 는 공통 상단 바가 아니라 **각 검수 메뉴 안**에 둔다.
 - `#db`, `#loadCacheBtn`, `/api/lines` 등 기존 API·ID를 깨지 않게 한다.
 
-## Pipe 검수 UX 방향 (2026-12-10 확정 · 검토서)
+## Pipe 검수 UX (2026-12-10 · ATM 위저드 1차)
 
-상세: `docs/PIPE_WEB_UX_REDESIGN_REVIEW_KO.md`. **방향만 확정**, 구현은 별 PR.
+상세: `docs/PIPE_WEB_UX_REDESIGN_REVIEW_KO.md`. `#panel-trace.atm` 단계 전환.
 
-- **ATM 단계 위저드:** Cache 대기 → Tag+Option → Trace 원형 Progress → 결과 Summary. 한 화면에 Cache·단건·배치·결과표를 동시에 펼치지 않는다.
-- **Tag = batch 단일 모델:** 키 1개도 batch. Excel 불러오기는 유지.
-- **Progress:** 원형 % 하나. 완료 후 서클 제거·소모 초만. 선형 바와 원형을 동시에 쓰지 않는다.
-- **Summary:** 수행 설비 수·이슈 설비 수를 큰 숫자로. 상세 표는 이슈 수량 클릭 후. 저장은 zip 기본 없이 Excel/HTML + 경로 지정 + Open Folder (네이티브 다이얼로그 권장).
-- **Three.js drill-down:** 이슈 설비의 **연결·형상 미리보기**만. 설계상태 색상 KPI 금지 (`digital-twin-mvp.mdc`).
-- **이전/취소:** 모든 단계에서 가능. 파괴적 취소만 확인.
-- **레이아웃:** 1차 CTA·KPI는 큼직하게. “공백 제로로 채우기” 금지 — 단계당 한 목적·의도적 여백. 한·중 i18n 유지.
+- **ATM 단계:** Cache → Tag+Option → Trace 원형 Progress(`#jobCard`) → Summary KPI → 이슈 표 → 형상 미리보기. 한 화면에 Cache·단건·배치·결과표를 동시에 펼치지 않는다.
+- **Tag = batch 단일:** `#batch` + `/api/batches` (키 1개도). Excel `#batchFile` 유지. 숨은 `#tag`는 호환용.
+- **Progress:** Pipe에서는 선형 `#progress` 숨김, 원형 %만. 완료 후 서클 숨기고 소모 초.
+- **Summary:** 수행=`summaries.length`, 이슈=`FAIL`/`CountERR>0` 건수. 저장=`POST /api/jobs/{id}/export` + `/api/shell/pick-folder`·`open-folder` (`ShellIo.cs`).
+- **Three:** `POST /api/pipe/geometry-preview` (Admin 불필요, x2_m). 설계상태 색상 KPI 금지.
+- **이전/취소:** 단계 버튼 + job cancel. 한·중 i18n 유지.
 
 ## 확장
 

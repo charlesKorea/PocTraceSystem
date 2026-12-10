@@ -102,6 +102,7 @@ GraphLoaderRepository → GraphCacheManager
 - 상위 2개 오류 추이: 최신 이력일 기준 최근 1개월; 1,000 이상 3.8k 형식.
 - **Spare Nozzle Hitmap / Nozzle Matching** (`x2_m`, GraphCache **v18**): 노즐 분석. Matching UT map·`TB_UTILITY_COMPATIBLE`·헤더 정렬·상태 필터·HTML top view. 콤비 부모+부속 POC 집계. 확정: `docs/SPARE_NOZZLE_KO.md`.
 - **Digital Twin**: Scene BFS가 Outlet뿐 아니라 배관 endpoint 역인덱스도 사용(DDW `connected_poc_id`). Open POC는 진짜 미연결만 warn/info. Journey는 Trace 없으면 자동 Trace 후 재생.
+- **Pipe Web ATM 위저드**: Cache→Tag(batch)→원형 Progress→KPI Summary→이슈표→geometry-preview. `ShellIo` 폴더 선택/열기·job export. SVDI 미검증.
 
 ### DDW SQL / 캐시 연구
 
@@ -154,7 +155,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 | 7 | VOC 빈 노즐 매칭 | Impl Guide Step A→F: Core matcher → 보고 → Web API(히트맵/What-if) → 혁신 → SVDI 스모크 |
 | — | Digital Twin Innovation (코드) | **Admin 전용**(메뉴·`/api/twin/*`·`/api/spare/*`). Workbench: Scene(POC 중심 박스)·Health·Replay overlay·Space/Change/Spare/Review. 기능 목록 `docs/DIGITAL_TWIN_CAPABILITIES_KO.md`. TraceEngine/GraphCache **불변**. P2 미구현. SVDI WebGL **미검증**. |
 | — | 업그레이드 10안 설계 | Claude 아이디어 분석·로드맵: `docs/UPGRADE_IDEAS_10_DESIGN_KO.md`. 구현은 Innovation Upgrade 계획으로 이관. |
-| — | Pipe Web ATM UX | 방향 확정·코드 미착수: `docs/PIPE_WEB_UX_REDESIGN_REVIEW_KO.md`. Cache→Tag(batch단일)→원형Progress→큰숫자 Summary→이슈표→Three 형상미리보기. 공백제로 금지·설계상태 KPI 금지. |
+| — | Pipe Web ATM UX | **1차 코드 반영** (`docs/PIPE_WEB_UX_REDESIGN_REVIEW_KO.md`). Cache→Tag(batch단일)→원형Progress→KPI Summary→이슈표→`/api/pipe/geometry-preview`. 저장=`ShellIo`+export API. SVDI·다이얼로그·WebGL **미검증**. |
 
 ## 반드시 유지할 개발 규칙
 
