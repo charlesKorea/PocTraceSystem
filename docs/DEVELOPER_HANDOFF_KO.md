@@ -105,7 +105,7 @@ GraphLoaderRepository → GraphCacheManager
 
 ### DDW SQL / 캐시 연구
 
-- Pump POC·Middle Foreline: X/Y `decimal(19,2)` 비교 SQL (`docs/MiddleForeline*.sql`).
+- Pump POC·Middle Foreline: X/Y `decimal(19,2)` 비교 SQL (`docs/queries/MiddleForeline*.sql`).
 - Division binary ID 조인·구버전 SSMS 변환 규칙.
 - S5D/DDW 캐시 행 집합·레코드 비용·v16 경량화 후보 (`docs/CACHE_SIZE_AND_BOUNDARY_STUDY_KO.md`).
 - Boundary box: GraphCache 확장이 아니라 SpatialCache + AABB + 2단계 packed BVH 설계.

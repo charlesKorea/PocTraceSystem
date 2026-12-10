@@ -1,6 +1,6 @@
 # PocTrace 문서 색인
 
-인수인계·일상 작업은 **아래 핵심 문서만** 보면 된다. 나머지는 참고·SQL·카탈로그.
+인수인계·일상 작업은 **아래 핵심 문서만** 보면 된다. 나머지는 참고·SQL.
 
 ## 핵심 (먼저)
 
@@ -9,7 +9,7 @@
 | `DEVELOPER_HANDOFF_KO.md` | **개발 인계서** — 아키텍처, 캐시, 미검증, 우선순위 |
 | `SVDI-SHARED-RUN.md` | Admin `D:\PocAdmin` / 공유 폴더·동일 Core.dll |
 | `WORKFLOW_KO.md` | main 반영·브랜치 |
-| `DDW_OVERVIEW_KO.md` | DDW `x2_m`·캐시 v16 요약 |
+| `DDW_OVERVIEW_KO.md` | DDW `x2_m`·캐시 요약 |
 | `SPARE_NOZZLE_KO.md` | Spare Hitmap / Nozzle Matching 확정 규칙 |
 | `DIGITAL_TWIN_FEASIBILITY_KO.md` | Digital Twin 설계서 ↔ 현재 코드 난이도·가능·오프라인 반입 |
 | `UPGRADE_IDEAS_10_DESIGN_KO.md` | Claude 업그레이드 아이디어 10가지 — 반영 가능 분석·설계 |
@@ -18,20 +18,18 @@
 | `DIGITAL_TWIN_CAPABILITIES_KO.md` | Twin이 **지금** 제공하는 기능·한계 (Admin 전용) |
 | `../AGENTS.md` | Cursor Agent 진입점 |
 
-## 사용자·검수 카탈로그
+## 사용자·검수
 
 | 파일 | 용도 |
 |------|------|
 | `PocTrace_User_Manual_KO.md` / `_ZH.md` | 사용자 매뉴얼 |
-| `PocTrace_Validation_Catalog_*.csv` | 검수 항목 (Excel) |
 | `PocTrace_Special_Trace_Rules_*.md` | Water/MainLine 등 특수 Trace |
 | `Web_Table_Layout_Guide_KO.md` | Web 표 레이아웃 |
-| `BinaryCache_Easy_Guide_KO.md` / `_ZH.md` | 캐시 쉬운 설명 |
 | `SVDI_XDrive_Manual_Deploy_KO.md` | X: 수동 배포 |
 
 ## SQL (SSMS)
 
-`EquipmentCoordDuplicates.sql`, `MiddleForeline*.sql`, `DDW_UserVersionAudit.sql`, `TbSpace_Select.sql`
+`docs/queries/` — `EquipmentCoordDuplicates.sql`, `MiddleForeline*.sql`, `DDW_UserVersionAudit.sql`, `TbSpace_Select.sql`
 
 ## 참고·초안 (현재 기준과 다를 수 있음)
 

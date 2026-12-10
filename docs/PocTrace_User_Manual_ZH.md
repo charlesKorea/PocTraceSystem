@@ -74,7 +74,7 @@
 - **PASS**: 该POC路径无Issue  
 - **FAIL**: 存在一条及以上检核问题  
 - 明细见 Excel / HTML Top问题 / 归属图  
-- 全量规则: `PocTrace_Validation_Catalog_ZH.csv`
+- 检核规则: `PocTrace_Special_Trace_Rules_ZH.md` 与 ValidationPipeline
 
 STATUS: EQP / NOZ / TOF / CAP / EMP / ING / ERR — 见目录文档。
 
@@ -102,6 +102,5 @@ STATUS: EQP / NOZ / TOF / CAP / EMP / ING / ERR — 见目录文档。
 
 ## 8. 相关文档
 
-- 检核目录: `PocTrace_Validation_Catalog_ZH.csv` / `.md`
-- **特殊 Trace（Water/MainLine Takeoff 等）**: `PocTrace_Special_Trace_Rules_ZH.md` / `.csv`
-- 韩文: `PocTrace_User_Manual_KO.md`, `PocTrace_Validation_Catalog_KO.*`, `PocTrace_Special_Trace_Rules_KO.*`
+- **特殊 Trace（Water/MainLine Takeoff 等）**: `PocTrace_Special_Trace_Rules_ZH.md`
+- 韩文: `PocTrace_User_Manual_KO.md`, `PocTrace_Special_Trace_Rules_KO.md`

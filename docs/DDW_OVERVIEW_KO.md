@@ -20,5 +20,5 @@ Admin **DDW Cache**만 `x2_m`을 쓴다. UI/Web/철거/노즐은 읽기만. Side
 
 ## 참고 SQL·옛 설계
 
-- `EquipmentCoordDuplicates.sql`, `MiddleForeline*.sql`, `DDW_UserVersionAudit.sql`, `TbSpace_Select.sql`
+- `docs/queries/EquipmentCoordDuplicates.sql`, `MiddleForeline*.sql`, `DDW_UserVersionAudit.sql`, `TbSpace_Select.sql`
 - 긴 초안: `DDW_PocTrace_Design_KO.md`, `DDW_Cache_Strategy_KO.md`, `DDW_Trace_Flow_KO.md`, `DDW_SVDI_Results_KO.md`, `DDW_BimGroup_JSearchMK_KO.md` — **현재 동작은 본 문서 + 인계서를 우선**

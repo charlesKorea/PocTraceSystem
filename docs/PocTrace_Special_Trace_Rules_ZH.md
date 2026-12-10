@@ -1,7 +1,7 @@
 # PocTrace 特殊 Trace / Takeoff 逻辑说明（中文）
 
-> Excel：打开同目录 `PocTrace_Special_Trace_Rules_ZH.csv`，或复制下表粘贴到 Excel  
-> 相关：检核目录 `PocTrace_Validation_Catalog_ZH.*` · 实现 `TraceAlgorithm.WaterTakeoff.cs` / `TraceAlgorithm.MainLineTakeoff.cs`
+> Excel：复制下表粘贴到 Excel  
+> 相关：实现 `TraceAlgorithm.WaterTakeoff.cs` / `TraceAlgorithm.MainLineTakeoff.cs`
 
 文档版本：2026-07
 

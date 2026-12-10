@@ -76,7 +76,7 @@
 - **PASS**: 해당 POC 경로에 IssueList 없음  
 - **FAIL**: 하나 이상 검수 이슈 (여러 Rule 동시 가능)  
 - 이슈 상세·귀속: Excel Error 시트 / HTML 조치 Top / Belong 차트  
-- 검수 항목 전체: `PocTrace_Validation_Catalog_KO.csv` (또는 .md)
+- 검수 항목: `PocTrace_Special_Trace_Rules_KO.md` 및 코드 ValidationPipeline
 
 STATUS: EQP / NOZ / TOF / CAP / EMP / ING / ERR — 카탈로그 문서 참고.
 
@@ -104,6 +104,5 @@ STATUS: EQP / NOZ / TOF / CAP / EMP / ING / ERR — 카탈로그 문서 참고.
 
 ## 8. 관련 문서
 
-- 검수 카탈로그: `PocTrace_Validation_Catalog_KO.csv` / `.md`
-- **특수 Trace(Water/MainLine Takeoff 등)**: `PocTrace_Special_Trace_Rules_KO.md` / `.csv`
-- 중국어: `PocTrace_User_Manual_ZH.md`, `PocTrace_Validation_Catalog_ZH.*`, `PocTrace_Special_Trace_Rules_ZH.*`
+- **특수 Trace(Water/MainLine Takeoff 등)**: `PocTrace_Special_Trace_Rules_KO.md`
+- 중국어: `PocTrace_User_Manual_ZH.md`, `PocTrace_Special_Trace_Rules_ZH.md`

@@ -1,6 +1,6 @@
 # DDW 사용자·기간 Version 추출
 
-최종 SQL은 **`docs/DDW_UserVersionAudit.sql` 한 배치(F)** 만 쓴다.
+최종 SQL은 **`docs/queries/DDW_UserVersionAudit.sql` 한 배치(F)** 만 쓴다.
 
 ## 요지
 
@@ -17,7 +17,7 @@
 
 ## 현재 좌표 중복 쿼리와의 관계
 
-`docs/EquipmentCoordDuplicates.sql`은 **지금 live에 겹친 삽입점**만 본다.  
+`docs/queries/EquipmentCoordDuplicates.sql`은 **지금 live에 겹친 삽입점**만 본다.  
 UserVersionAudit처럼 과거 스탬프를 복원할 필요가 없으므로 `TB_MODELINSTANCES_HIST` / `TB_ATTRIBUTES_HIST`를 쓰지 않는다.  
 작업자·시각은 live `version_sequence` → `TB_VERSIONS` → `TB_NEW_USERS`로 붙인다.
 

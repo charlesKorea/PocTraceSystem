@@ -1,7 +1,7 @@
 # PocTrace 특수 Trace / Takeoff 로직 설명 (한국어)
 
-> Excel: 같은 폴더 `PocTrace_Special_Trace_Rules_KO.csv`를 열거나, 아래 표를 복사→붙여넣기  
-> 관련: 검수 카탈로그 `PocTrace_Validation_Catalog_KO.*` · 구현 `TraceAlgorithm.WaterTakeoff.cs` / `TraceAlgorithm.MainLineTakeoff.cs`
+> Excel: 아래 표를 복사→붙여넣기  
+> 관련: 구현 `TraceAlgorithm.WaterTakeoff.cs` / `TraceAlgorithm.MainLineTakeoff.cs`
 
 문서 버전: 2026-07
 

@@ -23,7 +23,7 @@
 | 2 | 현재 PocTrace 코드 | `SchemaKind`, `DdwSql`, `DdwGraphQueryProvider`, `DdwGraphMapping`, `DailyTraceJob`, `BinaryCacheRepository`. 2026-10 핸드오프가 "코드를 아직 안 고쳤다"고 적은 부분은 이미 지나갔다. |
 | 3 | `D:\JCS\1. Codes\260718\CursorHandoff` | `DDW_INTEGRATED_DESIGN.md`, `LogicalContract.json` 1.2.0, `ddw-design-package/`. 매핑·live·끝점·금지 규칙의 계약. |
 | 4 | `D:\JCS\1. Codes\260718\JSearchMK\1. Latest Source Code` | FRM에서 DDW형 `tb_*`를 **원격**으로 읽는 운영 쿼리. `FrmDbClient`, `FrmMonamiQueryBuilder`, `docs/Verify.X2M.monami.ko.md`, `docs/FiveDHistory.ko.md`. |
-| 5 | `docs/BinaryCache_Easy_Guide_KO.md`, `docs/SVDI-SHARED-RUN.md` | 캐시 폴더의 업무 의미와 실행 위치. |
+| 5 | `docs/SVDI-SHARED-RUN.md`, `docs/DEVELOPER_HANDOFF_KO.md` | 캐시 폴더의 업무 의미와 실행 위치. |
 
 계약 1.2.0 changelog의 "캐시 발행은 `SqlQueries`를 직접 호출한다"는 문장은 지금 코드와 다르다. 그래프 묶음은 `GraphQueryProviders.CreateFromConfig().LoadAsync`가 읽는다. sidecar와 전체 설비 목록만 아직 `SqlQueries`의 S5D 문장이다.
 
