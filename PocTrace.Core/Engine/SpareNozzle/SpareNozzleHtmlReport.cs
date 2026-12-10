@@ -49,7 +49,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
             string[] heads =
             {
                 "상태", "사유", "설비Tag", "설비Name", "건설코드", "Subdivision1", "Subdivision2",
-                "설비POC", "UT", "UT Group", "설비Size",
+                "설비POC", "UT", "UT Id", "매핑 UT", "UT Group", "설비Size",
                 "POC_XYZ", "노즐Name", "노즐PocInstanceId", "노즐Numeric", "노즐Size", "거리(m)", "점수", "SLA", "BDI", "노즐BDI"
             };
             for (int i = 0; i < heads.Length; i++)
@@ -81,6 +81,15 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     sb.Append("<td>").Append(Esc(r.Sub2Name)).Append("</td>");
                     sb.Append("<td>").Append(Esc(r.EquipPocName)).Append("</td>");
                     sb.Append("<td>").Append(Esc(r.UtilityName)).Append("</td>");
+                    sb.Append("<td>").Append(r.UtilityId == System.Guid.Empty
+                        ? ""
+                        : Esc(r.UtilityId.ToString("D"))).Append("</td>");
+                    string mapped = r.MappedUtilityNames ?? "";
+                    if (!string.IsNullOrWhiteSpace(r.MappedUtilityIds))
+                        mapped = string.IsNullOrWhiteSpace(mapped)
+                            ? r.MappedUtilityIds
+                            : mapped + " · " + r.MappedUtilityIds;
+                    sb.Append("<td>").Append(Esc(mapped)).Append("</td>");
                     sb.Append("<td>").Append(Esc(r.UtilityGroupName)).Append("</td>");
                     sb.Append("<td>").Append(Num(r.EquipSize)).Append("</td>");
                     sb.Append("<td>").Append(Num(r.EquipX)).Append(", ").Append(Num(r.EquipY)).Append(", ").Append(Num(r.EquipZ)).Append("</td>");

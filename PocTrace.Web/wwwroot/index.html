@@ -400,7 +400,7 @@
     <section class="panel-stack card panel" id="panel-what-if" role="tabpanel" data-panel="what-if" hidden>
       <div class="cache-mount" data-cache-for="what-if"></div>
       <p class="spare-line-guide" id="spareMatchLineGuide" hidden data-i18n="spareX2mOnly">Spare Nozzle Hitmap / Nozzle Matching은 X2-M(x2_m)만 지원합니다. 다른 Line은 사용할 수 없습니다.</p>
-      <p class="hint" data-i18n="whatIfBody">설비 Tag/건설코드로 빈 nozzle을 매칭합니다. exhaust/foreline/electric·template·0,0,0 제외. BDI 일치 시 거리 제한 없음.</p>
+      <p class="hint" data-i18n="whatIfBody">설비 Tag/건설코드로 빈 nozzle을 매칭합니다. exhaust/foreline/electric/5d-vac·template·0,0,0 제외. BDI 일치 시 거리 제한 없음.</p>
       <div class="row gap">
         <label><span data-i18n="spareLookup">조회</span>
           <select id="spareLookupKind">
@@ -443,7 +443,7 @@
       <div class="spare-kpi" id="spareMatchKpis" hidden aria-live="polite">
         <button type="button" class="spare-kpi-chip ok spare-flt-btn on" data-flt="all" id="spareFltAll"><b id="spareKpiAll">0</b> <span data-i18n="spareFltAll">전체</span></button>
         <button type="button" class="spare-kpi-chip ok spare-flt-btn" data-flt="matched" id="spareFltMatched"><b id="spareKpiMatched">0</b> <span data-i18n="spareKpiMatched">매칭</span></button>
-        <button type="button" class="spare-kpi-chip spare-flt-btn" data-flt="skipped" id="spareFltSkipped" hidden><b id="spareKpiSkipped">0</b> <span data-i18n="spareKpiSkipped">제외</span></button>
+        <button type="button" class="spare-kpi-chip spare-flt-btn" data-flt="skipped" id="spareFltSkipped"><b id="spareKpiSkipped">0</b> <span data-i18n="spareKpiSkipped">제외</span></button>
         <button type="button" class="spare-kpi-chip fail spare-flt-btn" data-flt="unmatched" id="spareFltUnmatched"><b id="spareKpiUnmatched">0</b> <span data-i18n="spareKpiUnmatched">미매칭</span></button>
         <button type="button" class="spare-kpi-chip warn spare-flt-btn" data-flt="sla" id="spareFltSla"><b id="spareKpiSla">0</b> <span data-i18n="spareKpiSla">SLA초과</span></button>
       </div>
@@ -470,6 +470,8 @@
               <th data-sort="sub2" data-i18n="spareColSub2">Subdivision2</th>
               <th data-sort="equipPocName" data-i18n="spareColEqpPoc">설비POC</th>
               <th data-sort="ut">UT</th>
+              <th data-sort="utId" data-i18n="spareColUtId">UT Id</th>
+              <th data-sort="mappedUt" data-i18n="spareColMappedUt">매핑 UT</th>
               <th data-sort="utGroup" data-i18n="spareColUtGroup">UT Group</th>
               <th data-sort="equipSize" data-i18n="spareColEqpSize">설비Size</th>
               <th data-i18n="spareColEqpXyz">POC XYZ</th>
@@ -729,6 +731,8 @@
         spareColSub1: "Subdivision1",
         spareColSub2: "Subdivision2",
         spareColUtGroup: "UT Group",
+        spareColUtId: "UT Id",
+        spareColMappedUt: "매핑 UT",
         spareTilePopupTitle: "Tile nozzle {tx},{ty}",
         spareTilePopupEmpty: "이 tile에 nozzle이 없습니다.",
         spareHeatLegendTitle: "색상 기준 (많을수록 녹)",
@@ -794,7 +798,7 @@
         spareHeatmapLead: "X2-M Cache를 올린 뒤 Spare Nozzle Hitmap으로 빈 nozzle 용량을 봅니다.",
         whatIfLead: "X2-M Cache를 올린 뒤 main 설비 좌표로 빈 nozzle을 매칭합니다.",
         spareHeatmapBody: "X2-M Cache를 올린 뒤 Spare Nozzle Hitmap으로 빈 nozzle 용량을 봅니다. Spare가 많을수록 녹색입니다.",
-        whatIfBody: "설비 Tag/건설코드로 빈 nozzle을 매칭합니다. exhaust/foreline/electric·template·0,0,0·POC없음·Name 미사용 제외. BDI 일치 시 거리 제한 없음.",
+        whatIfBody: "설비 Tag/건설코드로 빈 nozzle을 매칭합니다. exhaust/foreline/electric/5d-vac·template·0,0,0·POC없음·Name 미사용 제외. BDI 일치 시 거리 제한 없음.",
         spareHeatmapPending: "",
         whatIfPending: "",
         spareUtFilter: "UT Filter",
@@ -1032,6 +1036,8 @@
         spareColSub1: "Subdivision1",
         spareColSub2: "Subdivision2",
         spareColUtGroup: "UT Group",
+        spareColUtId: "UT Id",
+        spareColMappedUt: "映射 UT",
         spareTilePopupTitle: "Tile nozzle {tx},{ty}",
         spareTilePopupEmpty: "该 tile 无 nozzle。",
         spareHeatLegendTitle: "颜色基准（越多越绿）",
@@ -1097,7 +1103,7 @@
         spareHeatmapLead: "载入 X2-M Cache 后以 Spare Nozzle Hitmap 查看空 nozzle 容量。",
         whatIfLead: "载入 X2-M Cache 后按 main 设备坐标匹配空 nozzle。",
         spareHeatmapBody: "载入 X2-M Cache 后查看 Spare Nozzle Hitmap。Spare 越多越绿，越少越红。",
-        whatIfBody: "用设备 Tag/建设代码匹配空 nozzle。排除 exhaust/foreline/electric·template·0,0,0。BDI 一致时无距离限制。",
+        whatIfBody: "用设备 Tag/建设代码匹配空 nozzle。排除 exhaust/foreline/electric/5d-vac·template·0,0,0。BDI 一致时无距离限制。",
         spareHeatmapPending: "",
         whatIfPending: "",
         spareUtFilter: "UT Filter",
@@ -3400,27 +3406,38 @@
       var q = String(($("spareMatchSearch") && $("spareMatchSearch").value) || "").trim().toLowerCase();
       var list = sortSpareMatchRows(rows || []);
       list.forEach(function (r) {
-        if (spareRowSkipped(r)) return;
+        var skipped = spareRowSkipped(r);
         var matched = spareRowMatched(r);
-        if (spareMatchFilter === "matched" && !matched) return;
-        if (spareMatchFilter === "unmatched" && matched) return;
-        if (spareMatchFilter === "sla" && !(matched && r.slaExceeded)) return;
+        if (spareMatchFilter === "skipped") {
+          if (!skipped) return;
+        } else {
+          if (skipped) return;
+          if (spareMatchFilter === "matched" && !matched) return;
+          if (spareMatchFilter === "unmatched" && matched) return;
+          if (spareMatchFilter === "sla" && !(matched && r.slaExceeded)) return;
+        }
         var blob = [
           r.status, r.reason, r.eqpName, r.eqpTag, r.constructionCode, r.sub1, r.sub2,
-          r.equipPocName, r.ut, r.utGroup, r.nozzleName, r.nozzleTag, r.nozzlePocId, r.nozzleBdi
+          r.equipPocName, r.ut, r.utId, r.mappedUt, r.mappedUtIds, r.utGroup,
+          r.nozzleName, r.nozzleTag, r.nozzlePocId, r.nozzleBdi
         ].join(" ").toLowerCase();
         if (q && blob.indexOf(q) < 0) return;
         var tr = document.createElement("tr");
-        if (!matched) tr.style.color = "#c0504d";
+        if (skipped) tr.style.color = "#888";
+        else if (!matched) tr.style.color = "#c0504d";
         if (r.slaExceeded) tr.classList.add("sla-over");
-        var xyz = matched || r.equipX != null
+        var xyz = (matched || skipped || r.equipX != null)
           ? (fmtNum(r.equipX) + ", " + fmtNum(r.equipY) + ", " + fmtNum(r.equipZ))
           : "";
+        var mappedCell = esc(r.mappedUt || "");
+        if (r.mappedUtIds) mappedCell += (mappedCell ? " · " : "") + esc(r.mappedUtIds);
         tr.innerHTML = "<td>" + esc(r.status || "") + "</td><td>" + esc(r.reason || "")
           + "</td><td>" + esc(r.eqpName || "") + "</td><td>" + esc(r.eqpTag || "")
           + "</td><td>" + esc(r.constructionCode || "")
           + "</td><td>" + esc(r.sub1 || "") + "</td><td>" + esc(r.sub2 || "")
           + "</td><td>" + esc(r.equipPocName || "") + "</td><td>" + esc(r.ut || "")
+          + "</td><td>" + esc(r.utId || "")
+          + "</td><td>" + mappedCell
           + "</td><td>" + esc(r.utGroup || "")
           + "</td><td>" + (r.equipSize != null ? fmtNum(r.equipSize) : "")
           + "</td><td>" + xyz

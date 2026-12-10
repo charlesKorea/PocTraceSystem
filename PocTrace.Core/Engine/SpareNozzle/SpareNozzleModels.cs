@@ -65,6 +65,12 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public string EquipPocName { get; set; }
         public string UtilityName { get; set; }
         public string UtilityGroupName { get; set; }
+        /// <summary>UTILITY_ID (utcompat 이름 역조회). 없으면 Empty.</summary>
+        public Guid UtilityId { get; set; }
+        /// <summary>미매칭 시 UtMapping·호환 UT 이름 목록.</summary>
+        public string MappedUtilityNames { get; set; }
+        /// <summary>미매칭 시 호환 UT GUID 목록(쉼표).</summary>
+        public string MappedUtilityIds { get; set; }
         public double EquipSize { get; set; }
         public double EquipX { get; set; }
         public double EquipY { get; set; }

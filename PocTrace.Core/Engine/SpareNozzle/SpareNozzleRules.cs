@@ -30,14 +30,22 @@ namespace PocTrace.Core.Engine.SpareNozzle
 
         public static bool IsNozzleTargetEquipment(NodeInfo node)
         {
+            return EquipmentExcludeReason(node) == null;
+        }
+
+        /// <summary>설비 단위 Matching 제외 사유. 대상이면 null.</summary>
+        public static string EquipmentExcludeReason(NodeInfo node)
+        {
             if (node == null || node.Type != NodeType.Equipment)
-                return false;
+                return "NotPipeDesignPoc";
             if (IsDeleteConstruction(node.ConstructionCode))
-                return false;
+                return "DeleteConstruction";
             if (IsTemplateExcluded(node))
-                return false;
+                return "TemplateExcluded";
             string sub1 = node.Sub1Name ?? string.Empty;
-            return ContainsIgnoreCase(sub1, "main") || ContainsIgnoreCase(sub1, "sub");
+            if (!(ContainsIgnoreCase(sub1, "main") || ContainsIgnoreCase(sub1, "sub")))
+                return "Sub1NotMainOrSub";
+            return null;
         }
 
         /// <summary>Sub1이 3-template 이거나 Name에 template 포함.</summary>
@@ -116,7 +124,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
 
         /// <summary>
         /// Pipe 검수와 같이 노즐 연결 대상이 아닌 UT Group.
-        /// exhaust / foreline / electric(텍스트 포함) 제외.
+        /// exhaust / foreline / electric / 5d-vac(텍스트 포함) 제외.
         /// </summary>
         public static bool IsExcludedUtGroup(string utilityGroupName)
         {
@@ -128,7 +136,26 @@ namespace PocTrace.Core.Engine.SpareNozzle
             if (ContainsIgnoreCase(g, "electric"))
                 return true;
             string norm = NormalizeForeline(g);
-            return norm.IndexOf("foreline", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (norm.IndexOf("foreline", StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+            // 5d-vac (하이픈·공백 변형 포함)
+            if (ContainsIgnoreCase(g, "5d-vac") || ContainsIgnoreCase(norm, "5dvac"))
+                return true;
+            return false;
+        }
+
+        /// <summary>Matching 제외 사유 코드. 대상이면 null.</summary>
+        public static string MatchingExcludeReason(PocData poc)
+        {
+            if (poc == null)
+                return "NotPipeDesignPoc";
+            if (IsExcludedUtGroup(poc.UtilityGroupName))
+                return "ExcludedUtGroup";
+            if (IsUnusedPocName(poc.PocName))
+                return "UnusedPocName";
+            if (!HasValidCoords(poc))
+                return "InvalidCoords";
+            return null;
         }
 
         /// <summary>필터 목록용. "(empty)"·공백 UT/UG 이름은 제외.</summary>
@@ -143,19 +170,11 @@ namespace PocTrace.Core.Engine.SpareNozzle
 
         /// <summary>
         /// Matching 대상 설비 POC: 배관설계가 노즐 연결이 필요한 POC.
-        /// exhaust/foreline/electric UT Group·좌표 0,0,0·POC Name에 미사용 제외.
+        /// exhaust/foreline/electric/5d-vac UT Group·좌표 0,0,0·POC Name에 미사용 제외.
         /// </summary>
         public static bool IsMatchingTargetEquipPoc(PocData poc)
         {
-            if (poc == null)
-                return false;
-            if (IsExcludedUtGroup(poc.UtilityGroupName))
-                return false;
-            if (IsUnusedPocName(poc.PocName))
-                return false;
-            if (!HasValidCoords(poc))
-                return false;
-            return true;
+            return MatchingExcludeReason(poc) == null;
         }
 
         /// <summary>설비 POC Name에 "미사용" 포함 시 Matching 제외.</summary>
@@ -352,7 +371,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 case "TemplateExcluded": return "3-template 또는 명칭 template 제외";
                 case "NoPocs": return "설비 POC 없음";
                 case "UnusedPocName": return "POC Name 미사용 제외";
-                case "ExcludedUtGroup": return "UT Group exhaust/foreline/electric 제외";
+                case "ExcludedUtGroup": return "UT Group exhaust/foreline/electric/5d-vac 제외";
                 case "InvalidCoords": return "POC 좌표 없음(0,0,0)";
                 case "NoCandidateInRadius": return "반경 내 빈 노즐 없음";
                 case "CapacityExhausted": return "노즐 Size 용량 초과";

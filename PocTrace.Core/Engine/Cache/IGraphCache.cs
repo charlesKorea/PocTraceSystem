@@ -89,5 +89,8 @@ namespace PocTrace.Core.Engine.Cache
         IReadOnlyDictionary<string, HashSet<string>> CompatibleUtilityNames { get; }
 
         void SetUtilityCompatible(IEnumerable<UtilityCompatiblePair> pairs);
+
+        /// <summary>UT 이름으로 UtilityId 조회(utcompat에 등장한 이름만).</summary>
+        bool TryGetUtilityIdByName(string utilityName, out Guid utilityId);
     }
 }

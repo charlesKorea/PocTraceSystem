@@ -33,6 +33,8 @@ namespace PocTrace.Core.Engine.Cache
         private List<SpaceZone> _spaces = new List<SpaceZone>();
         private Dictionary<string, HashSet<string>> _compatibleUtilityNames =
             new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        private Dictionary<string, Guid> _utilityIdByName =
+            new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
 
         private static readonly Dictionary<string, Dictionary<string, Dictionary<string, string>>> EmptyUtilityMaps =
             new Dictionary<string, Dictionary<string, Dictionary<string, string>>>(StringComparer.OrdinalIgnoreCase);
@@ -320,6 +322,7 @@ namespace PocTrace.Core.Engine.Cache
             _dynamicProperties = null;
             _spaces = new List<SpaceZone>();
             _compatibleUtilityNames = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+            _utilityIdByName = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
             _reverseGraphIndex = null;
             UtilityMaps = EmptyUtilityMaps;
             IsInitialized = false;
@@ -864,6 +867,34 @@ namespace PocTrace.Core.Engine.Cache
         public void SetUtilityCompatible(IEnumerable<UtilityCompatiblePair> pairs)
         {
             _compatibleUtilityNames = UtMapAlias.BuildCompatibleNames(pairs);
+            _utilityIdByName = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
+            if (pairs == null)
+                return;
+            foreach (var pair in pairs)
+            {
+                if (pair == null)
+                    continue;
+                RememberUtilityId(pair.UtilityNameA, pair.UtilityIdA);
+                RememberUtilityId(pair.UtilityNameB, pair.UtilityIdB);
+            }
+        }
+
+        public bool TryGetUtilityIdByName(string utilityName, out Guid utilityId)
+        {
+            utilityId = Guid.Empty;
+            if (string.IsNullOrWhiteSpace(utilityName) || _utilityIdByName == null)
+                return false;
+            return _utilityIdByName.TryGetValue(utilityName.Trim(), out utilityId)
+                && utilityId != Guid.Empty;
+        }
+
+        private void RememberUtilityId(string name, Guid id)
+        {
+            if (string.IsNullOrWhiteSpace(name) || id == Guid.Empty)
+                return;
+            string key = name.Trim();
+            if (!_utilityIdByName.ContainsKey(key))
+                _utilityIdByName[key] = id;
         }
 
         public DynamicPropertiesData GetDynamicProperties(Guid ownerId)

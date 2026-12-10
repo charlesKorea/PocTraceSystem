@@ -4,6 +4,7 @@ using System.Linq;
 using PocTrace.Core.Engine.Cache;
 using PocTrace.Core.Enums;
 using PocTrace.Core.Models;
+using Serilog;
 
 namespace PocTrace.Core.Engine.SpareNozzle
 {
@@ -55,9 +56,10 @@ namespace PocTrace.Core.Engine.SpareNozzle
 
             foreach (var eq in equipment)
             {
-                if (!SpareNozzleRules.IsNozzleTargetEquipment(eq))
+                string eqSkip = SpareNozzleRules.EquipmentExcludeReason(eq);
+                if (eqSkip != null)
                 {
-                    // 제외 행은 표/Excel에 넣지 않음 (KPI skipped만 증가)
+                    report.Rows.Add(SkipEquipmentRow(eq, eqSkip));
                     report.SkippedCount++;
                     continue;
                 }
@@ -70,22 +72,22 @@ namespace PocTrace.Core.Engine.SpareNozzle
 
                 if (pocs.Count == 0)
                 {
-                    // 설비 POC 없음 → 제외(표 미표시)
+                    report.Rows.Add(SkipEquipmentRow(eq, "NoPocs"));
                     report.SkippedCount++;
                     continue;
                 }
 
-                int matchedPocs = 0;
                 foreach (var poc in pocs)
                 {
-                    // Pipe Trace 계열: exhaust/foreline/electric·좌표 0,0,0 제외. 표에 제외행 미표시.
-                    if (!SpareNozzleRules.IsMatchingTargetEquipPoc(poc))
+                    string pocSkip = SpareNozzleRules.MatchingExcludeReason(poc);
+                    if (pocSkip != null)
                     {
+                        // 제외 행은 KPI·「제외」필터용으로 Rows에 넣음. Excel/기본 표는 프론트·ReportView에서 걸러짐.
+                        report.Rows.Add(SkipPocRow(eq, poc, request, pocSkip, true));
                         report.SkippedCount++;
                         continue;
                     }
 
-                    matchedPocs++;
                     double ex = poc.PosX + request.OffsetX;
                     double ey = poc.PosY + request.OffsetY;
                     double ez = poc.PosZ + request.OffsetZ;
@@ -140,7 +142,19 @@ namespace PocTrace.Core.Engine.SpareNozzle
 
                     if (row == null)
                     {
-                        report.Rows.Add(UnmatchedPocRow(eq, poc, request, ranked.Count == 0 ? "NoCandidateInRadius" : "CapacityExhausted"));
+                        string reason = ranked.Count == 0 ? "NoCandidateInRadius" : "CapacityExhausted";
+                        var unmatched = UnmatchedPocRow(eq, poc, request, reason);
+                        FillUnmatchedUtMapping(unmatched, poc, utMap);
+                        Log.Information(
+                            "[SpareMatch] Unmatched eqp={EqpTag} equipPocId={PocId} ut={Ut} utId={UtId} mapped={Mapped} mappedIds={MappedIds} reason={Reason}",
+                            unmatched.EquipmentTag,
+                            unmatched.EquipPocId,
+                            unmatched.UtilityName,
+                            unmatched.UtilityId == Guid.Empty ? "" : unmatched.UtilityId.ToString("D"),
+                            unmatched.MappedUtilityNames,
+                            unmatched.MappedUtilityIds,
+                            reason);
+                        report.Rows.Add(unmatched);
                         report.UnmatchedCount++;
                     }
                     else
@@ -150,11 +164,6 @@ namespace PocTrace.Core.Engine.SpareNozzle
                         if (row.SlaExceeded)
                             report.SlaExceededCount++;
                     }
-                }
-
-                if (matchedPocs == 0 && pocs.Count > 0)
-                {
-                    // 모든 POC가 electric/exhaust 등으로 제외되면 설비 단위 Unmatched 행도 넣지 않음
                 }
             }
 
@@ -557,6 +566,66 @@ namespace PocTrace.Core.Engine.SpareNozzle
             row.ExcludeReason = reason;
             row.ExcludeReasonKo = SpareNozzleRules.ReasonKo(reason);
             return row;
+        }
+
+        private void FillUnmatchedUtMapping(
+            SpareNozzleMatchRow row,
+            PocData poc,
+            Dictionary<string, Dictionary<string, string>> utMap)
+        {
+            if (row == null || poc == null)
+                return;
+            string ut = (poc.UtilityName ?? string.Empty).Trim();
+            Guid utId;
+            if (_cache.TryGetUtilityIdByName(ut, out utId))
+                row.UtilityId = utId;
+
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            HashSet<string> compat;
+            if (_cache.CompatibleUtilityNames != null
+                && _cache.CompatibleUtilityNames.TryGetValue(ut, out compat)
+                && compat != null)
+            {
+                foreach (var name in compat)
+                {
+                    if (string.IsNullOrWhiteSpace(name))
+                        continue;
+                    names.Add(name.Trim());
+                    Guid mid;
+                    if (_cache.TryGetUtilityIdByName(name, out mid) && mid != Guid.Empty)
+                        ids.Add(mid.ToString("D"));
+                }
+            }
+
+            if (utMap != null)
+            {
+                foreach (var group in utMap.Values)
+                {
+                    if (group == null)
+                        continue;
+                    string mapped;
+                    if (group.TryGetValue(ut, out mapped) && !string.IsNullOrWhiteSpace(mapped))
+                        names.Add(mapped.Trim());
+                    foreach (var kv in group)
+                    {
+                        if (kv.Key == null || string.IsNullOrWhiteSpace(kv.Value))
+                            continue;
+                        if (string.Equals(kv.Value.Trim(), ut, StringComparison.OrdinalIgnoreCase)
+                            && !string.IsNullOrWhiteSpace(kv.Key))
+                            names.Add(kv.Key.Trim());
+                    }
+                }
+            }
+
+            names.Remove(ut);
+            row.MappedUtilityNames = names.Count == 0
+                ? ""
+                : string.Join(", ", names.OrderBy(x => x, StringComparer.OrdinalIgnoreCase));
+            row.MappedUtilityIds = ids.Count == 0
+                ? ""
+                : string.Join(", ", ids.OrderBy(x => x, StringComparer.OrdinalIgnoreCase));
         }
 
         private static SpareNozzleMatchRow BaseEquipRow(NodeInfo eq, PocData poc, SpareNozzleMatchRequest request)

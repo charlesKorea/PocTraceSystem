@@ -18,11 +18,13 @@
 
 ## Nozzle Matching
 
-- 제외(표에 안 보임): Sub1 `3-template`, Name에 `template`, POC XYZ `0,0,0`, Delete, Sub1에 main/sub 없음,
-  UT Group에 **exhaust / foreline / electric**, **설비 POC 없음**, POC Name에 **미사용**.
-- 표: 노즐 POC InstanceId 열 포함.
+- 제외: Sub1 `3-template`, Name에 `template`, POC XYZ `0,0,0`, Delete, Sub1에 main/sub 없음,
+  UT Group에 **exhaust / foreline / electric / 5d-vac**, **설비 POC 없음**, POC Name에 **미사용**.
+  KPI **제외** 필터로만 표에 표시(전체/매칭/미매칭에서는 숨김). Excel에는 제외 행 미포함.
+- 표: 노즐 POC InstanceId·UT Id·매핑 UT 열 포함.
 - UT 일치: 동일 이름 + **UtMapping.csv** (A→B, B→A, 동일 표준 UT) + GraphCache v18 **`TB_UTILITY_COMPATIBLE`** (`Utility_id_a`↔`b` 이름 쌍).
-- 표: UT Group·Subdivision1/2. 헤더 클릭 정렬. KPI 버튼으로 매칭/미매칭/SLA 필터.
+- 미매칭: 해당 UT Id(utcompat 역조회)와 매핑 UT 이름/Id를 표에 표시, 로그에 poc·ut·utId·mapped 기록.
+- 표: UT Group·Subdivision1/2. 헤더 클릭 정렬. KPI 버튼으로 매칭/제외/미매칭/SLA 필터.
 - BDI: `TB_ATTRIBUTES` `BIM_DESIGN_INFO`, `OWNER_ID` = POC InstanceId.
   - 건설코드 일치 시 **거리 제한 없이** 우선. Size 제외 유지. 노즐 POC 중복 매핑 없음.
 - 반경(비-BDI): 기본 50000 / min 1000 / max 500000 mm.

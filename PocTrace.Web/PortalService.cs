@@ -1315,7 +1315,6 @@ namespace PocTrace.Web
                 slaExceeded = report.SlaExceededCount,
                 warnings = report.Warnings,
                 rows = report.Rows
-                    .Where(r => r.Status != SpareMatchStatus.Skipped && !r.GrayExcluded)
                     .Select(r => new
                 {
                     status = string.IsNullOrEmpty(r.StatusTextKo) ? r.StatusText : r.StatusTextKo,
@@ -1333,6 +1332,9 @@ namespace PocTrace.Web
                     equipPocName = r.EquipPocName,
                     ut = r.UtilityName,
                     utGroup = r.UtilityGroupName,
+                    utId = r.UtilityId == Guid.Empty ? null : r.UtilityId.ToString("D"),
+                    mappedUt = r.MappedUtilityNames,
+                    mappedUtIds = r.MappedUtilityIds,
                     equipSize = r.EquipSize,
                     equipX = r.EquipX,
                     equipY = r.EquipY,

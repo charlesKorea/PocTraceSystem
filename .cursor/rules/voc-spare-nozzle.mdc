@@ -6,7 +6,7 @@
 
 - 라인 `GraphCache_x2_m`, 캐시 **v18+** (BIM_DESIGN_INFO + spaces + 콤비 Parent + utcompat).
 - Hitmap SPARE = POC `BimDesignInfo` 건설코드 `SPARE`. UT Group → UT **단일** 선택. Filter에서 empty 제외.
-- Matching: exhaust/foreline/**electric**·template·0,0,0·**POC없음**·POC Name **미사용** 제외. UtMapping. 노즐 Poc InstanceId 열.
+- Matching: exhaust/foreline/**electric**/5d-vac·template·0,0,0·**POC없음**·POC Name **미사용** 제외. 제외 행은 KPI「제외」만. 미매칭에 UT Id·매핑 UT. UtMapping. 노즐 Poc InstanceId 열.
 - HTML Matching: top view, 구역선 없음.
 - 콤비: `GetPocsByOwner(부모)`에 부속 POC 포함.
 - `NozzleStartResolver` **재사용 금지**.
