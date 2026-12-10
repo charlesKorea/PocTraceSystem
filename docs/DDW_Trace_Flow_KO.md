@@ -22,7 +22,7 @@
 | `attributes` | `owner_id`, `attribute_nm`, `attribute_val`, `owner_type` | `attribute_nm = 'tag'`와 Tag 값으로 설비 인스턴스 id를 찾는다 |
 | `modelinstances` | `instance_id`, `model_type`, `model_template_id` | 배치된 객체. `model_type` 50594049이면 설비, 51380485이면 connector_pipe |
 | `modeltemplates` | `model_template_id`, `display_nm`, `family_key`, `bim_yn` | 라이브러리 모델. 이름, `family_key = equipment` 힌트, `bim_yn = 0`이면 2차 설계 객체 |
-| `poctemplates` | `model_template_id`, `poc_template_id`, `poc_template_nm`, `utility_id`, `equipment_yn`, `memo` | 라이브러리 POC. `equipment_yn = 1`이면 설비 POC, `memo`는 비고 |
+| `poctemplates` | `owner_id`(=모델템플릿 id), `poc_template_id`, `poc_template_nm`, `utility_id`, `equipment_yn`, `memo`, `posx`/`posy`/`posz` | 라이브러리 POC. `MODEL_TEMPLATE_ID` 열은 없다. `equipment_yn = 1`이면 설비 POC |
 | `pocinstances` | `instance_id`, `owner_instance_id`, `poc_template_id`, `utility_id`, `connected_poc_id` | 배치된 POC. `connected_poc_id`가 S5D의 outlet. 상대 POC의 `instance_id` |
 | `pipeinstances` | `instance_id`, `length2`, 구경 열 | 배관 자체. `pocinstances.owner_instance_id`로 닿는다 |
 
@@ -31,7 +31,7 @@
 1. **Tag로 설비 id를 찾는다.** `attributes`에서 `attribute_nm = 'tag'`이고 `attribute_val = <TAG>`인 행의 `owner_id`가 그 속성을 가진 객체(`<EQ>`)다.
 2. **설비인지 본다.** `modelinstances`에서 `instance_id = <EQ>`. `model_type = 50594049`이면 설비로 본다. 같은 행의 `model_template_id`는 배치 전 라이브러리 모델의 id다.
 3. **모델 이름과 힌트.** `modeltemplates`에서 `model_template_id`로 `display_nm`(DDW 화면의 객체 이름과 같다)을 본다. `family_key = equipment`는 설비라는 두 번째 힌트다. `bim_yn = 0`은 1차 BIM 설계 객체가 아닌 2차 설계 객체라는 뜻이다.
-4. **라이브러리 POC.** `poctemplates`에서 `model_template_id`로 그 모델의 POC 목록을 얻는다. `poc_template_nm`이 POC 이름, `poc_template_id`가 POC 고유 id, `utility_id`가 Utility id다. `equipment_yn = 1`이면 설비의 POC이고 `memo`는 비고 문자열이다.
+4. **라이브러리 POC.** `poctemplates`에서 `owner_id = model_template_id`로 그 모델의 POC 목록을 얻는다(`MODEL_TEMPLATE_ID` 열은 없음). `poc_template_nm`이 POC 이름, `poc_template_id`가 POC 고유 id, `utility_id`가 Utility id다. `equipment_yn = 1`이면 설비의 POC이고 `memo`는 비고 문자열이다. 상대 좌표는 `posx`/`posy`/`posz`다.
 5. **배치된 POC.** `pocinstances`에서 `poc_template_id`와 설비 id(`owner_instance_id = <EQ>`)를 같이 건다. 설비 id를 안 걸면 같은 모델의 다른 설비 POC가 섞인다. 이 행에서 `instance_id`(이 POC), `utility_id`, `poc_template_id`, `owner_instance_id`, 가장 중요한 `connected_poc_id`(건너편 POC)를 얻는다.
 6. **건너편 POC.** `pocinstances`에서 `instance_id = connected_poc_id`로 조회하면 그 POC의 `poc_template_id`, `owner_instance_id`(건너편 소유 객체), `connected_poc_id`를 얻는다. 이 `connected_poc_id`는 방금 건너온 POC를 되가리킨다. S5D처럼 지나온 POC id로는 가지 않는다.
 7. **건너편 소유 객체.** `modelinstances`에서 `instance_id = 건너편 owner_instance_id`로 찾는다. `model_type = 51380485`이면 connector_pipe다(동료의 핸드오프 자료 로직에도 같은 값이 있다). 그 객체를 소유자로 하는 POC를 `pocinstances`에서 `owner_instance_id`로 다시 모두 읽으면 2개 이상이 나온다. 그중 아직 지나지 않은 POC의 `connected_poc_id`로 추적을 잇는다.

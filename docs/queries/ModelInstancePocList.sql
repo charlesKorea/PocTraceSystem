@@ -1,28 +1,50 @@
 -- 주어진 model template id 목록의 설비 라이브러리 POC 기본정보.
 --
 -- 흐름:
---   #ids (MODEL_TEMPLATE_ID) → TB_MODELTEMPLATES
---   → TB_POCTEMPLATES (MODEL_TEMPLATE_ID) 라이브러리 POC
+--   #ids → TB_MODELTEMPLATES (MODEL_TEMPLATE_ID)
+--   → TB_POCTEMPLATES (OWNER_ID = MODEL_TEMPLATE_ID)
 --
--- TB_MODELINSTANCES 는 쓰지 않는다. 입력은 배치 instance id 가 아니라 template id.
+-- 주의: TB_POCTEMPLATES 에 MODEL_TEMPLATE_ID 열은 없다 (msg 207).
+--       라이브러리 소속은 OWNER_ID 로 모델템플릿을 가리킨다.
+-- TB_MODELINSTANCES 는 쓰지 않는다.
 --
 -- Material: TB_MODELTEMPLATES.MATERIAL_ID → TB_MATERIALS.DISPLAY_NM
--- Utility / name / size: TB_POCTEMPLATES (+ PIPESIZE)
--- Position: TB_POCTEMPLATES.POSX / POSY / POSZ (반올림 없음)
+-- Utility / name / size / XYZ: TB_POCTEMPLATES (+ PIPESIZE)
+-- Position: POSX/POSY/POSZ 반올림 없음
 --
 -- DDW GUID → CONVERT(uniqueidentifier, ...). TRY_CONVERT/TRY_CAST 금지.
 -- live: version_sequence < 1000000000.
 --
 -- ========== Excel A열 넣는 법 ==========
 -- 1) A열 model template GUID 복사 → 아래 @guid_list = N' ... ' 안쪽에 붙여넣기.
--- 2) 스크립트 전체 실행. id_count 확인.
+-- 2) 스크립트 전체 실행.
 
 SET NOCOUNT ON;
 SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
 
+-- 0) 조인 키 확인용 (한 번만 보면 됨). OWNER_ID / POS* / CONNECTION_ORDER 존재 여부.
+SELECT
+    COLUMN_NAME,
+    DATA_TYPE,
+    CHARACTER_MAXIMUM_LENGTH
+FROM remote_monami.monami.INFORMATION_SCHEMA.COLUMNS
+WHERE LOWER(TABLE_NAME) = N'tb_poctemplates'
+  AND (
+        LOWER(COLUMN_NAME) LIKE N'%model%'
+     OR LOWER(COLUMN_NAME) LIKE N'%owner%'
+     OR LOWER(COLUMN_NAME) LIKE N'%template%'
+     OR LOWER(COLUMN_NAME) LIKE N'%pos%'
+     OR LOWER(COLUMN_NAME) LIKE N'%order%'
+     OR LOWER(COLUMN_NAME) LIKE N'%pipe%'
+     OR LOWER(COLUMN_NAME) LIKE N'%util%'
+     OR LOWER(COLUMN_NAME) LIKE N'%equip%'
+     OR LOWER(COLUMN_NAME) LIKE N'%material%'
+  )
+ORDER BY ORDINAL_POSITION;
+
 IF OBJECT_ID('tempdb..#ids') IS NOT NULL DROP TABLE #ids;
 CREATE TABLE #ids (
-    model_template_id uniqueidentifier NOT NULL PRIMARY KEY
+    template_id uniqueidentifier NOT NULL PRIMARY KEY
 );
 
 -- ▼ Excel A열 model template GUID (한 줄에 하나)
@@ -49,7 +71,7 @@ clean AS (
       AND guid_text NOT LIKE N'%[^0-9A-Fa-f-]%'
       AND guid_text <> N'00000000-0000-0000-0000-000000000000'
 )
-INSERT INTO #ids (model_template_id)
+INSERT INTO #ids (template_id)
 SELECT DISTINCT CONVERT(uniqueidentifier, guid_text)
 FROM clean;
 
@@ -62,7 +84,7 @@ SELECT
         NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(512), mt.DISPLAY_NM))), N''),
         LTRIM(RTRIM(CONVERT(nvarchar(512), mt.MODEL_TEMPLATE_NM)))
     ) AS model_name,
-    -- 2. Poc order (템플릿 이름 순; CONNECTION_ORDER 열이 있으면 그 값 우선)
+    -- 2. Poc order (템플릿에 CONNECTION_ORDER 없으면 이름 순 번호)
     ROW_NUMBER() OVER (
         PARTITION BY CONVERT(uniqueidentifier, mt.MODEL_TEMPLATE_ID)
         ORDER BY LTRIM(RTRIM(CONVERT(nvarchar(512), pt.POC_TEMPLATE_NM)))
@@ -73,7 +95,7 @@ SELECT
     LTRIM(RTRIM(CONVERT(nvarchar(256), u.UTILITY_NM))) AS poc_utility,
     -- 5. Poc material (모델템플릿 MATERIAL_ID)
     LTRIM(RTRIM(CONVERT(nvarchar(512), mat.DISPLAY_NM))) AS poc_material,
-    -- 6. Poc size (템플릿 PIPESIZE)
+    -- 6. Poc size
     CAST(
         COALESCE(
             NULLIF(CONVERT(float, psz.DIAMETER), 0),
@@ -81,16 +103,17 @@ SELECT
             0
         ) AS float
     ) AS poc_size,
-    -- 7~9. Position (poctemplates POSX/Y/Z, 반올림 없음)
+    -- 7~9. Position (반올림 없음)
     CONVERT(float, pt.POSX) AS poc_position_x,
     CONVERT(float, pt.POSY) AS poc_position_y,
     CONVERT(float, pt.POSZ) AS poc_position_z,
     CONVERT(nvarchar(36), CONVERT(uniqueidentifier, pt.POC_TEMPLATE_ID)) AS poc_template_id
 FROM remote_monami.monami.dbo.TB_MODELTEMPLATES AS mt WITH (NOLOCK)
 INNER JOIN #ids AS ids
-    ON ids.model_template_id = CONVERT(uniqueidentifier, mt.MODEL_TEMPLATE_ID)
+    ON ids.template_id = CONVERT(uniqueidentifier, mt.MODEL_TEMPLATE_ID)
 INNER JOIN remote_monami.monami.dbo.TB_POCTEMPLATES AS pt WITH (NOLOCK)
-    ON pt.MODEL_TEMPLATE_ID = mt.MODEL_TEMPLATE_ID
+    -- MODEL_TEMPLATE_ID 열 없음. OWNER_ID = 모델템플릿 id.
+    ON CONVERT(uniqueidentifier, pt.OWNER_ID) = CONVERT(uniqueidentifier, mt.MODEL_TEMPLATE_ID)
    AND pt.version_sequence < 1000000000
    AND LTRIM(RTRIM(CONVERT(nvarchar(32), pt.EQUIPMENT_YN))) = N'1'
 LEFT JOIN remote_monami.monami.dbo.TB_MATERIALS AS mat WITH (NOLOCK)
