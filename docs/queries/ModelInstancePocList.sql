@@ -1,30 +1,36 @@
 -- 주어진 model template id 목록의 설비 라이브러리 POC 기본정보.
 --
--- 흐름:
---   #model_template_ids → TB_MODELTEMPLATES.MODEL_TEMPLATE_ID
---   → TB_POCTEMPLATES.MODEL_TEMPLATE_ID (= 같은 template id)
+-- 흐름 (DDW_Trace_Flow + DdwSql 캐시 조인 규칙):
+--   Excel GUID → #ids.template_id varbinary(16)
+--   → TB_MODELTEMPLATES.MODEL_TEMPLATE_ID (binary = binary)
+--   → TB_POCTEMPLATES.MODEL_TEMPLATE_ID (binary = binary)
 --
--- TB_MODELINSTANCES 는 쓰지 않는다. 입력은 model template id.
+-- CONVERT(uniqueidentifier, ...) 는
+--   1) Excel 문자열 → varbinary 입력
+--   2) 결과 그리드에 GUID 문자열로 보여줄 때
+-- 에만 쓴다. 테이블끼리 ID 조인에는 쓰지 않는다 (DdwSql: mt.MODEL_TEMPLATE_ID = mi.MODEL_TEMPLATE_ID).
+--
+-- TB_MODELINSTANCES 는 쓰지 않는다.
 -- Material: TB_MODELTEMPLATES.MATERIAL_ID → TB_MATERIALS.DISPLAY_NM
--- Utility / name / size / XYZ: TB_POCTEMPLATES (+ PIPESIZE)
--- Position: POSX/POSY/POSZ 반올림 없음
+-- Position: TB_POCTEMPLATES.POSX/Y/Z (반올림 없음)
+-- EQUIPMENT_YN 은 필터하지 않고 결과 열로만 둔다 (0이면 행이 다 떨어질 수 있음).
 --
--- DDW GUID → CONVERT(uniqueidentifier, ...). TRY_CONVERT/TRY_CAST 금지.
+-- TRY_CONVERT / TRY_CAST 금지.
 -- live: version_sequence < 1000000000.
 --
 -- ========== Excel A열 넣는 법 ==========
 -- 1) A열 model template GUID 복사 → 아래 @guid_list = N' ... ' 안쪽에 붙여넣기.
--- 2) 스크립트 전체를 한 번에 실행 (일부만 실행하면 임시테이블 스키마가 안 맞을 수 있음).
+-- 2) 스크립트 전체를 한 번에 실행.
 
 SET NOCOUNT ON;
 SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
 
--- 이전 #ids(model_instance_id) 잔존 방지: 이름 분리 + DROP 재시도
 BEGIN TRY DROP TABLE #ids; END TRY BEGIN CATCH END CATCH;
 BEGIN TRY DROP TABLE #model_template_ids; END TRY BEGIN CATCH END CATCH;
 
+-- 캐시/Trace와 같이 ID는 varbinary(16)로 둔다.
 CREATE TABLE #model_template_ids (
-    template_id uniqueidentifier NOT NULL PRIMARY KEY
+    template_id varbinary(16) NOT NULL PRIMARY KEY
 );
 
 -- ▼ Excel A열 model template GUID (한 줄에 하나)
@@ -52,7 +58,7 @@ clean AS (
       AND guid_text <> N'00000000-0000-0000-0000-000000000000'
 )
 INSERT INTO #model_template_ids (template_id)
-SELECT DISTINCT CONVERT(uniqueidentifier, guid_text)
+SELECT DISTINCT CONVERT(varbinary(16), CONVERT(uniqueidentifier, guid_text))
 FROM clean;
 
 SELECT COUNT(1) AS id_count FROM #model_template_ids;
@@ -66,14 +72,14 @@ SELECT
     ) AS model_name,
     -- 2. Poc order
     ROW_NUMBER() OVER (
-        PARTITION BY CONVERT(uniqueidentifier, mt.MODEL_TEMPLATE_ID)
+        PARTITION BY mt.MODEL_TEMPLATE_ID
         ORDER BY LTRIM(RTRIM(CONVERT(nvarchar(512), pt.POC_TEMPLATE_NM)))
     ) AS poc_order,
     -- 3. Poc name
     LTRIM(RTRIM(CONVERT(nvarchar(512), pt.POC_TEMPLATE_NM))) AS poc_name,
     -- 4. Poc utility
     LTRIM(RTRIM(CONVERT(nvarchar(256), u.UTILITY_NM))) AS poc_utility,
-    -- 5. Poc material (모델템플릿 MATERIAL_ID)
+    -- 5. Poc material
     LTRIM(RTRIM(CONVERT(nvarchar(512), mat.DISPLAY_NM))) AS poc_material,
     -- 6. Poc size
     CAST(
@@ -87,15 +93,14 @@ SELECT
     CONVERT(float, pt.POSX) AS poc_position_x,
     CONVERT(float, pt.POSY) AS poc_position_y,
     CONVERT(float, pt.POSZ) AS poc_position_z,
-    CONVERT(nvarchar(36), CONVERT(uniqueidentifier, pt.POC_TEMPLATE_ID)) AS poc_template_id
+    CONVERT(nvarchar(36), CONVERT(uniqueidentifier, pt.POC_TEMPLATE_ID)) AS poc_template_id,
+    pt.EQUIPMENT_YN AS equipment_yn
 FROM remote_monami.monami.dbo.TB_MODELTEMPLATES AS mt WITH (NOLOCK)
 INNER JOIN #model_template_ids AS ids
-    ON ids.template_id = CONVERT(uniqueidentifier, mt.MODEL_TEMPLATE_ID)
+    ON ids.template_id = mt.MODEL_TEMPLATE_ID
 INNER JOIN remote_monami.monami.dbo.TB_POCTEMPLATES AS pt WITH (NOLOCK)
-    ON CONVERT(uniqueidentifier, pt.MODEL_TEMPLATE_ID)
-     = CONVERT(uniqueidentifier, mt.MODEL_TEMPLATE_ID)
+    ON pt.MODEL_TEMPLATE_ID = mt.MODEL_TEMPLATE_ID
    AND pt.version_sequence < 1000000000
-   AND LTRIM(RTRIM(CONVERT(nvarchar(32), pt.EQUIPMENT_YN))) = N'1'
 LEFT JOIN remote_monami.monami.dbo.TB_MATERIALS AS mat WITH (NOLOCK)
     ON mat.MATERIAL_ID = mt.MATERIAL_ID
    AND mat.version_sequence < 1000000000
