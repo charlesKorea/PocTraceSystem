@@ -12,7 +12,7 @@ alwaysApply: true
 - **배포:** 기존 `PocTrace.Web.exe` 로컬 + JLic MAC 라이선스. IIS 중앙 서버 하지 않음.
 - **데이터:** 1차는 **DDW `x2_m` / GraphCache만**. S5D `PX/PY/PZ`는 DB에 있으나 MVP 이후.
 - **3D:** Pipe = POC↔POC **직선 근사**, 직경은 **내경**. 장비 = **박스**. 중심선·Elbow 실형상·GLB/BIM **비필수**.
-- **UI:** 기존 `jcs-glass` HTML. Vue 3는 MVP에 넣지 않음(이득 대비 빌드·반입 비용).
+- **UI:** 기존 `jcs-glass` HTML. Vue 3는 MVP에 넣지 않음(이득 대비 빌드·반입 비용). Twin 작업면 시각 설계는 `docs/SCS_POC_TRACE_UI_DESIGN_KO.md` (셸 유지, 금속색만, 화면은 단계 구현).
 - **색상 KPI / Drawing·P&ID:** 하지 않음.
 - **Three.js:** CDN 금지. `PocTrace.Web.exe` 옆 `wwwroot\assets\jcs-ui\vendor\three\<ver>\`에 `three.module.js`+`OrbitControls.js` 반입 (`PocTraceData`·DailyReport 금지). PortalServer는 `/assets/jcs-ui/`만 서빙.
 

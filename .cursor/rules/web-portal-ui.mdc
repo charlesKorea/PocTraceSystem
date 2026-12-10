@@ -54,3 +54,12 @@ Hitmap/Matching 메뉴는 사이드바 **노즐 분석** 그룹에 둔다. Twin�
 ## 스타일
 
 - 공통: `assets/jcs-ui/jcs-glass.css` (앱 셸·사이드바·뷰 헤더 클래스).
+
+## Twin 작업면 (설계 확정, 화면은 단계 구현)
+
+상세: `docs/SCS_POC_TRACE_UI_DESIGN_KO.md`.
+
+- 앱 사이드바·Pipe ATM·설정 위치는 유지한다. Deep navy / cyan은 `#panel-twin` 작업면에만 적용한다.
+- 배관은 POC↔POC 직선, 설비는 박스. 금속색·cyan 경로·주황 Open POC만 허용한다. 엘보 실형상·설계상태 색 KPI·Section/Measure는 좌표 `unverified` 동안 넣지 않는다.
+- 정적 파일은 `/assets/jcs-ui/` 아래만. `wwwroot/css`, `wwwroot/vendor`로 옮기지 않는다. 아이콘은 기존 Lucide SVG 한 패밀리. CDN·ECharts·Vue는 이 단계에 넣지 않는다.
+- Twin HTML/CSS/JS를 바꿀 때는 `#panel-twin`과 기존 id(`twinCanvas`, `twinFitBtn`, `twinReplay*`, `twinDetailCards`)를 유지하고, 다른 메뉴 diff를 섞지 않는다.
