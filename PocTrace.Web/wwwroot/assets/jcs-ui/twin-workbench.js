@@ -141,18 +141,41 @@ export function createTwinWorkbench(deps) {
     });
   }
 
+  function selectBranch(b, announce) {
+    if (!b) return;
+    replayBranch = b;
+    replayStep = 0;
+    if (api) {
+      if (api.ensureTraceOverlay && traceDto) api.ensureTraceOverlay(traceDto);
+      api.highlightIdsList(b.sceneObjectIds || []);
+      const first = (b.sceneObjectIds || []).find(function (id) {
+        return id && String(id).indexOf("pipe:") === 0;
+      }) || (b.sceneObjectIds || [])[0];
+      if (first) api.focusTwinObject(first);
+    }
+    document.querySelectorAll("#twinBranches .twin-branch-btn").forEach(function (el) {
+      el.classList.toggle("on", Number(el.getAttribute("data-bi")) === b.branchIndex);
+    });
+    if ($("twinReplayLabel")) {
+      $("twinReplayLabel").textContent =
+        "Branch #" + b.branchIndex + " · steps=" + ((b.steps && b.steps.length) || 0) + (announce || " · ready");
+    }
+  }
+
   function paintBranches(trace) {
     const box = $("twinBranches");
     if (!box) return;
     box.innerHTML = "";
     if (!trace || !trace.branches || !trace.branches.length) {
       box.textContent = "—";
+      replayBranch = null;
       return;
     }
     trace.branches.forEach(function (b) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "twin-branch-btn";
+      btn.setAttribute("data-bi", String(b.branchIndex));
       btn.textContent =
         "#" +
         b.branchIndex +
@@ -163,13 +186,11 @@ export function createTwinWorkbench(deps) {
         " L=" +
         (b.totalLength || 0);
       btn.onclick = function () {
-        replayBranch = b;
-        replayStep = 0;
-        if (api) api.highlightIdsList(b.sceneObjectIds || []);
-        $("twinReplayLabel").textContent = "Branch #" + b.branchIndex + " ready";
+        selectBranch(b, "");
       };
       box.appendChild(btn);
     });
+    selectBranch(trace.branches[0], " · auto");
   }
 
   function hopsFromPreset() {
@@ -301,6 +322,10 @@ export function createTwinWorkbench(deps) {
     }
     sceneDto = data;
     setTrustBanner(data.coordinateSystem);
+    if (data.placement && data.placement.note) {
+      const el = $("twinTrustBanner");
+      if (el) el.textContent = (el.textContent || "") + " · " + data.placement.note;
+    }
     paintTree(data.tree);
     paintHealth(data.healthIssues, data.health);
     paintDetail(data.equipment);
@@ -328,9 +353,15 @@ export function createTwinWorkbench(deps) {
       return;
     }
     traceDto = data;
+    if (api && api.ensureTraceOverlay) api.ensureTraceOverlay(data);
     paintBranches(data);
     if (api) api.highlightTrace(data);
-    status("Trace branches=" + (data.branchCount || 0));
+    status(
+      "Trace branches=" +
+        (data.branchCount || 0) +
+        " · overlay=" +
+        ((data.overlayGeometry && data.overlayGeometry.length) || 0)
+    );
   }
 
   async function loadSpaces() {
@@ -525,7 +556,12 @@ export function createTwinWorkbench(deps) {
       if ($("twinReplayLabel")) $("twinReplayLabel").textContent = "step " + replayStep;
     };
     if ($("twinReplayPlay")) $("twinReplayPlay").onclick = function () {
-      if (!api || !replayBranch) return;
+      if (!api) return;
+      if (!replayBranch) {
+        status(t("twinReplayHint"));
+        return;
+      }
+      if (api.ensureTraceOverlay && traceDto) api.ensureTraceOverlay(traceDto);
       api.playJourney(replayBranch.steps || [], 700);
     };
     if ($("twinRangePreset")) {
@@ -534,6 +570,17 @@ export function createTwinWorkbench(deps) {
         if ($("twinAdvLimits")) $("twinAdvLimits").hidden = !adv;
       };
     }
+    document.querySelectorAll(".twin-tab").forEach(function (tab) {
+      tab.onclick = function () {
+        const name = tab.getAttribute("data-twin-tab");
+        document.querySelectorAll(".twin-tab").forEach(function (x) {
+          x.classList.toggle("on", x === tab);
+        });
+        document.querySelectorAll(".twin-tab-panel").forEach(function (p) {
+          p.hidden = p.getAttribute("data-twin-panel") !== name;
+        });
+      };
+    });
   }
 
   return {

@@ -703,6 +703,24 @@ tr.issue td { background: var(--chip); color: var(--text); white-space: pre-wrap
 #navHistory { --ico: var(--ico-history); }
 .nav-item[data-nav="settings"],
 #navSettings { --ico: var(--ico-help); }
+.twin-help {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card-solid);
+  font-size: 12px;
+}
+.twin-help summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.twin-help-list {
+  margin: 8px 0 0;
+  padding-left: 1.2em;
+  line-height: 1.45;
+}
+.twin-sec-hint { margin: 0 0 4px; opacity: 0.85; }
 .twin-trust {
   margin: 8px 0 0;
   padding: 8px 12px;
@@ -711,6 +729,41 @@ tr.issue td { background: var(--chip); color: var(--text); white-space: pre-wrap
   background: color-mix(in srgb, var(--card-solid) 88%, #f59e0b 12%);
   font-size: 12px;
   line-height: 1.4;
+}
+.twin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.twin-tab {
+  font: inherit;
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--card-solid);
+  cursor: pointer;
+}
+.twin-tab.on {
+  border-color: #0ea5e9;
+  background: color-mix(in srgb, var(--card-solid) 80%, #0ea5e9 20%);
+  font-weight: 700;
+}
+.twin-detail-wide { max-height: min(48vh, 420px); }
+.twin-scroll-tall { max-height: min(48vh, 420px); }
+.twin-replay {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card-solid);
+}
+.twin-replay-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 6px;
 }
 .twin-warn { color: #b45309; }
 .twin-search-results {
@@ -758,7 +811,7 @@ tr.issue td { background: var(--chip); color: var(--text); white-space: pre-wrap
 .twin-stage { min-width: 0; }
 .twin-canvas {
   width: 100%;
-  height: min(58vh, 520px);
+  height: min(64vh, 640px);
   display: block;
   border: 1px solid var(--line);
   border-radius: 12px;

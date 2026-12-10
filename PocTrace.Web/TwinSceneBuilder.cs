@@ -263,8 +263,44 @@ namespace PocTrace.Web
             var treePocs = new List<object>();
             var treePipes = new List<object>();
 
+            // 설비 Node.Pos와 POC 삽입점은 원천이 달라 멀리 떨어질 수 있다.
+            // Scene 박스 위치는 seed POC 군집 중심을 우선(배관 연결과 같은 공간).
+            double boxX = equipment.PosX, boxY = equipment.PosY, boxZ = equipment.PosZ;
+            string equipPlacement = "node-pos";
+            int pocCoordN = 0;
+            double sumX = 0, sumY = 0, sumZ = 0;
+            foreach (var sp in seedPocs)
+            {
+                if (sp == null || IsNearZero(sp.PosX, sp.PosY, sp.PosZ))
+                    continue;
+                sumX += sp.PosX;
+                sumY += sp.PosY;
+                sumZ += sp.PosZ;
+                pocCoordN++;
+            }
+            if (pocCoordN > 0)
+            {
+                boxX = sumX / pocCoordN;
+                boxY = sumY / pocCoordN;
+                boxZ = sumZ / pocCoordN;
+                equipPlacement = "poc-centroid";
+                double dx = boxX - equipment.PosX;
+                double dy = boxY - equipment.PosY;
+                double dz = boxZ - equipment.PosZ;
+                double dist = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+                if (dist > EquipBoxMm * 2)
+                {
+                    warnings.Add("equipment-node-pos-offset");
+                    issues.Add(Issue("equipment-node-pos-offset", "info",
+                        ObjectId("equipment", equipment.InstanceId),
+                        "설비 Node.Pos ≠ POC 군집", "设备 Node.Pos ≠ POC 群",
+                        "Node.Pos와 POC 중심 거리 " + Math.Round(dist, 0) + "mm. 박스는 POC 중심에 두고 Node.Pos는 작은 표식으로만 표시합니다.",
+                        "Node.Pos 与 POC 中心距离 " + Math.Round(dist, 0) + "mm。盒子放在 POC 中心，Node.Pos 仅作小标记。"));
+                }
+            }
+
             bool eqZero = IsNearZero(equipment.PosX, equipment.PosY, equipment.PosZ);
-            if (eqZero)
+            if (eqZero && pocCoordN == 0)
             {
                 warnings.Add("equipment-coordinate-suspect");
                 issues.Add(Issue("coordinate-suspect", "warn",
@@ -274,9 +310,10 @@ namespace PocTrace.Web
                     "坐标接近 (0,0,0)。可能是原点实位，不断定为缺失。"));
             }
 
+            string eqOid = ObjectId("equipment", equipment.InstanceId);
             objects.Add(new
             {
-                objectId = ObjectId("equipment", equipment.InstanceId),
+                objectId = eqOid,
                 sourceType = "NodeInfo",
                 sourceId = equipment.InstanceId.ToString("D"),
                 objectType = "EQUIPMENT",
@@ -287,23 +324,83 @@ namespace PocTrace.Web
                 posX = equipment.PosX,
                 posY = equipment.PosY,
                 posZ = equipment.PosZ,
+                displayX = boxX,
+                displayY = boxY,
+                displayZ = boxZ,
+                placement = equipPlacement,
                 geometryQuality = "PlaceholderBox",
                 isApproximate = true,
-                missingCoord = eqZero
+                missingCoord = eqZero && pocCoordN == 0
             });
             geometry.Add(new
             {
-                objectId = ObjectId("equipment", equipment.InstanceId),
+                objectId = eqOid,
                 primitive = "box",
                 isApproximate = true,
                 geometryQuality = "PlaceholderBox",
-                cx = equipment.PosX,
-                cy = equipment.PosY,
-                cz = equipment.PosZ,
+                cx = boxX,
+                cy = boxY,
+                cz = boxZ,
                 sx = EquipBoxMm,
                 sy = EquipBoxMm,
                 sz = EquipBoxMm
             });
+
+            // Node.Pos가 박스와 다르면 원천 좌표 표식
+            if (equipPlacement == "poc-centroid" && !eqZero)
+            {
+                double ndx = boxX - equipment.PosX;
+                double ndy = boxY - equipment.PosY;
+                double ndz = boxZ - equipment.PosZ;
+                if (Math.Sqrt(ndx * ndx + ndy * ndy + ndz * ndz) > 50)
+                {
+                    string nodeMarkId = eqOid + ":node-pos";
+                    geometry.Add(new
+                    {
+                        objectId = nodeMarkId,
+                        primitive = "sphere",
+                        isApproximate = true,
+                        geometryQuality = "NodePosMarker",
+                        cx = equipment.PosX,
+                        cy = equipment.PosY,
+                        cz = equipment.PosZ,
+                        radius = 60.0
+                    });
+                    geometry.Add(new
+                    {
+                        objectId = eqOid + ":node-link",
+                        primitive = "line",
+                        isApproximate = true,
+                        geometryQuality = "OwnerStub",
+                        x1 = equipment.PosX,
+                        y1 = equipment.PosY,
+                        z1 = equipment.PosZ,
+                        x2 = boxX,
+                        y2 = boxY,
+                        z2 = boxZ
+                    });
+                }
+            }
+
+            // 설비(표시 위치) → seed POC 연결 스텁 (소유 관계 시각화)
+            foreach (var sp in seedPocs)
+            {
+                if (sp == null || IsNearZero(sp.PosX, sp.PosY, sp.PosZ))
+                    continue;
+                geometry.Add(new
+                {
+                    objectId = ObjectId("poc", sp.InstanceId) + ":owner-stub",
+                    primitive = "line",
+                    isApproximate = true,
+                    geometryQuality = "OwnerStub",
+                    x1 = boxX,
+                    y1 = boxY,
+                    z1 = boxZ,
+                    x2 = sp.PosX,
+                    y2 = sp.PosY,
+                    z2 = sp.PosZ
+                });
+            }
 
             foreach (var kv in pocMap)
             {
@@ -509,9 +606,18 @@ namespace PocTrace.Web
                 },
                 geometryLegend = new
                 {
-                    equipment = "PlaceholderBox 800mm — 위치 참고용, 실외형 아님",
+                    equipment = "PlaceholderBox 800mm — seed POC 군집 중심(없으면 Node.Pos). 실외형 아님",
+                    equipmentNodePos = "작은 구체+점선 = GraphCache Node.Pos (POC와 원천이 다를 수 있음)",
                     pipe = "PocToPocStraight — 중심선/Elbow 아님",
-                    poc = "PocPoint — 삽입점 구체"
+                    poc = "PocPoint — 삽입점 구체",
+                    ownerStub = "설비↔POC 소유 연결(점선) — 배관이 아님"
+                },
+                placement = new
+                {
+                    equipment = equipPlacement,
+                    note = equipPlacement == "poc-centroid"
+                        ? "설비 박스는 seed POC 중심에 배치했습니다. Tag/Node.Pos와 위치가 다를 수 있습니다."
+                        : "seed POC 좌표가 없어 설비 박스를 Node.Pos에 둡니다."
                 },
                 limits = new
                 {
@@ -650,6 +756,8 @@ namespace PocTrace.Web
             var warnings = new List<string>();
             var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var sceneIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var overlayGeometry = new List<object>();
+            var overlaySeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             if (results == null)
                 results = new List<TraceResult>();
@@ -767,6 +875,7 @@ namespace PocTrace.Web
                         if (isPipe)
                         {
                             pipeIds.Add(step.NodeId.ToString("D"));
+                            AppendPipeOverlay(cache, step.NodeId, oid, overlayGeometry, overlaySeen);
                             if (prevNode.HasValue)
                             {
                                 edges.Add(new
@@ -781,6 +890,8 @@ namespace PocTrace.Web
                         }
                         else
                         {
+                            if (objectType == "POC")
+                                AppendPocOverlay(cache, step.NodeId, oid, overlayGeometry, overlaySeen);
                             if (prevPipe.HasValue)
                             {
                                 edges.Add(new
@@ -830,9 +941,72 @@ namespace PocTrace.Web
                 branches,
                 visitedObjectIds = visited.ToList(),
                 sceneObjectIds = sceneIds.ToList(),
+                overlayGeometry,
+                note = "Journey Replay는 Trace 경로입니다. Scene에 없는 Pipe는 overlayGeometry로 임시 표시합니다.",
                 warnings,
                 truncated = false
             };
+        }
+
+        private static void AppendPipeOverlay(
+            IGraphCache cache, Guid pipeId, string oid,
+            List<object> overlayGeometry, HashSet<string> overlaySeen)
+        {
+            if (cache == null || overlaySeen.Contains(oid))
+                return;
+            PipeData pipe;
+            if (!cache.TryGetPipe(pipeId, out pipe) || pipe == null)
+                return;
+            Guid aId, bId;
+            if (!TryPipeEnds(pipe, out aId, out bId))
+                return;
+            PocData aPoc, bPoc;
+            if (!cache.TryGetPoc(aId, out aPoc) || aPoc == null)
+                return;
+            if (!cache.TryGetPoc(bId, out bPoc) || bPoc == null)
+                return;
+            if (IsNearZero(aPoc.PosX, aPoc.PosY, aPoc.PosZ) || IsNearZero(bPoc.PosX, bPoc.PosY, bPoc.PosZ))
+                return;
+            overlaySeen.Add(oid);
+            overlayGeometry.Add(new
+            {
+                objectId = oid,
+                primitive = "cylinder",
+                isApproximate = true,
+                geometryQuality = "TraceOverlay",
+                x1 = aPoc.PosX,
+                y1 = aPoc.PosY,
+                z1 = aPoc.PosZ,
+                x2 = bPoc.PosX,
+                y2 = bPoc.PosY,
+                z2 = bPoc.PosZ,
+                diameterMm = pipe.PipeSizeMm > 0 ? pipe.PipeSizeMm : 50
+            });
+        }
+
+        private static void AppendPocOverlay(
+            IGraphCache cache, Guid pocId, string oid,
+            List<object> overlayGeometry, HashSet<string> overlaySeen)
+        {
+            if (cache == null || overlaySeen.Contains(oid))
+                return;
+            PocData poc;
+            if (!cache.TryGetPoc(pocId, out poc) || poc == null)
+                return;
+            if (IsNearZero(poc.PosX, poc.PosY, poc.PosZ))
+                return;
+            overlaySeen.Add(oid);
+            overlayGeometry.Add(new
+            {
+                objectId = oid,
+                primitive = "sphere",
+                isApproximate = true,
+                geometryQuality = "TraceOverlay",
+                cx = poc.PosX,
+                cy = poc.PosY,
+                cz = poc.PosZ,
+                radius = poc.Size > 0 ? Math.Max(20, poc.Size * 0.5) : 40
+            });
         }
 
         public static object BuildSpaces(IGraphCache cache)

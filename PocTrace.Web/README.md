@@ -25,10 +25,9 @@ Viewer exe와 **같이** 쓰는 1차 웹 화면입니다. Viewer를 끄지 않�
 
 화면은 CDN을 쓰지 않습니다. `wwwroot`는 exe 안에 들어가지 않습니다. `PocTrace.Web.exe`와 `PocTrace.Core.dll`만 복사하면 화면이 비습니다. `wwwroot` 폴더 전체를 exe와 같은 폴더에 두고, 그 안의 상대 경로를 유지합니다. CSS와 SVG가 하나라도 빠지면 유리 표면이나 아이콘이 비습니다.
 
-Digital Twin(`#twin`)은 **x2_m** Cache와 Three.js 로컬 vendor가 필요합니다.  
-`wwwroot/assets/jcs-ui/vendor/three/0.170.0/`에 `three.module.js`·`OrbitControls.js`가 포함되어 있습니다(CDN 금지).  
-Workbench: 검색·Scene·Health·Replay·Space·OpTime Change·Spare overlay·Review HTML.  
-API: `/api/twin/search|scene|object|trace|spaces|changes|review-pack`. TraceEngine·GraphCache 포맷 불변. P2 What-if/Congestion 미구현. 계획: `docs/INNOVATION_UPGRADE_PLAN_KO.md`.
+Digital Twin(`#twin`)·노즐 분석(Spare)은 **JLic Admin 그룹만** 메뉴·API(`/api/twin/*`, `/api/spare/*`)가 열립니다.  
+`x2_m` Cache + Three.js vendor(`wwwroot/assets/jcs-ui/vendor/three/0.170.0/`, CDN 금지).  
+현재 제공 범위: `docs/DIGITAL_TWIN_CAPABILITIES_KO.md`. TraceEngine·GraphCache 포맷 불변. P2 What-if/Congestion 미구현.
 
 ### exe 옆에 두는 파일
 

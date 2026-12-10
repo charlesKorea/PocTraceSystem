@@ -32,11 +32,11 @@
       <button type="button" class="nav-item active" id="nav-trace" data-nav="trace" data-i18n="navPipe">Pipe 검수</button>
       <button type="button" class="nav-item" id="nav-demolition" data-nav="demolition" data-i18n="navDemo" hidden>철거</button>
       <button type="button" class="nav-item" id="nav-nozzle" data-nav="nozzle" data-i18n="navNozzle" hidden>노즐검수</button>
-      <p class="sidebar-label" data-i18n="navSpare">노즐 분석</p>
-      <button type="button" class="nav-item" id="nav-spare-heatmap" data-nav="spare-heatmap" data-i18n="navSpareHeatmap">Spare Nozzle Hitmap</button>
-      <button type="button" class="nav-item" id="nav-what-if" data-nav="what-if" data-i18n="navWhatIf">Nozzle Matching</button>
-      <p class="sidebar-label" data-i18n="navTwinGroup">Digital Twin</p>
-      <button type="button" class="nav-item" id="nav-twin" data-nav="twin" data-i18n="navTwin">3D Twin (x2_m)</button>
+      <p class="sidebar-label" id="navSpareLabel" data-i18n="navSpare" hidden>노즐 분석</p>
+      <button type="button" class="nav-item" id="nav-spare-heatmap" data-nav="spare-heatmap" data-i18n="navSpareHeatmap" hidden>Spare Nozzle Hitmap</button>
+      <button type="button" class="nav-item" id="nav-what-if" data-nav="what-if" data-i18n="navWhatIf" hidden>Nozzle Matching</button>
+      <p class="sidebar-label" id="navTwinLabel" data-i18n="navTwinGroup" hidden>Digital Twin</p>
+      <button type="button" class="nav-item" id="nav-twin" data-nav="twin" data-i18n="navTwin" hidden>3D Twin (x2_m)</button>
       <p class="sidebar-label" data-i18n="navMore">기타</p>
       <a class="nav-item nav-link" href="/history.html" data-i18n="historyLink">검수 기록</a>
       <button type="button" class="nav-item" id="nav-settings" data-nav="settings" data-i18n="navSettings">설정</button>
@@ -490,8 +490,18 @@
 
     <section class="panel-stack card panel" id="panel-twin" role="tabpanel" data-panel="twin" hidden>
       <div class="cache-mount" data-cache-for="twin"></div>
-      <p class="spare-line-guide" id="twinLineGuide" hidden data-i18n="twinX2mOnly">Digital Twin은 X2-M(x2_m) Cache만 지원합니다.</p>
-      <p class="hint" data-i18n="twinLead">Smart 3D Workbench: Tag 검색 → Scene → Health/Replay. Pipe는 POC↔POC 직선, 장비는 800mm 박스 근사. 좌표축은 unverified.</p>
+      <p class="spare-line-guide" id="twinLineGuide" hidden data-i18n="twinX2mOnly">Digital Twin은 X2-M(x2_m) Cache만 지원합니다. Admin 전용.</p>
+      <p class="spare-line-guide" id="twinAdminGuide" hidden data-i18n="twinAdminOnly">Digital Twin은 Admin 라이선스만 사용할 수 있습니다.</p>
+      <details class="twin-help" open>
+        <summary data-i18n="twinHelpTitle">지금 Twin이 제공하는 것</summary>
+        <ul class="twin-help-list" data-i18n-html="twinHelpBody">
+          <li><b>Scene</b>: 설비 주변 Pipe를 POC↔POC 직선·장비 800mm 박스로 근사 표시 (실외형·중심선 아님)</li>
+          <li><b>설비 박스</b>: seed POC 군집 중심에 둠. Node.Pos와 다르면 작은 구체+점선으로 Node.Pos를 표시</li>
+          <li><b>Health</b>: 연결/데이터 준비 이슈(Open POC, 좌표 의심 등). 설계 완료율 아님</li>
+          <li><b>Trace Replay</b>: TraceEngine 경로를 단계 강조. Scene 밖 Pipe는 임시 overlay</li>
+          <li><b>Space</b>: 캐시 Space 박스 참고(건축 룸 단정 금지) · <b>Change</b>: Pipe OpTime · <b>Spare</b>: 매칭 결과 3D 점</li>
+        </ul>
+      </details>
       <div class="twin-trust" id="twinTrustBanner" data-i18n="twinTrustUnknown">Coordinate Trust: unverified</div>
       <div class="row gap twin-toolbar">
         <label><span data-i18n="spareLookup">조회</span>
@@ -531,44 +541,67 @@
       <div class="twin-board twin-workbench">
         <div class="twin-left">
           <h3 data-i18n="twinTreeTitle">Scene Tree</h3>
+          <p class="hint twin-sec-hint" data-i18n="twinTreeHint">Scene에 올라온 설비·POC·Pipe. 클릭하면 3D로 이동.</p>
           <div id="twinTree" class="twin-tree">—</div>
           <h3 data-i18n="twinHealthTitle">Connection Health</h3>
+          <p class="hint twin-sec-hint" data-i18n="twinHealthHint">연결/데이터 준비 이슈. 클릭 시 해당 객체로 Locate.</p>
           <p class="hint" id="twinHealthSummary">—</p>
           <div id="twinHealthList" class="twin-health-list"></div>
         </div>
         <div class="twin-stage">
           <canvas id="twinCanvas" class="twin-canvas" width="960" height="540"></canvas>
-          <div class="twin-replay row gap">
-            <span data-i18n="twinReplayTitle">Journey Replay</span>
+          <div class="twin-replay">
+            <div class="twin-replay-head">
+              <strong data-i18n="twinReplayTitle">Journey Replay</strong>
+              <span class="hint" data-i18n="twinReplayHint">Trace 후 Branch 선택 → ▶ 재생. 경로가 초록으로 쌓입니다.</span>
+            </div>
             <div id="twinBranches" class="twin-branches"></div>
-            <button type="button" id="twinReplayPrev" data-i18n="twinReplayPrev">◀</button>
-            <button type="button" id="twinReplayPlay" data-i18n="twinReplayPlay">▶</button>
-            <button type="button" id="twinReplayNext" data-i18n="twinReplayNext">▶|</button>
-            <span class="hint" id="twinReplayLabel">—</span>
+            <div class="row gap twin-replay-controls">
+              <button type="button" id="twinReplayPrev" data-i18n="twinReplayPrev">◀</button>
+              <button type="button" class="primary" id="twinReplayPlay" data-i18n="twinReplayPlay">▶ 재생</button>
+              <button type="button" id="twinReplayNext" data-i18n="twinReplayNext">다음</button>
+              <span class="hint" id="twinReplayLabel">—</span>
+            </div>
           </div>
         </div>
         <aside class="twin-side">
-          <h3 data-i18n="twinDetailTitle">선택 객체</h3>
-          <div id="twinDetailCards" class="twin-detail">—</div>
-          <h3 data-i18n="twinSpaceTitle">Space Navigator</h3>
-          <button type="button" id="twinSpacesBtn" data-i18n="twinSpacesRun">Space 로드</button>
-          <div id="twinSpaceList" class="twin-scroll">—</div>
-          <h3 data-i18n="twinChangeTitle">Design Change (OpTime)</h3>
-          <label><span data-i18n="twinChangeDays">일</span>
-            <input id="twinChangeDays" type="number" value="7" min="1" max="90" step="1" />
-          </label>
-          <button type="button" id="twinChangesBtn" data-i18n="twinChangesRun">변경 표시</button>
-          <div id="twinChangeList" class="twin-scroll">—</div>
-          <h3 data-i18n="twinSpareTitle">Spare 3D Finder</h3>
-          <button type="button" id="twinSpareBtn" data-i18n="twinSpareRun">매칭 오버레이</button>
-          <h3 data-i18n="twinReviewTitle">Review Room</h3>
-          <select id="twinReviewStatus">
-            <option value="open">open</option>
-            <option value="ok">ok</option>
-            <option value="issue">issue</option>
-          </select>
-          <textarea id="twinReviewNote" rows="2" data-i18n-placeholder="twinReviewPh" placeholder="검수 메모"></textarea>
-          <button type="button" id="twinReviewBtn" data-i18n="twinReviewRun">HTML 팩 저장</button>
+          <div class="twin-tabs" role="tablist">
+            <button type="button" class="twin-tab on" data-twin-tab="detail" data-i18n="twinDetailTitle">선택 객체</button>
+            <button type="button" class="twin-tab" data-twin-tab="space" data-i18n="twinSpaceTitle">Space</button>
+            <button type="button" class="twin-tab" data-twin-tab="change" data-i18n="twinChangeTitle">Change</button>
+            <button type="button" class="twin-tab" data-twin-tab="tools" data-i18n="twinToolsTitle">Spare/Review</button>
+          </div>
+          <div class="twin-tab-panel" data-twin-panel="detail">
+            <p class="hint twin-sec-hint" data-i18n="twinDetailHint">3D에서 고른 객체의 Tag·Utility·근사 여부.</p>
+            <div id="twinDetailCards" class="twin-detail twin-detail-wide">—</div>
+          </div>
+          <div class="twin-tab-panel" data-twin-panel="space" hidden>
+            <p class="hint twin-sec-hint" data-i18n="twinSpaceHint">캐시 Space 좌표 박스. 건축 경계로 단정하지 마세요.</p>
+            <button type="button" id="twinSpacesBtn" data-i18n="twinSpacesRun">Space 로드</button>
+            <div id="twinSpaceList" class="twin-scroll twin-scroll-tall">—</div>
+          </div>
+          <div class="twin-tab-panel" data-twin-panel="change" hidden>
+            <p class="hint twin-sec-hint" data-i18n="twinChangeHint">Pipe.OpTime 기준 최근 변경(스냅샷 Diff 아님).</p>
+            <label><span data-i18n="twinChangeDays">일</span>
+              <input id="twinChangeDays" type="number" value="7" min="1" max="90" step="1" />
+            </label>
+            <button type="button" id="twinChangesBtn" data-i18n="twinChangesRun">변경 표시</button>
+            <div id="twinChangeList" class="twin-scroll twin-scroll-tall">—</div>
+          </div>
+          <div class="twin-tab-panel" data-twin-panel="tools" hidden>
+            <h3 data-i18n="twinSpareTitle">Spare 3D Finder</h3>
+            <p class="hint twin-sec-hint" data-i18n="twinSpareHint">Nozzle Matching 결과를 노즐 좌표에 점으로 표시.</p>
+            <button type="button" id="twinSpareBtn" data-i18n="twinSpareRun">매칭 오버레이</button>
+            <h3 data-i18n="twinReviewTitle">Review Room</h3>
+            <p class="hint twin-sec-hint" data-i18n="twinReviewHint">오프라인 HTML로 Scene/Trace/메모를 저장.</p>
+            <select id="twinReviewStatus">
+              <option value="open">open</option>
+              <option value="ok">ok</option>
+              <option value="issue">issue</option>
+            </select>
+            <textarea id="twinReviewNote" rows="3" data-i18n-placeholder="twinReviewPh" placeholder="검수 메모"></textarea>
+            <button type="button" id="twinReviewBtn" data-i18n="twinReviewRun">HTML 팩 저장</button>
+          </div>
         </aside>
       </div>
     </section>
@@ -705,8 +738,10 @@
         pageTitleWhatIf: "Nozzle Matching",
         pageTitleTwin: "3D Twin",
         stepTwin: "Twin · x2_m",
-        twinLead: "Smart 3D Workbench: Tag 검색 → Scene → Health/Replay. Pipe는 POC↔POC 직선, 장비는 800mm 박스 근사. 좌표축은 unverified.",
-        twinX2mOnly: "Digital Twin은 X2-M(x2_m) Cache만 지원합니다.",
+        twinLead: "Admin 전용 Smart 3D Workbench. 근사 3D·Health·Trace Replay.",
+        twinX2mOnly: "Digital Twin은 X2-M(x2_m) Cache만 지원합니다. Admin 전용.",
+        twinAdminOnly: "Digital Twin·노즐 분석은 Admin 라이선스만 사용할 수 있습니다.",
+        twinHelpTitle: "지금 Twin이 제공하는 것",
         twinTrustLabel: "Coordinate Trust",
         twinTrustUnknown: "Coordinate Trust: unverified (현장 검증 전)",
         twinApproxHint: "기하가 근사(박스/직선)입니다. 실외형·중심선이 아닙니다.",
@@ -728,20 +763,30 @@
         twinMaxPipes: "Pipe상한",
         twinPartial: "일부만 표시(Pipe 상한). 고급에서 상한을 올리세요.",
         twinTreeTitle: "Scene Tree",
+        twinTreeHint: "Scene에 올라온 설비·POC·Pipe. 클릭하면 3D로 이동.",
         twinHealthTitle: "Connection Health",
+        twinHealthHint: "연결/데이터 준비 이슈. 클릭 시 해당 객체로 Locate.",
         twinDetailTitle: "선택 객체",
+        twinDetailHint: "3D에서 고른 객체의 Tag·Utility·근사 여부.",
         twinQualityTitle: "연결 품질",
         twinBranchTitle: "Trace 분기",
         twinReplayTitle: "Journey Replay",
+        twinReplayHint: "Trace 후 Branch 선택 → ▶ 재생. 경로가 초록으로 쌓입니다.",
         twinReplayPrev: "◀",
-        twinReplayPlay: "▶",
-        twinReplayNext: "▶|",
-        twinSpaceTitle: "Space Navigator",
-        twinChangeTitle: "Design Change (OpTime)",
+        twinReplayPlay: "▶ 재생",
+        twinReplayNext: "다음",
+        twinSpaceTitle: "Space",
+        twinSpaceHint: "캐시 Space 좌표 박스. 건축 경계로 단정하지 마세요.",
+        twinChangeTitle: "Change",
+        twinChangeHint: "Pipe.OpTime 기준 최근 변경(스냅샷 Diff 아님).",
         twinChangeDays: "일",
+        twinToolsTitle: "Spare/Review",
         twinSpareTitle: "Spare 3D Finder",
+        twinSpareHint: "Nozzle Matching 결과를 노즐 좌표에 점으로 표시.",
         twinReviewTitle: "Review Room",
+        twinReviewHint: "오프라인 HTML로 Scene/Trace/메모를 저장.",
         twinReviewPh: "검수 메모",
+        licenseDeniedAdmin: "노즐 분석과 Digital Twin은 Admin 권한만 사용할 수 있습니다.",
         demoLead: "Line Cache를 올린 뒤 목록을 검증·실행합니다.",
         nozzleLead: "Line Cache를 올린 뒤 노즐 키를 입력합니다.",
         spareHeatmapLead: "X2-M Cache를 올린 뒤 Spare Nozzle Hitmap으로 빈 nozzle 용량을 봅니다.",
@@ -996,8 +1041,10 @@
         pageTitleWhatIf: "Nozzle Matching",
         pageTitleTwin: "3D Twin",
         stepTwin: "Twin · x2_m",
-        twinLead: "Smart 3D Workbench：Tag 搜索 → Scene → Health/Replay。配管为 POC↔POC 直线，设备为 800mm 盒近似。坐标轴 unverified。",
-        twinX2mOnly: "Digital Twin 仅支持 X2-M(x2_m) Cache。",
+        twinLead: "Admin 专用 Smart 3D Workbench。近似 3D·Health·Trace Replay。",
+        twinX2mOnly: "Digital Twin 仅支持 X2-M(x2_m) Cache。Admin 专用。",
+        twinAdminOnly: "喷嘴分析和 Digital Twin 仅 Admin 许可证可用。",
+        twinHelpTitle: "当前 Twin 提供的内容",
         twinTrustLabel: "Coordinate Trust",
         twinTrustUnknown: "Coordinate Trust: unverified（现场验证前）",
         twinApproxHint: "几何为近似（盒/直线），不是实外形或中心线。",
@@ -1019,20 +1066,30 @@
         twinMaxPipes: "Pipe上限",
         twinPartial: "仅部分显示（Pipe 上限）。请在高级中提高上限。",
         twinTreeTitle: "Scene Tree",
+        twinTreeHint: "Scene 中的设备·POC·Pipe。点击定位到 3D。",
         twinHealthTitle: "Connection Health",
+        twinHealthHint: "连接/数据就绪问题。点击 Locate。",
         twinDetailTitle: "选中对象",
+        twinDetailHint: "3D 选中对象的 Tag·Utility·是否近似。",
         twinQualityTitle: "连接质量",
         twinBranchTitle: "Trace 分支",
         twinReplayTitle: "Journey Replay",
+        twinReplayHint: "Trace 后选 Branch → ▶ 播放。路径以绿色累积。",
         twinReplayPrev: "◀",
-        twinReplayPlay: "▶",
-        twinReplayNext: "▶|",
-        twinSpaceTitle: "Space Navigator",
-        twinChangeTitle: "Design Change (OpTime)",
+        twinReplayPlay: "▶ 播放",
+        twinReplayNext: "下一步",
+        twinSpaceTitle: "Space",
+        twinSpaceHint: "缓存 Space 坐标盒。勿当作建筑边界。",
+        twinChangeTitle: "Change",
+        twinChangeHint: "按 Pipe.OpTime 的近期变更（非快照 Diff）。",
         twinChangeDays: "天",
+        twinToolsTitle: "Spare/Review",
         twinSpareTitle: "Spare 3D Finder",
+        twinSpareHint: "把 Nozzle Matching 结果画成点。",
         twinReviewTitle: "Review Room",
+        twinReviewHint: "把 Scene/Trace/备注存成离线 HTML。",
         twinReviewPh: "审查备注",
+        licenseDeniedAdmin: "喷嘴分析和 Digital Twin 仅 Admin 权限可用。",
         demoLead: "载入 Line Cache 后再校验并执行列表。",
         nozzleLead: "载入 Line Cache 后再输入管嘴 Key。",
         spareHeatmapLead: "载入 X2-M Cache 后以 Spare Nozzle Hitmap 查看空 nozzle 容量。",
@@ -1696,10 +1753,24 @@
       var lic = lastLicense || { ok: false };
       var demoTab = $("nav-demolition");
       var nozzleTab = $("nav-nozzle");
+      var spareHeat = $("nav-spare-heatmap");
+      var spareMatch = $("nav-what-if");
+      var twinTab = $("nav-twin");
+      var spareLabel = $("navSpareLabel");
+      var twinLabel = $("navTwinLabel");
+      var adminOk = !!(lic.ok && (lic.isAdmin || lic.canTwin || lic.canSpare));
       if (demoTab) demoTab.hidden = !lic.canDemo;
       if (nozzleTab) nozzleTab.hidden = !lic.canNozzle;
+      if (spareHeat) spareHeat.hidden = !adminOk;
+      if (spareMatch) spareMatch.hidden = !adminOk;
+      if (twinTab) twinTab.hidden = !adminOk;
+      if (spareLabel) spareLabel.hidden = !adminOk;
+      if (twinLabel) twinLabel.hidden = !adminOk;
+      if ($("twinAdminGuide")) $("twinAdminGuide").hidden = adminOk;
       if (!lic.canDemo && activeTab === "demolition") switchTab("trace");
       if (!lic.canNozzle && activeTab === "nozzle") switchTab("trace");
+      if (!adminOk && (activeTab === "spare-heatmap" || activeTab === "what-if" || activeTab === "twin"))
+        switchTab("trace");
       var line = $("licenseLine");
       if (!line) return;
       if (lic.version && $("appVersion")) $("appVersion").textContent = lic.version;
@@ -1739,7 +1810,12 @@
       if (!lastLicense || !lastLicense.ok) return false;
       if (kind === "demolition") return !!lastLicense.canDemo;
       if (kind === "nozzle") return !!lastLicense.canNozzle;
+      if (kind === "spare" || kind === "twin")
+        return !!(lastLicense.isAdmin || lastLicense.canSpare || lastLicense.canTwin);
       return true;
+    }
+    function canUseAdminTools() {
+      return canUseExtra("twin");
     }
 
     function traceClass(status) {
@@ -3540,6 +3616,10 @@
     function switchTab(name) {
       if ((name === "demolition" && !canUseExtra("demolition")) || (name === "nozzle" && !canUseExtra("nozzle")))
         name = "trace";
+      if ((name === "spare-heatmap" || name === "what-if" || name === "twin") && !canUseAdminTools()) {
+        if ($("status")) $("status").textContent = t("licenseDeniedAdmin");
+        name = "trace";
+      }
       var nextTab = name || "trace";
       if (nextTab !== activeTab) resetProgressForTab(nextTab);
       activeTab = nextTab;

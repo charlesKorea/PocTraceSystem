@@ -15,6 +15,7 @@
 | `UPGRADE_IDEAS_10_DESIGN_KO.md` | Claude 업그레이드 아이디어 10가지 — 반영 가능 분석·설계 |
 | `INNOVATION_UPGRADE_PLAN_KO.md` | Innovation Upgrade 갭·단계·회귀 위험 |
 | `INNOVATION_UPGRADE_CHECKLIST_KO.md` | Twin P0/P1 검증 체크리스트 (P2 제외) |
+| `DIGITAL_TWIN_CAPABILITIES_KO.md` | Twin이 **지금** 제공하는 기능·한계 (Admin 전용) |
 | `../AGENTS.md` | Cursor Agent 진입점 |
 
 ## 사용자·검수 카탈로그

@@ -148,7 +148,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 | 5 | SpatialCache 파일럿 | 1만~10만 객체 float64 AABB, brute-force 대비 false negative 0 |
 | 6 | 캐시 v16 확정 | 계측 ROI 후 reader/writer·Admin full save 계획 |
 | 7 | VOC 빈 노즐 매칭 | Impl Guide Step A→F: Core matcher → 보고 → Web API(히트맵/What-if) → 혁신 → SVDI 스모크 |
-| — | Digital Twin Innovation (코드) | Workbench P0/P1: search·scene·health·replay·spaces·OpTime changes·spare overlay·review-pack. API `/api/twin/*` + Three vendor 0.170.0. TraceEngine/GraphCache **불변**. P2 What-if/Congestion **미구현**. SVDI WebGL·좌표실측 **미검증**. 계획 `docs/INNOVATION_UPGRADE_PLAN_KO.md`. |
+| — | Digital Twin Innovation (코드) | **Admin 전용**(메뉴·`/api/twin/*`·`/api/spare/*`). Workbench: Scene(POC 중심 박스)·Health·Replay overlay·Space/Change/Spare/Review. 기능 목록 `docs/DIGITAL_TWIN_CAPABILITIES_KO.md`. TraceEngine/GraphCache **불변**. P2 미구현. SVDI WebGL **미검증**. |
 | — | 업그레이드 10안 설계 | Claude 아이디어 분석·로드맵: `docs/UPGRADE_IDEAS_10_DESIGN_KO.md`. 구현은 Innovation Upgrade 계획으로 이관. |
 
 ## 반드시 유지할 개발 규칙

@@ -182,6 +182,16 @@ namespace PocTrace.Web
                             "拆除检验和 Nozzle Trace 不能在二次权限下使用。"));
                         return;
                     }
+
+                    bool adminOnly = path.StartsWith("/api/spare", StringComparison.OrdinalIgnoreCase)
+                        || path.StartsWith("/api/twin", StringComparison.OrdinalIgnoreCase);
+                    if (adminOnly && !_portal.IsAdmin)
+                    {
+                        WriteJson(context, 403, Err(
+                            "노즐 분석과 Digital Twin은 Admin 권한만 사용할 수 있습니다.",
+                            "喷嘴分析和 Digital Twin 仅 Admin 权限可用。"));
+                        return;
+                    }
                 }
 
                 if (method == "GET" && path == "/api/lines")

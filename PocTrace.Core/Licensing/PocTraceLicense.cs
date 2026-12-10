@@ -57,6 +57,7 @@ namespace PocTrace.Core.Licensing
                 };
             }
 
+            bool admin = lic.HasGroup("Admin");
             return new
             {
                 ok = true,
@@ -64,8 +65,12 @@ namespace PocTrace.Core.Licensing
                 group = lic.Group,
                 apps = lic.Apps,
                 expireDate = lic.ExpireDate.HasValue ? lic.ExpireDate.Value.ToString("yyyy-MM-dd") : null,
+                isAdmin = admin,
                 canDemo = CanUseExtraTools(lic),
                 canNozzle = CanUseExtraTools(lic),
+                // 노즐 분석(Spare)·Digital Twin은 Admin 그룹만
+                canSpare = admin,
+                canTwin = admin,
                 version = TraceAppVersion.Display()
             };
         }
