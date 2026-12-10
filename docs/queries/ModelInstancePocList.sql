@@ -5,15 +5,13 @@
 --   → TB_MODELTEMPLATES.MODEL_TEMPLATE_ID (binary = binary)
 --   → TB_POCTEMPLATES.MODEL_TEMPLATE_ID (binary = binary)
 --
--- CONVERT(uniqueidentifier, ...) 는
---   1) Excel 문자열 → varbinary 입력
---   2) 결과 그리드에 GUID 문자열로 보여줄 때
--- 에만 쓴다. 테이블끼리 ID 조인에는 쓰지 않는다 (DdwSql: mt.MODEL_TEMPLATE_ID = mi.MODEL_TEMPLATE_ID).
+-- CONVERT(uniqueidentifier, ...) 는 Excel 입력·결과 GUID 표시에만 쓴다.
+-- 테이블끼리 ID 조인에는 쓰지 않는다.
 --
--- TB_MODELINSTANCES 는 쓰지 않는다.
--- Material: TB_MODELTEMPLATES.MATERIAL_ID → TB_MATERIALS.DISPLAY_NM
+-- Material: TB_POCTEMPLATES.MATERIAL_ID → TB_MATERIALS.DISPLAY_NM
 -- Position: TB_POCTEMPLATES.POSX/Y/Z (반올림 없음)
--- EQUIPMENT_YN 은 필터하지 않고 결과 열로만 둔다 (0이면 행이 다 떨어질 수 있음).
+-- poc_order: 현재 순번에서 1을 빼 0부터 표시
+-- poc_size: 숫자 + ' mm' (예: 13 mm)
 --
 -- TRY_CONVERT / TRY_CAST 금지.
 -- live: version_sequence < 1000000000.
@@ -28,7 +26,6 @@ SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
 BEGIN TRY DROP TABLE #ids; END TRY BEGIN CATCH END CATCH;
 BEGIN TRY DROP TABLE #model_template_ids; END TRY BEGIN CATCH END CATCH;
 
--- 캐시/Trace와 같이 ID는 varbinary(16)로 둔다.
 CREATE TABLE #model_template_ids (
     template_id varbinary(16) NOT NULL PRIMARY KEY
 );
@@ -65,36 +62,35 @@ SELECT COUNT(1) AS id_count FROM #model_template_ids;
 
 SELECT
     CONVERT(nvarchar(36), CONVERT(uniqueidentifier, mt.MODEL_TEMPLATE_ID)) AS model_template_id,
-    -- 1. Model name
     COALESCE(
         NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(512), mt.DISPLAY_NM))), N''),
         LTRIM(RTRIM(CONVERT(nvarchar(512), mt.MODEL_TEMPLATE_NM)))
-    ) AS model_name,
-    -- 2. Poc order
+    ) AS [equipment name],
+    -- poc_order: 1-based 순번에서 1을 빼 0부터
     ROW_NUMBER() OVER (
         PARTITION BY mt.MODEL_TEMPLATE_ID
         ORDER BY LTRIM(RTRIM(CONVERT(nvarchar(512), pt.POC_TEMPLATE_NM)))
-    ) AS poc_order,
-    -- 3. Poc name
+    ) - 1 AS poc_order,
     LTRIM(RTRIM(CONVERT(nvarchar(512), pt.POC_TEMPLATE_NM))) AS poc_name,
-    -- 4. Poc utility
     LTRIM(RTRIM(CONVERT(nvarchar(256), u.UTILITY_NM))) AS poc_utility,
-    -- 5. Poc material
     LTRIM(RTRIM(CONVERT(nvarchar(512), mat.DISPLAY_NM))) AS poc_material,
-    -- 6. Poc size
-    CAST(
-        COALESCE(
-            NULLIF(CONVERT(float, psz.DIAMETER), 0),
-            NULLIF(CONVERT(float, psz.WIDTH), 0),
-            0
-        ) AS float
-    ) AS poc_size,
-    -- 7~9. Position (반올림 없음)
+    CASE
+        WHEN COALESCE(
+                NULLIF(CONVERT(float, psz.DIAMETER), 0),
+                NULLIF(CONVERT(float, psz.WIDTH), 0)
+             ) IS NULL
+            THEN NULL
+        ELSE CONVERT(
+                nvarchar(32),
+                COALESCE(
+                    NULLIF(CONVERT(float, psz.DIAMETER), 0),
+                    NULLIF(CONVERT(float, psz.WIDTH), 0)
+                )
+             ) + N' mm'
+    END AS poc_size,
     CONVERT(float, pt.POSX) AS poc_position_x,
     CONVERT(float, pt.POSY) AS poc_position_y,
-    CONVERT(float, pt.POSZ) AS poc_position_z,
-    CONVERT(nvarchar(36), CONVERT(uniqueidentifier, pt.POC_TEMPLATE_ID)) AS poc_template_id,
-    pt.EQUIPMENT_YN AS equipment_yn
+    CONVERT(float, pt.POSZ) AS poc_position_z
 FROM remote_monami.monami.dbo.TB_MODELTEMPLATES AS mt WITH (NOLOCK)
 INNER JOIN #model_template_ids AS ids
     ON ids.template_id = mt.MODEL_TEMPLATE_ID
@@ -102,7 +98,7 @@ INNER JOIN remote_monami.monami.dbo.TB_POCTEMPLATES AS pt WITH (NOLOCK)
     ON pt.MODEL_TEMPLATE_ID = mt.MODEL_TEMPLATE_ID
    AND pt.version_sequence < 1000000000
 LEFT JOIN remote_monami.monami.dbo.TB_MATERIALS AS mat WITH (NOLOCK)
-    ON mat.MATERIAL_ID = mt.MATERIAL_ID
+    ON mat.MATERIAL_ID = pt.MATERIAL_ID
    AND mat.version_sequence < 1000000000
 LEFT JOIN remote_monami.monami.dbo.TB_UTILITIES AS u WITH (NOLOCK)
     ON u.UTILITY_ID = pt.UTILITY_ID
@@ -112,7 +108,7 @@ LEFT JOIN remote_monami.monami.dbo.TB_PIPESIZE AS psz WITH (NOLOCK)
    AND psz.version_sequence < 1000000000
 WHERE mt.version_sequence < 1000000000
 ORDER BY
-    model_name,
+    [equipment name],
     model_template_id,
     poc_order,
     poc_name;
