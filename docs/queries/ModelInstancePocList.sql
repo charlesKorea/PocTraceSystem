@@ -8,7 +8,7 @@
 --
 -- Material: TB_MODELTEMPLATES.MATERIAL_ID → TB_MATERIALS.DISPLAY_NM
 -- Utility / name / size: TB_POCTEMPLATES (+ PIPESIZE)
--- Position: 라이브러리 템플릿에 좌표 열이 있으면 그 값, 없으면 NULL
+-- Position: TB_POCTEMPLATES.POSX / POSY / POSZ (반올림 없음)
 --
 -- DDW GUID → CONVERT(uniqueidentifier, ...). TRY_CONVERT/TRY_CAST 금지.
 -- live: version_sequence < 1000000000.
@@ -81,10 +81,10 @@ SELECT
             0
         ) AS float
     ) AS poc_size,
-    -- 7~9. Position (라이브러리 좌표가 없으면 NULL)
-    CAST(NULL AS float) AS poc_position_x,
-    CAST(NULL AS float) AS poc_position_y,
-    CAST(NULL AS float) AS poc_position_z,
+    -- 7~9. Position (poctemplates POSX/Y/Z, 반올림 없음)
+    CONVERT(float, pt.POSX) AS poc_position_x,
+    CONVERT(float, pt.POSY) AS poc_position_y,
+    CONVERT(float, pt.POSZ) AS poc_position_z,
     CONVERT(nvarchar(36), CONVERT(uniqueidentifier, pt.POC_TEMPLATE_ID)) AS poc_template_id
 FROM remote_monami.monami.dbo.TB_MODELTEMPLATES AS mt WITH (NOLOCK)
 INNER JOIN #ids AS ids
