@@ -1430,9 +1430,8 @@ SELECT
     pt.equipment_yn,
     CASE WHEN pt.memo IS NULL OR LTRIM(RTRIM(pt.memo)) = '' THEN 0 ELSE LEN(pt.memo) END AS memo_len
 FROM remote_monami.monami.dbo.tb_poctemplates AS pt WITH (NOLOCK)
-WHERE pt.owner_id = @Tpl
+WHERE pt.model_template_id = @Tpl
   AND pt.version_sequence < 1000000000;
-  -- MODEL_TEMPLATE_ID 열 없음. 라이브러리 소속은 owner_id.
 
 -- 5. 배치된 설비 POC. 설비 id(owner_instance_id)를 반드시 걸어야 그 설비의 POC 만 나온다.
 --    connected_poc_id 가 S5D 의 outlet 이다.

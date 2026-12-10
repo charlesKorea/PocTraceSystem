@@ -1,13 +1,10 @@
 -- 주어진 model template id 목록의 설비 라이브러리 POC 기본정보.
 --
 -- 흐름:
---   #ids → TB_MODELTEMPLATES (MODEL_TEMPLATE_ID)
---   → TB_POCTEMPLATES (OWNER_ID = MODEL_TEMPLATE_ID)
+--   #model_template_ids → TB_MODELTEMPLATES.MODEL_TEMPLATE_ID
+--   → TB_POCTEMPLATES.MODEL_TEMPLATE_ID (= 같은 template id)
 --
--- 주의: TB_POCTEMPLATES 에 MODEL_TEMPLATE_ID 열은 없다 (msg 207).
---       라이브러리 소속은 OWNER_ID 로 모델템플릿을 가리킨다.
--- TB_MODELINSTANCES 는 쓰지 않는다.
---
+-- TB_MODELINSTANCES 는 쓰지 않는다. 입력은 model template id.
 -- Material: TB_MODELTEMPLATES.MATERIAL_ID → TB_MATERIALS.DISPLAY_NM
 -- Utility / name / size / XYZ: TB_POCTEMPLATES (+ PIPESIZE)
 -- Position: POSX/POSY/POSZ 반올림 없음
@@ -17,33 +14,16 @@
 --
 -- ========== Excel A열 넣는 법 ==========
 -- 1) A열 model template GUID 복사 → 아래 @guid_list = N' ... ' 안쪽에 붙여넣기.
--- 2) 스크립트 전체 실행.
+-- 2) 스크립트 전체를 한 번에 실행 (일부만 실행하면 임시테이블 스키마가 안 맞을 수 있음).
 
 SET NOCOUNT ON;
 SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
 
--- 0) 조인 키 확인용 (한 번만 보면 됨). OWNER_ID / POS* / CONNECTION_ORDER 존재 여부.
-SELECT
-    COLUMN_NAME,
-    DATA_TYPE,
-    CHARACTER_MAXIMUM_LENGTH
-FROM remote_monami.monami.INFORMATION_SCHEMA.COLUMNS
-WHERE LOWER(TABLE_NAME) = N'tb_poctemplates'
-  AND (
-        LOWER(COLUMN_NAME) LIKE N'%model%'
-     OR LOWER(COLUMN_NAME) LIKE N'%owner%'
-     OR LOWER(COLUMN_NAME) LIKE N'%template%'
-     OR LOWER(COLUMN_NAME) LIKE N'%pos%'
-     OR LOWER(COLUMN_NAME) LIKE N'%order%'
-     OR LOWER(COLUMN_NAME) LIKE N'%pipe%'
-     OR LOWER(COLUMN_NAME) LIKE N'%util%'
-     OR LOWER(COLUMN_NAME) LIKE N'%equip%'
-     OR LOWER(COLUMN_NAME) LIKE N'%material%'
-  )
-ORDER BY ORDINAL_POSITION;
+-- 이전 #ids(model_instance_id) 잔존 방지: 이름 분리 + DROP 재시도
+BEGIN TRY DROP TABLE #ids; END TRY BEGIN CATCH END CATCH;
+BEGIN TRY DROP TABLE #model_template_ids; END TRY BEGIN CATCH END CATCH;
 
-IF OBJECT_ID('tempdb..#ids') IS NOT NULL DROP TABLE #ids;
-CREATE TABLE #ids (
+CREATE TABLE #model_template_ids (
     template_id uniqueidentifier NOT NULL PRIMARY KEY
 );
 
@@ -71,11 +51,11 @@ clean AS (
       AND guid_text NOT LIKE N'%[^0-9A-Fa-f-]%'
       AND guid_text <> N'00000000-0000-0000-0000-000000000000'
 )
-INSERT INTO #ids (template_id)
+INSERT INTO #model_template_ids (template_id)
 SELECT DISTINCT CONVERT(uniqueidentifier, guid_text)
 FROM clean;
 
-SELECT COUNT(1) AS id_count FROM #ids;
+SELECT COUNT(1) AS id_count FROM #model_template_ids;
 
 SELECT
     CONVERT(nvarchar(36), CONVERT(uniqueidentifier, mt.MODEL_TEMPLATE_ID)) AS model_template_id,
@@ -84,7 +64,7 @@ SELECT
         NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(512), mt.DISPLAY_NM))), N''),
         LTRIM(RTRIM(CONVERT(nvarchar(512), mt.MODEL_TEMPLATE_NM)))
     ) AS model_name,
-    -- 2. Poc order (템플릿에 CONNECTION_ORDER 없으면 이름 순 번호)
+    -- 2. Poc order
     ROW_NUMBER() OVER (
         PARTITION BY CONVERT(uniqueidentifier, mt.MODEL_TEMPLATE_ID)
         ORDER BY LTRIM(RTRIM(CONVERT(nvarchar(512), pt.POC_TEMPLATE_NM)))
@@ -109,11 +89,11 @@ SELECT
     CONVERT(float, pt.POSZ) AS poc_position_z,
     CONVERT(nvarchar(36), CONVERT(uniqueidentifier, pt.POC_TEMPLATE_ID)) AS poc_template_id
 FROM remote_monami.monami.dbo.TB_MODELTEMPLATES AS mt WITH (NOLOCK)
-INNER JOIN #ids AS ids
+INNER JOIN #model_template_ids AS ids
     ON ids.template_id = CONVERT(uniqueidentifier, mt.MODEL_TEMPLATE_ID)
 INNER JOIN remote_monami.monami.dbo.TB_POCTEMPLATES AS pt WITH (NOLOCK)
-    -- MODEL_TEMPLATE_ID 열 없음. OWNER_ID = 모델템플릿 id.
-    ON CONVERT(uniqueidentifier, pt.OWNER_ID) = CONVERT(uniqueidentifier, mt.MODEL_TEMPLATE_ID)
+    ON CONVERT(uniqueidentifier, pt.MODEL_TEMPLATE_ID)
+     = CONVERT(uniqueidentifier, mt.MODEL_TEMPLATE_ID)
    AND pt.version_sequence < 1000000000
    AND LTRIM(RTRIM(CONVERT(nvarchar(32), pt.EQUIPMENT_YN))) = N'1'
 LEFT JOIN remote_monami.monami.dbo.TB_MATERIALS AS mat WITH (NOLOCK)
