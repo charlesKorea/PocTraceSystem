@@ -16,6 +16,7 @@
 | `INNOVATION_UPGRADE_PLAN_KO.md` | Innovation Upgrade 갭·단계·회귀 위험 |
 | `INNOVATION_UPGRADE_CHECKLIST_KO.md` | Twin P0/P1 검증 체크리스트 (P2 제외) |
 | `DIGITAL_TWIN_CAPABILITIES_KO.md` | Twin이 **지금** 제공하는 기능·한계 (Admin 전용) |
+| `PIPE_WEB_UX_REDESIGN_REVIEW_KO.md` | Pipe 검수 ATM 위저드 UX 제안 1~7 적합성 검토 (코드 미수정) |
 | `../AGENTS.md` | Cursor Agent 진입점 |
 
 ## 사용자·검수
@@ -33,6 +34,6 @@
 
 ## 참고·초안 (현재 기준과 다를 수 있음)
 
-`DDW_PocTrace_Design_KO.md`, `DDW_Cache_Strategy_KO.md`, `DDW_Trace_Flow_KO.md`, `DDW_SVDI_Results_KO.md`, `DDW_BimGroup_JSearchMK_KO.md`, `CACHE_SIZE_AND_BOUNDARY_STUDY_KO.md`, `VOC_*.md` (Spare는 `SPARE_NOZZLE_KO.md`로 통합).
+`DDW_PocTrace_Design_KO.md`, `DDW_Cache_Strategy_KO.md`, `DDW_Trace_Flow_KO.md`, `DDW_SVDI_Results_KO.md`, `DDW_BimGroup_JSearchMK_KO.md`, `CACHE_SIZE_AND_BOUNDARY_STUDY_KO.md`, `VOC_*.md` (Spare는 `SPARE_NOZZLE_KO.md`로 통합; Pipe ATM UX는 `PIPE_WEB_UX_REDESIGN_REVIEW_KO.md`).
 
 Web 실행: `PocTrace.Web/README.md`.

@@ -154,6 +154,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 | 7 | VOC 빈 노즐 매칭 | Impl Guide Step A→F: Core matcher → 보고 → Web API(히트맵/What-if) → 혁신 → SVDI 스모크 |
 | — | Digital Twin Innovation (코드) | **Admin 전용**(메뉴·`/api/twin/*`·`/api/spare/*`). Workbench: Scene(POC 중심 박스)·Health·Replay overlay·Space/Change/Spare/Review. 기능 목록 `docs/DIGITAL_TWIN_CAPABILITIES_KO.md`. TraceEngine/GraphCache **불변**. P2 미구현. SVDI WebGL **미검증**. |
 | — | 업그레이드 10안 설계 | Claude 아이디어 분석·로드맵: `docs/UPGRADE_IDEAS_10_DESIGN_KO.md`. 구현은 Innovation Upgrade 계획으로 이관. |
+| — | Pipe Web ATM UX | 방향 확정·코드 미착수: `docs/PIPE_WEB_UX_REDESIGN_REVIEW_KO.md`. Cache→Tag(batch단일)→원형Progress→큰숫자 Summary→이슈표→Three 형상미리보기. 공백제로 금지·설계상태 KPI 금지. |
 
 ## 반드시 유지할 개발 규칙
 
