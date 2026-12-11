@@ -1436,7 +1436,7 @@ namespace PocTrace.Web
                 var ws = package.Workbook.Worksheets.Add("Issues");
                 string[] headers =
                 {
-                    "EQ Code", "Result", "미설계", "설비수량", "POC", "Issues", "Length(m)", "설계자", "Company"
+                    "EQ Code", "Result", "설비수량", "POC", "Issues", "Length(m)", "설계자", "Company"
                 };
                 for (int i = 0; i < headers.Length; i++)
                     ws.Cells[1, i + 1].Value = headers[i];
@@ -1445,13 +1445,12 @@ namespace PocTrace.Web
                 {
                     ws.Cells[r, 1].Value = s.EquipmentTag;
                     ws.Cells[r, 2].Value = s.CheckResult;
-                    ws.Cells[r, 3].Value = s.Placement ?? "";
-                    ws.Cells[r, 4].Value = s.EquipmentCount;
-                    ws.Cells[r, 5].Value = s.TotalPocCount;
-                    ws.Cells[r, 6].Value = s.CountERR;
-                    ws.Cells[r, 7].Value = Math.Round(s.TotalLength, 1);
-                    ws.Cells[r, 8].Value = s.LatestUserName;
-                    ws.Cells[r, 9].Value = s.LatestCompanyName;
+                    ws.Cells[r, 3].Value = s.EquipmentCount;
+                    ws.Cells[r, 4].Value = s.TotalPocCount;
+                    ws.Cells[r, 5].Value = s.CountERR;
+                    ws.Cells[r, 6].Value = Math.Round(s.TotalLength, 1);
+                    ws.Cells[r, 7].Value = s.LatestUserName;
+                    ws.Cells[r, 8].Value = s.LatestCompanyName;
                     r++;
                 }
                 ws.Cells.AutoFitColumns();
@@ -2194,7 +2193,10 @@ namespace PocTrace.Web
             using (var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create))
             {
                 foreach (string file in files.OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
-                    zip.CreateEntryFromFile(file, Path.GetFileName(file), CompressionLevel.Fastest);
+                    zip.CreateEntryFromFile(
+                        file,
+                        Path.GetFileName(file),
+                        System.IO.Compression.CompressionLevel.Fastest);
             }
             return zipPath;
         }

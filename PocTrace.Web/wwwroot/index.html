@@ -213,14 +213,13 @@
             <button id="pipeIssuesBack" class="ghost" type="button" data-i18n="atmBack">이전</button>
             <a id="pipeIssuesExcel" class="primary atm-primary" href="#" hidden data-i18n="atmIssuesExcel">이슈 표 Excel</a>
           </div>
-          <p class="hint" data-i18n="atmIssueHint">이슈 설비 목록입니다. 설비 ID를 누르면 Summary HTML 3D 뷰를 엽니다.</p>
+          <p class="hint" data-i18n="atmIssueHint">이슈 설비 목록입니다. 설비 ID를 누르면 Summary HTML 3D 뷰를 전체 화면으로 엽니다.</p>
           <div class="table-wrap atm-issue-wrap">
             <table id="pipeIssueTable" class="atm-issue-table">
               <thead>
                 <tr>
                   <th data-i18n="hEq">설비</th>
                   <th data-i18n="hRes">검수결과</th>
-                  <th data-i18n="atmColUndesigned">미설계 설비</th>
                   <th class="num" data-i18n="atmColEqCount">설비수량</th>
                   <th class="num" data-i18n="hPoc">POC</th>
                   <th class="num" data-i18n="atmColIssues">이슈</th>
@@ -237,15 +236,18 @@
 
       <div class="atm-step" data-pipe-step="6" id="pipeStepPreview" hidden>
         <article class="card atm-hero atm-hero-wide">
-          <div class="actions atm-actions">
-            <button id="pipePreviewBack" class="ghost" type="button" data-i18n="atmBack">이전</button>
-          </div>
-          <p class="hint" id="pipePreviewTitle"></p>
-          <p class="hint" data-i18n="atmPreviewHint">Summary HTML 3D 뷰 (6면 · UT · POC STATUS · 배관 길이 m).</p>
-          <p class="hint" id="pipePreviewStatus" aria-live="polite"></p>
-          <iframe id="pipePreviewFrame" class="atm-preview-frame" title="Trace Drawing"></iframe>
-          <canvas id="pipePreviewCanvas" hidden width="1" height="1"></canvas>
+          <p class="hint" data-i18n="atmPreviewHint">Summary HTML 3D 뷰는 전체 화면으로 열립니다.</p>
         </article>
+      </div>
+
+      <div id="pipePreviewOverlay" class="atm-preview-overlay" hidden>
+        <div class="atm-preview-overlay-bar">
+          <p class="hint" id="pipePreviewTitle"></p>
+          <button type="button" class="ghost" id="pipePreviewClose" data-i18n="atmClose">닫기</button>
+        </div>
+        <p class="hint" id="pipePreviewStatus" aria-live="polite" hidden></p>
+        <iframe id="pipePreviewFrame" class="atm-preview-overlay-frame" title="Trace Drawing"></iframe>
+        <canvas id="pipePreviewCanvas" hidden width="1" height="1"></canvas>
       </div>
 
       <dialog id="pipeSaveDialog" class="atm-dialog">
@@ -1146,8 +1148,8 @@
         atmIssuesExcel: "이슈 표 Excel",
         atmColUndesigned: "미설계 설비",
         atmSyncExpired: "이 Line Cache가 48시간을 초과했습니다. Admin에서 Cache를 갱신하세요.",
-        atmIssueHint: "이슈 설비 목록입니다. 설비 ID를 누르면 Summary HTML 3D 뷰를 엽니다.",
-        atmPreviewHint: "Summary HTML 3D 뷰 (6면 · UT · POC STATUS · 배관 길이 m).",
+        atmIssueHint: "이슈 설비 목록입니다. 설비 ID를 누르면 Summary HTML 3D 뷰를 전체 화면으로 엽니다.",
+        atmPreviewHint: "Summary HTML 3D 뷰는 전체 화면으로 열립니다.",
         atmColEqCount: "설비수량",
         hPoc: "POC",
         atmColIssues: "이슈",
@@ -1501,8 +1503,8 @@
         atmIssuesExcel: "问题表 Excel",
         atmColUndesigned: "未设计设备",
         atmSyncExpired: "该 Line Cache 已超过 48 小时。请在 Admin 中刷新 Cache。",
-        atmIssueHint: "问题设备列表。点击设备 ID 打开 Summary HTML 3D 视图。",
-        atmPreviewHint: "Summary HTML 3D 视图（六面 · UT · POC STATUS · 配管长度 m）。",
+        atmIssueHint: "问题设备列表。点击设备 ID 将全屏打开 Summary HTML 3D 视图。",
+        atmPreviewHint: "Summary HTML 3D 视图以全屏打开。",
         atmColEqCount: "设备数",
         hPoc: "POC",
         atmColIssues: "问题",
@@ -1896,7 +1898,7 @@
       }
       if (!list.length) {
         var empty = document.createElement("tr");
-        empty.innerHTML = "<td class='empty' colspan='9'>" + esc(t("atmNoIssues")) + "</td>";
+        empty.innerHTML = "<td class='empty' colspan='8'>" + esc(t("atmNoIssues")) + "</td>";
         body.appendChild(empty);
         return;
       }
@@ -1904,11 +1906,9 @@
         var tr = document.createElement("tr");
         tr.className = "clickable";
         tr.tabIndex = 0;
-        var undesigned = summary.Placement || "";
         tr.innerHTML =
           "<td><button type='button' class='ghost atm-eq-link'>" + esc(summary.EquipmentTag) + "</button></td>" +
           "<td>" + esc(summary.CheckResult) + "</td>" +
-          "<td>" + esc(undesigned) + "</td>" +
           "<td class='num'>" + num(summary.EquipmentCount) + "</td>" +
           "<td class='num'>" + num(summary.TotalPocCount) + "</td>" +
           "<td class='num'>" + num(summary.CountERR) + "</td>" +
@@ -1927,13 +1927,23 @@
         body.appendChild(tr);
       });
     }
+    function closePipePreviewOverlay() {
+      var overlay = $("pipePreviewOverlay");
+      var frame = $("pipePreviewFrame");
+      if (frame) frame.src = "about:blank";
+      if (overlay) overlay.hidden = true;
+      if (pipeStep === 6) setPipeStep(5);
+    }
     async function openPipeGeometryPreview(tag) {
       pipePreviewKey = tag || "";
-      setPipeStep(6);
       if ($("pipePreviewTitle")) $("pipePreviewTitle").textContent = tag || "";
       var status = $("pipePreviewStatus");
       var frame = $("pipePreviewFrame");
-      if (status) status.textContent = t("requestSent");
+      var overlay = $("pipePreviewOverlay");
+      if (status) {
+        status.hidden = false;
+        status.textContent = t("requestSent");
+      }
       if (!pipeResultJob || !pipeResultJob.id) {
         if (status) status.textContent = t("atmPreviewFail");
         return;
@@ -1942,10 +1952,11 @@
         var url = "/api/jobs/" + encodeURIComponent(pipeResultJob.id) +
           "/equip-html?tag=" + encodeURIComponent(tag || "") +
           "&equip=" + encodeURIComponent(tag || "");
+        if (overlay) overlay.hidden = false;
         if (frame) {
           frame.src = url;
           frame.onload = function () {
-            if (status) status.textContent = "";
+            if (status) { status.textContent = ""; status.hidden = true; }
           };
         }
       } catch (err) {
@@ -3300,7 +3311,12 @@
       setPipeStep(5);
     };
     if ($("pipeIssuesBack")) $("pipeIssuesBack").onclick = function () { setPipeStep(4); };
-    if ($("pipePreviewBack")) $("pipePreviewBack").onclick = function () { setPipeStep(5); };
+    if ($("pipePreviewClose")) $("pipePreviewClose").onclick = function () { closePipePreviewOverlay(); };
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key !== "Escape") return;
+      var overlay = $("pipePreviewOverlay");
+      if (overlay && !overlay.hidden) closePipePreviewOverlay();
+    });
     if ($("pipeSaveBtn")) $("pipeSaveBtn").onclick = async function () {
       await ensureSaveDefaults();
       var dlg = $("pipeSaveDialog");

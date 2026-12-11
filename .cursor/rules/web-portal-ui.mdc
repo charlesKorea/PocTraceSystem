@@ -43,10 +43,10 @@ Hitmap/Matching 메뉴는 사이드바 **노즐 분석** 그룹에 둔다. Twin�
 - **Tag = batch 단일:** `#batch` + `/api/batches` (키 1개도). Excel `#batchFile` 유지. 숨은 `#tag`는 호환용.
 - **Progress:** Pipe에서는 선형 `#progress` 숨김, 원형 %만. 완료 후 서클 숨기고 소모 초.
 - **Summary:** 수행=`summaries.length`, 이슈=`FAIL`/`CountERR>0` 건수. 저장=`POST /api/jobs/{id}/export` + `/api/shell/pick-folder`·`open-folder` (`ShellIo.cs`).
-- **라인 UI:** 4버튼(X1/X2-PH1/X2-PH2/X2-M). 로드=활성색·미로드=회색. sync 초과만 적색. 헤더 Line chip. 이미 로드 시 **다음**.
+- **라인 UI:** 4버튼(X1/X2-PH1/X2-PH2/X2-M). 로드=활성색·미로드=회색(다크모드 CSS 변수). sync 초과만 적색. 헤더 Line chip. 이미 로드 시 **다음**.
 - **저장:** 기본 `D:\HookupResult`, FolderBrowser TopMost. Excel Drawing 시트 없음(HTML 3D 유지).
-- **이슈:** 미설계 열·길이 내림차순·issues-excel·설비 클릭=`/equip-html`(TraceSketch 6면/UT/POC).
-- **이전/취소:** 단계 버튼 + job cancel. 한·중 i18n 유지. UI ~60%+ 확대.
+- **이슈:** 길이 내림차순·issues-excel·설비 클릭=`/equip-html` **전체화면 오버레이**. 미설계 별도 열 없음(검수결과에 포함).
+- **이전/취소:** 단계 버튼 + job cancel. 한·중 i18n 유지. 컴포넌트 크기는 기존 ATM 기준으로 통일.
 
 ## 확장
 
