@@ -1473,8 +1473,13 @@ namespace PocTrace.Web
 
         public object GetSaveDefaults()
         {
-            string dir = ShellIo.DefaultSaveDirectory();
-            return new { defaultDirectory = dir };
+            string dir = ShellIo.AutoHookupResultDirectory(CurrentUser(), create: false);
+            return new
+            {
+                defaultDirectory = dir,
+                userName = CurrentUser(),
+                namingHint = "jHook_Summary_{user}_{count}_yyMMdd_HHmmss"
+            };
         }
 
         public object PickSaveFolder(string startDirectory)
@@ -1501,7 +1506,10 @@ namespace PocTrace.Web
                     "Excel 또는 HTML 중 하나 이상 선택하세요.",
                     "请至少选择 Excel 或 HTML。"));
 
-            ShellIo.EnsureWritableDirectory(directory);
+            // 클라이언트 directory는 무시. 항상 HookupResult_{user}_yyyyMMdd 자동 생성.
+            string targetDir = ShellIo.AutoHookupResultDirectory(CurrentUser(), create: true);
+            ShellIo.EnsureWritableDirectory(targetDir);
+            string baseName = BuildJHookSummaryBaseName(job);
             var saved = new List<object>();
             lock (_gate)
             {
@@ -1511,8 +1519,8 @@ namespace PocTrace.Web
                         throw new PortalInputException(Msg(
                             "Excel 파일이 아직 없습니다.",
                             "Excel 文件还不存在。"));
-                    string dest = ShellIo.CopyArtifact(job.ExcelPath, directory, Path.GetFileName(job.ExcelPath));
-                    saved.Add(new { kind = "excel", path = dest });
+                    string dest = ShellIo.CopyArtifact(job.ExcelPath, targetDir, baseName + ".xlsx");
+                    saved.Add(new { kind = "excel", path = dest, fileName = Path.GetFileName(dest) });
                 }
                 if (html)
                 {
@@ -1520,17 +1528,43 @@ namespace PocTrace.Web
                         throw new PortalInputException(Msg(
                             "HTML 요약이 아직 없습니다. Option에서 HTML을 켠 뒤 Trace하세요.",
                             "HTML 摘要还不存在。请在 Option 中开启 HTML 后再 Trace。"));
-                    string dest = ShellIo.CopyArtifact(job.HtmlPath, directory, Path.GetFileName(job.HtmlPath));
-                    saved.Add(new { kind = "html", path = dest });
+                    string dest = ShellIo.CopyArtifact(job.HtmlPath, targetDir, baseName + ".html");
+                    saved.Add(new { kind = "html", path = dest, fileName = Path.GetFileName(dest) });
                 }
-                job.OutputDirectory = Path.GetFullPath(directory.Trim());
+                job.OutputDirectory = targetDir;
             }
             return new
             {
                 ok = true,
-                directory = Path.GetFullPath(directory.Trim()),
+                directory = targetDir,
+                baseName = baseName,
                 files = saved
             };
+        }
+
+        /// <summary>jHook_Summary_{licenseUser}_{설비수}_yyMMdd_HHmmss (확장자 제외).</summary>
+        private string BuildJHookSummaryBaseName(JobRecord job)
+        {
+            string user = SafeFilePart(CurrentUser(), 40);
+            if (string.IsNullOrEmpty(user) || user == "-")
+                user = "USER";
+            int count = JobEquipmentCount(job);
+            string stamp = DateTime.Now.ToString("yyMMdd_HHmmss");
+            return SafeFile("jHook_Summary_" + user + "_" + count + "_" + stamp);
+        }
+
+        private static int JobEquipmentCount(JobRecord job)
+        {
+            if (job == null) return 0;
+            if (job.Summaries != null && job.Summaries.Count > 0)
+                return job.Summaries.Count;
+            if (job.ResultCount > 0)
+                return job.ResultCount;
+            if (job.EqpTraced > 0)
+                return job.EqpTraced;
+            if (job.EqpTotal > 0)
+                return job.EqpTotal;
+            return 0;
         }
 
         public object SearchTwinEquipment(string db, string lookupKind, string key, int limit)

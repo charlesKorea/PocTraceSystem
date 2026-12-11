@@ -253,9 +253,9 @@
       <dialog id="pipeSaveDialog" class="atm-dialog">
         <form method="dialog" id="pipeSaveForm">
           <h2 data-i18n="atmSaveTitle">결과 저장</h2>
-          <p class="hint" data-i18n="atmSaveLead">저장 폴더를 확인하세요. 기본은 실행 폴더입니다.</p>
-          <label for="pipeSaveDir"><span data-i18n="atmSavePath">폴더</span>
-            <input id="pipeSaveDir" type="text" />
+          <p class="hint" data-i18n="atmSaveLead">저장 시 D:\HookupResult_{사용자}_yyyyMMdd 폴더를 만들고 jHook_Summary 파일로 저장합니다.</p>
+          <label for="pipeSaveDir"><span data-i18n="atmSavePath">저장 폴더</span>
+            <input id="pipeSaveDir" type="text" readonly />
           </label>
           <div class="option-list">
             <label class="option-item" for="pipeSaveExcel">
@@ -268,7 +268,6 @@
             </label>
           </div>
           <div class="actions">
-            <button type="button" class="ghost" id="pipePickFolder" data-i18n="atmBrowse">폴더 선택</button>
             <button type="submit" class="primary" id="pipeSaveConfirm" value="save" data-i18n="atmSaveDo">저장</button>
             <button type="submit" class="ghost" value="cancel" data-i18n="atmCancel">취소</button>
           </div>
@@ -1135,8 +1134,8 @@
         atmIssueCount: "이슈 설비",
         atmSave: "결과 저장",
         atmSaveTitle: "결과 저장",
-        atmSaveLead: "저장 폴더를 확인하세요. 기본은 D:\\HookupResult 입니다.",
-        atmSavePath: "폴더",
+        atmSaveLead: "저장 시 D:\\HookupResult_{사용자}_yyyyMMdd 폴더를 만들고 jHook_Summary_{사용자}_{설비수}_yyMMdd_HHmmss 로 저장합니다.",
+        atmSavePath: "저장 폴더",
         atmBrowse: "폴더 선택",
         atmSaveDo: "저장",
         atmCancel: "취소",
@@ -1490,8 +1489,8 @@
         atmIssueCount: "问题设备",
         atmSave: "保存结果",
         atmSaveTitle: "保存结果",
-        atmSaveLead: "请确认保存文件夹。默认为 D:\\HookupResult。",
-        atmSavePath: "文件夹",
+        atmSaveLead: "保存时自动创建 D:\\HookupResult_{用户}_yyyyMMdd，并以 jHook_Summary_{用户}_{设备数}_yyMMdd_HHmmss 保存。",
+        atmSavePath: "保存文件夹",
         atmBrowse: "选择文件夹",
         atmSaveDo: "保存",
         atmCancel: "取消",
@@ -1553,7 +1552,7 @@
             <li>설비 ID를 <b>하나 또는 여러 개</b> 입력합니다 (같은 칸). Excel 불러오기도 됩니다.</li>
             <li>Option을 고른 뒤 <b>Trace</b>. 원형 진행 후 <b>수행 설비 / 이슈 설비</b> 큰 숫자가 나옵니다.</li>
             <li>이슈 수를 누르면 목록이 열리고, 행을 누르면 <b>연결·형상 미리보기</b>(x2_m)를 봅니다.</li>
-            <li><b>결과 저장</b>으로 Excel/HTML을 지정 폴더에 저장하고 폴더를 열 수 있습니다.</li>
+            <li><b>결과 저장</b>은 D:\HookupResult_{사용자}_yyyyMMdd 에 jHook_Summary 파일로 저장하고 폴더를 열 수 있습니다.</li>
           </ol>` },
         { id: "batch", title: "배치 Trace · Excel 업로드", html: `
           <h3>배치 Trace</h3>
@@ -1966,20 +1965,16 @@
     async function ensureSaveDefaults() {
       var input = $("pipeSaveDir");
       if (!input) return;
-      if (input.value) return;
       try {
         var res = await fetch("/api/shell/save-defaults");
         var data = await res.json();
         if (res.ok && data.defaultDirectory) input.value = data.defaultDirectory;
       } catch (e) { /* ignore */ }
       if (!input.value && pipeLastSaveDir) input.value = pipeLastSaveDir;
-      if (!input.value && pipeResultJob && pipeResultJob.outputDirectory)
-        input.value = pipeResultJob.outputDirectory;
     }
     async function runPipeExport() {
       var job = pipeResultJob;
       if (!job || !job.id) return;
-      var dir = ($("pipeSaveDir") && $("pipeSaveDir").value || "").trim();
       var wantExcel = $("pipeSaveExcel") && $("pipeSaveExcel").checked;
       var wantHtml = $("pipeSaveHtml") && $("pipeSaveHtml").checked;
       if (!wantExcel && !wantHtml) {
@@ -1990,15 +1985,18 @@
         var res = await fetch("/api/jobs/" + encodeURIComponent(job.id) + "/export", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ directory: dir, excel: !!wantExcel, html: !!wantHtml })
+          body: JSON.stringify({ excel: !!wantExcel, html: !!wantHtml })
         });
         var data = await res.json();
         if (!res.ok) {
           alert(data.error || t("atmSaveFail"));
           return;
         }
-        pipeLastSaveDir = data.directory || dir;
-        if ($("pipeSaveDonePath")) $("pipeSaveDonePath").textContent = pipeLastSaveDir;
+        pipeLastSaveDir = data.directory || "";
+        if ($("pipeSaveDir") && pipeLastSaveDir) $("pipeSaveDir").value = pipeLastSaveDir;
+        var doneMsg = pipeLastSaveDir;
+        if (data.baseName) doneMsg = pipeLastSaveDir + "\n" + data.baseName;
+        if ($("pipeSaveDonePath")) $("pipeSaveDonePath").textContent = doneMsg;
         if ($("pipeSaveHint")) {
           $("pipeSaveHint").hidden = false;
           $("pipeSaveHint").textContent = t("atmSaveOk") + " · " + pipeLastSaveDir;
@@ -3321,19 +3319,6 @@
       await ensureSaveDefaults();
       var dlg = $("pipeSaveDialog");
       if (dlg && dlg.showModal) dlg.showModal();
-    };
-    if ($("pipePickFolder")) $("pipePickFolder").onclick = async function () {
-      try {
-        var startDir = ($("pipeSaveDir") && $("pipeSaveDir").value) || "";
-        var res = await fetch("/api/shell/pick-folder", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ directory: startDir })
-        });
-        var data = await res.json();
-        if (!res.ok) { alert(data.error || t("atmSaveFail")); return; }
-        if (!data.cancelled && data.directory && $("pipeSaveDir")) $("pipeSaveDir").value = data.directory;
-      } catch (e) { alert(t("atmSaveFail")); }
     };
     if ($("pipeSaveForm")) $("pipeSaveForm").addEventListener("submit", function (ev) {
       var submitter = ev.submitter;

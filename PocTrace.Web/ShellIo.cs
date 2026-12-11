@@ -8,36 +8,71 @@ using System.Windows.Forms;
 namespace PocTrace.Web
 {
     /// <summary>
-    /// 로컬 Web.exe 전용: 폴더 선택·열기. HttpListener 스레드가 아니므로 STA에서 다이얼로그를 연다.
+    /// 로컬 Web.exe 전용: 결과 폴더 생성·열기. FolderBrowser는 STA에서만 연다(레거시 API).
     /// </summary>
     internal static class ShellIo
     {
-        public const string HookupResultDefault = @"D:\HookupResult";
+        public const string HookupResultDriveRoot = @"D:\";
+
+        /// <summary>
+        /// D:\HookupResult_{licenseUser}_yyyyMMdd. create=true 이면 만들고, false면 경로만 계산한다.
+        /// D: 실패 시 WorkRoot → exe 폴더.
+        /// </summary>
+        public static string AutoHookupResultDirectory(string licenseUserName, bool create = true)
+        {
+            string user = SanitizePathPart(licenseUserName, 40);
+            if (string.IsNullOrEmpty(user))
+                user = "USER";
+            string folderName = "HookupResult_" + user + "_" + DateTime.Now.ToString("yyyyMMdd");
+
+            string underD = Path.Combine(HookupResultDriveRoot, folderName);
+            if (TryPrepareDirectory(underD, create))
+                return Path.GetFullPath(underD);
+
+            string root = PortalService.WorkRoot;
+            if (!string.IsNullOrWhiteSpace(root))
+            {
+                string underWork = Path.Combine(root, folderName);
+                if (TryPrepareDirectory(underWork, create))
+                    return Path.GetFullPath(underWork);
+            }
+
+            string fallback = Path.Combine(AppDomain.CurrentDomain.BaseDirectory ?? ".", folderName);
+            if (create)
+                Directory.CreateDirectory(fallback);
+            return Path.GetFullPath(fallback);
+        }
 
         public static string DefaultSaveDirectory()
         {
-            try
-            {
-                Directory.CreateDirectory(HookupResultDefault);
-                return Path.GetFullPath(HookupResultDefault);
-            }
-            catch
-            {
-            }
+            return AutoHookupResultDirectory(null, create: true);
+        }
 
-            string root = PortalService.WorkRoot;
+        private static bool TryPrepareDirectory(string path, bool create)
+        {
             try
             {
-                if (!string.IsNullOrWhiteSpace(root))
-                {
-                    Directory.CreateDirectory(root);
-                    return Path.GetFullPath(root);
-                }
+                if (create)
+                    Directory.CreateDirectory(path);
+                else if (!Directory.Exists(Path.GetPathRoot(path) ?? ""))
+                    return false;
+                return true;
             }
             catch
             {
+                return false;
             }
-            return Path.GetFullPath(AppDomain.CurrentDomain.BaseDirectory ?? ".");
+        }
+
+        private static string SanitizePathPart(string value, int maxLength)
+        {
+            string text = (value ?? "").Trim();
+            foreach (char c in Path.GetInvalidFileNameChars())
+                text = text.Replace(c, '_');
+            text = text.Replace(' ', '_');
+            if (text.Length > maxLength)
+                text = text.Substring(0, maxLength);
+            return text;
         }
 
         public static string PickFolder(string startDirectory)
