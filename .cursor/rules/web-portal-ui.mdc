@@ -44,7 +44,7 @@ Hitmap/Matching 메뉴는 사이드바 **노즐 분석** 그룹에 둔다. Twin�
 - **Progress:** Pipe에서는 선형 `#progress` 숨김, 원형 %만. 완료 후 서클 숨기고 소모 초.
 - **Summary:** 수행=`summaries.length`, 이슈=`FAIL`/`CountERR>0` 건수. 저장=`POST /api/jobs/{id}/export` + `/api/shell/open-folder` (`ShellIo.cs`). 폴더 선택 UI 없음.
 - **라인 UI:** 4버튼(X1/X2-PH1/X2-PH2/X2-M). 로드=활성색·미로드=회색(다크모드 CSS 변수). sync 초과만 적색. 헤더 Line chip. 이미 로드 시 **다음**.
-- **저장:** 자동 `D:\HookupResult_{라이선스User}_yyyyMMdd`. 유효 설비별 `jHook_{EQ}_{건설코드}_{User}_yyyyMMdd_HHmmss.xlsx` + Summary `jHook_Summary_{User}_{n}_yyyyMMdd_HHmmss.xlsx`(Name/Division 아래 표 없음). 미배치·미설계는 개별 파일 제외. Excel Drawing 시트 없음(HTML 3D 유지).
+- **저장:** 자동 `D:\HookupResult_{라이선스User}_yyyyMMdd`. 유효 설비별 `jHook_{EQ}_{건설코드}_{User}_yyyyMMdd_HHmmss.xlsx` + Summary `jHook_Summary_{User}_{n}_yyyyMMdd_HHmmss.xlsx`(Name/Division 아래 표 없음). 미배치·미설계는 개별 파일 제외. Export 시 Summary를 개별 파일로 복사하지 않고, Trace `DetailResults`로 설비 Tag별 개별 Excel을 다시 쓴다. Excel Drawing 시트 없음(HTML 3D 유지).
 - **이슈:** 헤더 정렬·issues-excel(첫행 고정·헤더 스타일·AutoFit)·설비 클릭=`/equip-html` **전체화면 오버레이**. HTML 3D는 배관 UT·길이 m(UT Group으로 채우지 않음). 미설계 별도 열 없음(검수결과에 포함).
 - **이전/취소:** 단계 버튼 + job cancel. 한·중 i18n 유지. 컴포넌트 크기는 기존 ATM 기준으로 통일.
 

@@ -2098,8 +2098,10 @@
         }
         pipeLastSaveDir = data.directory || "";
         if ($("pipeSaveDir") && pipeLastSaveDir) $("pipeSaveDir").value = pipeLastSaveDir;
+        var files = (data.files || []).map(function (f) { return f.fileName || f.path || ""; }).filter(Boolean);
         var doneMsg = pipeLastSaveDir;
-        if (data.baseName) doneMsg = pipeLastSaveDir + "\n" + data.baseName;
+        if (files.length) doneMsg += "\n" + files.join("\n");
+        else if (data.baseName) doneMsg += "\n" + data.baseName;
         if ($("pipeSaveDonePath")) $("pipeSaveDonePath").textContent = doneMsg;
         if ($("pipeSaveHint")) {
           $("pipeSaveHint").hidden = false;

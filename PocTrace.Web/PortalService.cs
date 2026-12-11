@@ -542,15 +542,17 @@ namespace PocTrace.Web
                 _services.ExcelReport.SaveSingleFileReport(
                     path, results, _services.CacheManager, job.WriteHtml, null, job.WritePipe, job.WriteBom,
                     writeDrawingSheet: false);
+                bool singleExcelReady = File.Exists(path);
                 for (int i = 0; i < summaries.Count; i++)
                 {
-                    if (summaries[i] != null && KeepsEquipExcel(summaries[i]))
+                    if (singleExcelReady && summaries[i] != null && KeepsEquipExcel(summaries[i]))
                         summaries[i].ExcelFilePath = path;
                 }
 
                 lock (_gate)
                 {
                     job.Summaries = summaries;
+                    job.DetailResults = results;
                     job.Issues = issues;
                     job.IssuesTruncated = truncated;
                     if (truncated)
@@ -592,6 +594,7 @@ namespace PocTrace.Web
         {
             string outputDir = null;
             var summaries = new List<EquipmentTraceSummary>();
+            var allDetails = new List<TraceResult>();
             var sketchRows = job.WriteHtml ? new List<TraceResult>() : null;
             var historyCodes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var issues = new List<TraceIssueView>();
@@ -640,29 +643,14 @@ namespace PocTrace.Web
                             }
                             var part = EquipmentSummaryBuilder.Build(results);
                             summaries.AddRange(part);
+                            allDetails.AddRange(results);
                             if (sketchRows != null)
                                 sketchRows.AddRange(results);
                             if (BatchPlacement.KeepsIndividualExcel(results))
                             {
-                                string equipPath = Path.Combine(outputDir, UniqueFileName(
-                                    outputDir,
-                                    Path.GetFileNameWithoutExtension(TraceExcelFileName(job.Db, tag)),
-                                    ".xlsx"));
-                                _services.ExcelReport.SaveSingleFileReport(
-                                    equipPath,
-                                    results,
-                                    _services.CacheManager,
-                                    job.WriteHtml,
-                                    job.UploadRows,
-                                    job.WritePipe,
-                                    job.WriteBom,
-                                    writeDrawingSheet: false);
-                                for (int pi = 0; pi < part.Count; pi++)
-                                {
-                                    if (part[pi] != null && KeepsEquipExcel(part[pi]))
-                                        part[pi].ExcelFilePath = equipPath;
-                                }
-                                savedFiles++;
+                                // 설비 Tag별로 개별 엑셀을 만든다(한 키에 설비가 여러 개여도 Tag마다 분리).
+                                savedFiles += SaveEquipExcelFiles(
+                                    job, outputDir, part, results, writeHtmlBeside: job.WriteHtml);
                             }
                         }
                     }
@@ -706,6 +694,7 @@ namespace PocTrace.Web
                 lock (_gate)
                 {
                     job.Summaries = summaries.OrderBy(s => s.EquipmentTag).ToList();
+                    job.DetailResults = allDetails;
                     job.Issues = issues;
                     job.IssuesTruncated = truncated;
                     if (truncated)
@@ -733,6 +722,7 @@ namespace PocTrace.Web
                 lock (_gate)
                 {
                     job.Summaries = summaries.OrderBy(s => s.EquipmentTag).ToList();
+                    job.DetailResults = allDetails;
                     job.Issues = issues;
                     job.IssuesTruncated = truncated;
                     job.OutputDirectory = outputDir;
@@ -1543,25 +1533,34 @@ namespace PocTrace.Web
             var equipRows = summaries.Where(KeepsEquipExcel).ToList();
             string summaryBase = SafeFile("jHook_Summary_" + user + "_" + equipRows.Count + "_" + stamp);
             var saved = new List<object>();
+            if (excel && equipRows.Count > 0)
+            {
+                int hold = Math.Max(1, Math.Min(99, job.Percent > 0 ? job.Percent : 99));
+                EnsureLoaded(job.Db, job, hold, hold);
+            }
             lock (_gate)
             {
                 if (excel)
                 {
+                    int equipSaved = 0;
                     foreach (var row in equipRows)
                     {
-                        string src = ResolveEquipExcelPath(job, row);
-                        if (string.IsNullOrEmpty(src) || !File.Exists(src))
-                            continue;
                         string code = SafeFilePart(row.UploadConstructionCode, 40);
                         string destName = SafeFile(
                             "jHook_" + SafeFilePart(row.EquipmentTag, 40) + "_" + code + "_" + user + "_" + stamp) + ".xlsx";
-                        string dest = ShellIo.CopyArtifact(src, targetDir, destName);
-                        saved.Add(new { kind = "excel-equip", path = dest, fileName = Path.GetFileName(dest) });
+                        string dest = Path.Combine(targetDir, destName);
+                        if (TryWriteEquipExcel(job, row, dest))
+                        {
+                            row.ExcelFilePath = dest;
+                            saved.Add(new { kind = "excel-equip", path = dest, fileName = Path.GetFileName(dest) });
+                            equipSaved++;
+                        }
                     }
 
-                    if (summaries.Count == 0 && !string.IsNullOrEmpty(job.ExcelPath) && File.Exists(job.ExcelPath))
+                    if (summaries.Count == 0 && !string.IsNullOrEmpty(job.ExcelPath) && File.Exists(job.ExcelPath)
+                        && !IsSummaryExcelPath(job.ExcelPath))
                     {
-                        // 요약 행이 아직 없으면 기존 Summary/단건 파일을 summary로만 복사
+                        // 요약 행이 아직 없으면 단건 파일을 summary 이름으로만 복사
                         string dest = ShellIo.CopyArtifact(job.ExcelPath, targetDir, summaryBase + ".xlsx");
                         saved.Add(new { kind = "excel", path = dest, fileName = Path.GetFileName(dest) });
                     }
@@ -1579,6 +1578,12 @@ namespace PocTrace.Web
                             writeDrawingSheet: false);
                         saved.Add(new { kind = "excel", path = summaryPath, fileName = Path.GetFileName(summaryPath) });
                         job.ExcelPath = summaryPath;
+                        if (equipRows.Count > 0 && equipSaved == 0)
+                        {
+                            throw new PortalInputException(Msg(
+                                "설비별 개별 Excel을 만들지 못했습니다. Trace를 다시 실행한 뒤 저장하세요.",
+                                "未能生成按设备的 Excel。请重新 Trace 后再保存。"));
+                        }
                     }
                     else
                     {
@@ -1618,25 +1623,119 @@ namespace PocTrace.Web
             return !string.IsNullOrWhiteSpace(summary.EquipmentTag);
         }
 
+        /// <summary>
+        /// 배치 한 키의 결과에서 설비 Tag별 개별 엑셀을 작업 폴더에 쓴다.
+        /// </summary>
+        private int SaveEquipExcelFiles(
+            JobRecord job,
+            string outputDir,
+            List<EquipmentTraceSummary> part,
+            List<TraceResult> results,
+            bool writeHtmlBeside)
+        {
+            if (part == null || part.Count == 0 || results == null)
+                return 0;
+            int saved = 0;
+            foreach (var row in part)
+            {
+                if (!KeepsEquipExcel(row))
+                    continue;
+                var details = DetailsForEquipment(results, row.EquipmentTag);
+                if (details.Count == 0)
+                    continue;
+                string equipPath = Path.Combine(outputDir, UniqueFileName(
+                    outputDir,
+                    Path.GetFileNameWithoutExtension(TraceExcelFileName(job.Db, row.EquipmentTag)),
+                    ".xlsx"));
+                _services.ExcelReport.SaveSingleFileReport(
+                    equipPath,
+                    details,
+                    _services.CacheManager,
+                    writeHtmlBeside,
+                    job.UploadRows,
+                    job.WritePipe,
+                    job.WriteBom,
+                    writeDrawingSheet: false);
+                if (!File.Exists(equipPath))
+                    continue;
+                row.ExcelFilePath = equipPath;
+                saved++;
+            }
+            return saved;
+        }
+
+        private bool TryWriteEquipExcel(JobRecord job, EquipmentTraceSummary row, string destPath)
+        {
+            if (job == null || row == null || string.IsNullOrWhiteSpace(destPath))
+                return false;
+
+            var details = DetailsForEquipment(job.DetailResults, row.EquipmentTag);
+            if (details.Count > 0)
+            {
+                _services.ExcelReport.SaveSingleFileReport(
+                    destPath,
+                    details,
+                    _services.CacheManager,
+                    includeSketch: false,
+                    job.UploadRows,
+                    job.WritePipe,
+                    job.WriteBom,
+                    writeDrawingSheet: false);
+                return File.Exists(destPath);
+            }
+
+            string src = ResolveEquipExcelPath(job, row);
+            if (string.IsNullOrEmpty(src) || !File.Exists(src) || IsSummaryExcelPath(src))
+                return false;
+            ShellIo.CopyArtifact(src, Path.GetDirectoryName(destPath), Path.GetFileName(destPath));
+            return File.Exists(destPath);
+        }
+
+        private static List<TraceResult> DetailsForEquipment(IList<TraceResult> results, string equipmentTag)
+        {
+            var list = new List<TraceResult>();
+            if (results == null || string.IsNullOrWhiteSpace(equipmentTag))
+                return list;
+            for (int i = 0; i < results.Count; i++)
+            {
+                var row = results[i];
+                if (row == null || BatchPlacement.IsSkipped(row))
+                    continue;
+                if (!string.Equals(row.StartEquipmentTag, equipmentTag, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                list.Add(row);
+            }
+            return list;
+        }
+
+        private static bool IsSummaryExcelPath(string path)
+        {
+            if (string.IsNullOrEmpty(path))
+                return false;
+            string name = Path.GetFileName(path) ?? "";
+            if (string.Equals(name, "Summary.xlsx", StringComparison.OrdinalIgnoreCase))
+                return true;
+            return name.IndexOf("jHook_Summary_", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
         private static string ResolveEquipExcelPath(JobRecord job, EquipmentTraceSummary row)
         {
-            if (row != null && !string.IsNullOrEmpty(row.ExcelFilePath) && File.Exists(row.ExcelFilePath))
+            if (row != null && !string.IsNullOrEmpty(row.ExcelFilePath) && File.Exists(row.ExcelFilePath)
+                && !IsSummaryExcelPath(row.ExcelFilePath))
                 return row.ExcelFilePath;
             if (job == null)
                 return null;
-            if (!string.IsNullOrEmpty(job.ExcelPath) && File.Exists(job.ExcelPath)
-                && (job.Summaries == null || job.Summaries.Count(KeepsEquipExcel) <= 1))
-                return job.ExcelPath;
+            // Summary.xlsx / jHook_Summary_* 는 개별 원본으로 쓰지 않는다.
             string dir = job.OutputDirectory;
+            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir))
+                dir = JobDirectory(job);
             if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir) || row == null)
                 return null;
             string safe = SafeFilePart(row.EquipmentTag, 24);
             foreach (string file in Directory.GetFiles(dir, "*.xlsx"))
             {
                 string name = Path.GetFileName(file);
-                if (string.Equals(name, "Summary.xlsx", StringComparison.OrdinalIgnoreCase))
-                    continue;
-                if (name.IndexOf("jHook_Summary_", StringComparison.OrdinalIgnoreCase) >= 0)
+                if (IsSummaryExcelPath(file))
                     continue;
                 if (name.IndexOf(safe, StringComparison.OrdinalIgnoreCase) >= 0)
                     return file;
@@ -2637,6 +2736,8 @@ namespace PocTrace.Web
         public List<string> Warnings { get; } = new List<string>();
         public List<string> Preview { get; } = new List<string>();
         public List<EquipmentTraceSummary> Summaries { get; set; } = new List<EquipmentTraceSummary>();
+        /// <summary>저장 시 설비별 개별 Excel을 다시 쓰기 위한 Trace 상세(미배치·미설계 포함 가능).</summary>
+        public List<TraceResult> DetailResults { get; set; } = new List<TraceResult>();
         public List<TraceIssueView> Issues { get; set; } = new List<TraceIssueView>();
         public bool IssuesTruncated { get; set; }
         public List<NozzleRowView> NozzleRows { get; set; } = new List<NozzleRowView>();
