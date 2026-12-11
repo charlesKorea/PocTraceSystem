@@ -49,7 +49,10 @@
 
   <div class="app-main">
     <header class="view-header" id="viewHeader">
-      <p class="eyebrow" id="viewStep" data-i18n="stepCache">1 · Line · Cache</p>
+      <div class="view-header-top">
+        <p class="eyebrow" id="viewStep" data-i18n="stepCache">1 · Line · Cache</p>
+        <span class="line-chip" id="loadedLineChip" hidden></span>
+      </div>
       <h1 id="viewTitle" data-i18n="pageTitlePipe">Pipe 검수</h1>
       <p class="hint" id="viewLead" data-i18n="lineTitle">Line을 고른 뒤 Cache 불러오기를 누르세요</p>
     </header>
@@ -98,12 +101,15 @@
     <section class="panel-stack panel locked atm" id="panel-trace" role="tabpanel" data-panel="trace">
       <div class="atm-step" data-pipe-step="1" id="pipeStepCache">
         <div class="cache-mount" data-cache-for="trace">
-          <section class="card stage cache-card atm-hero" id="lineBar">
-            <label for="db" data-i18n="line">Line</label>
-            <select id="db"></select>
+          <section class="card stage cache-card atm-hero atm-hero-wide" id="lineBar">
+            <label for="db" class="atm-sr-only" data-i18n="line">Line</label>
+            <select id="db" class="atm-sr-only" aria-hidden="true" tabindex="-1"></select>
+            <div class="line-btn-grid" id="lineBtnGrid" role="group" aria-label="Line"></div>
+            <p class="hint atm-warn" id="lineSyncWarn" hidden></p>
             <p class="hint atm-eta" id="cacheEtaHint"></p>
             <div class="actions atm-actions">
               <button id="loadCacheBtn" class="primary atm-primary" type="button" data-i18n="loadCache">Cache 불러오기</button>
+              <button id="pipeNextBtn" class="primary atm-primary" type="button" data-i18n="atmNext" hidden disabled>다음</button>
             </div>
             <div class="status">
               <div class="status-row">
@@ -126,43 +132,48 @@
       </div>
 
       <div class="atm-step panel-body" data-pipe-step="2" id="pipeStepTag" hidden>
-        <article class="card atm-hero">
+        <article class="card atm-hero atm-hero-wide">
           <p class="hint" id="traceGate" data-i18n="traceGate">Cache가 메모리에 올라온 뒤에 EQPID 또는 건설코드를 입력합니다.</p>
           <p class="hint" id="cacheDoneHint"></p>
           <p class="step-error" id="traceError" hidden></p>
-          <div class="row gap">
-            <label><span data-i18n="traceLookup">조회</span>
+          <div class="atm-tag-toolbar">
+            <label class="atm-lookup"><span data-i18n="traceLookup">조회</span>
               <select id="traceLookupKind">
                 <option value="tag" data-i18n="traceLookupTag">EQPID</option>
                 <option value="construction" data-i18n="traceLookupCode">건설코드</option>
               </select>
             </label>
+            <div class="atm-file-actions">
+              <button id="batchFileBtn" class="ghost atm-file-btn" type="button" data-i18n="batchFileBtn" disabled>Excel에서 불러오기</button>
+              <input id="batchFile" type="file" accept=".xlsx,.xlsm" />
+              <a id="eqTemplateBtn" class="ghost atm-file-btn" href="/api/pipe/eq-template" download="x2m-eq-template.xlsx" data-i18n="atmEqTemplate" hidden>양식 다운로드</a>
+            </div>
           </div>
-          <label for="batch" data-i18n="batchKeys">설비 ID (하나 또는 여러 개)</label>
-          <p class="hint" id="batchLimit"></p>
-          <textarea id="batch" class="atm-textarea" data-i18n-placeholder="batchPh" placeholder="줄바꿈, 쉼표, 공백으로 구분" disabled></textarea>
-          <input id="tag" list="recentTags" type="hidden" value="" />
-          <datalist id="recentTags"></datalist>
-          <div class="inline-file">
-            <button id="batchFileBtn" class="ghost" type="button" data-i18n="batchFileBtn" disabled>Excel에서 불러오기</button>
-            <input id="batchFile" type="file" accept=".xlsx,.xlsm" />
-            <p class="hint" id="batchFileInfo" data-i18n="batchFileHint">첫 행의 eq code를 설비 Tag로 읽습니다. x2-m은 大分类, 小分类, 건설CODE, 设计社, 设备搬入日, 出图需求日도 열 위치와 상관없이 결과서에 넣습니다.</p>
-          </div>
-          <div class="option-panel" role="group" aria-labelledby="optionTitle">
-            <div class="option-title" id="optionTitle" data-i18n="optionTitle">Option</div>
-            <div class="option-list">
-              <label class="option-item" for="htmlOpt">
-                <span data-i18n="htmlOpt">HTML 생성 (Summary, Drawing)</span>
-                <input type="checkbox" id="htmlOpt" />
-              </label>
-              <label class="option-item" for="bomOpt">
-                <span data-i18n="bomOpt">BOM 시트 (Fitting 수량, Pipe 길이 긴 순)</span>
-                <input type="checkbox" id="bomOpt" checked />
-              </label>
-              <label class="option-item" for="pipeOpt">
-                <span data-i18n="pipeOpt">Pipe 추적 (x1, x2, x2_2, 기본 끔)</span>
-                <input type="checkbox" id="pipeOpt" />
-              </label>
+          <div class="atm-tag-layout">
+            <div class="atm-tag-main">
+              <label for="batch" data-i18n="batchKeys">설비 ID (하나 또는 여러 개)</label>
+              <p class="hint" id="batchLimit"></p>
+              <textarea id="batch" class="atm-textarea" data-i18n-placeholder="batchPh" placeholder="줄바꿈, 쉼표, 공백으로 구분" disabled></textarea>
+              <input id="tag" list="recentTags" type="hidden" value="" />
+              <datalist id="recentTags"></datalist>
+              <p class="hint" id="batchFileInfo" hidden></p>
+            </div>
+            <div class="option-panel atm-option-side" role="group" aria-labelledby="optionTitle">
+              <div class="option-title" id="optionTitle" data-i18n="optionTitle">Option</div>
+              <div class="option-list">
+                <label class="option-item" for="htmlOpt">
+                  <span data-i18n="htmlOpt">HTML 생성 (Summary, Drawing)</span>
+                  <input type="checkbox" id="htmlOpt" />
+                </label>
+                <label class="option-item" for="bomOpt">
+                  <span data-i18n="bomOpt">BOM 시트 (Fitting 수량, Pipe 길이 긴 순)</span>
+                  <input type="checkbox" id="bomOpt" checked />
+                </label>
+                <label class="option-item" for="pipeOpt">
+                  <span data-i18n="pipeOpt">Pipe 추적 (X1, X2-PH1, X2-PH2, 기본 끔)</span>
+                  <input type="checkbox" id="pipeOpt" />
+                </label>
+              </div>
             </div>
           </div>
           <p class="hint atm-eta" id="traceEtaHint"></p>
@@ -197,22 +208,25 @@
       </div>
 
       <div class="atm-step" data-pipe-step="5" id="pipeStepIssues" hidden>
-        <article class="card atm-hero">
+        <article class="card atm-hero atm-hero-wide atm-issue-card">
           <div class="actions atm-actions">
             <button id="pipeIssuesBack" class="ghost" type="button" data-i18n="atmBack">이전</button>
+            <a id="pipeIssuesExcel" class="primary atm-primary" href="#" hidden data-i18n="atmIssuesExcel">이슈 표 Excel</a>
           </div>
-          <p class="hint" data-i18n="atmIssueHint">이슈 설비 목록입니다. 행을 누르면 연결·형상 미리보기를 엽니다.</p>
-          <div class="table-wrap">
-            <table id="pipeIssueTable">
+          <p class="hint" data-i18n="atmIssueHint">이슈 설비 목록입니다. 설비 ID를 누르면 Summary HTML 3D 뷰를 엽니다.</p>
+          <div class="table-wrap atm-issue-wrap">
+            <table id="pipeIssueTable" class="atm-issue-table">
               <thead>
                 <tr>
                   <th data-i18n="hEq">설비</th>
+                  <th data-i18n="hRes">검수결과</th>
+                  <th data-i18n="atmColUndesigned">미설계 설비</th>
                   <th class="num" data-i18n="atmColEqCount">설비수량</th>
                   <th class="num" data-i18n="hPoc">POC</th>
                   <th class="num" data-i18n="atmColIssues">이슈</th>
                   <th class="num" data-i18n="atmColLength">배관길이(m)</th>
                   <th data-i18n="atmColWorker">설계자</th>
-                  <th data-i18n="atmColCompany">Worker</th>
+                  <th data-i18n="atmColCompany">회사</th>
                 </tr>
               </thead>
               <tbody id="pipeIssueRows"></tbody>
@@ -222,14 +236,15 @@
       </div>
 
       <div class="atm-step" data-pipe-step="6" id="pipeStepPreview" hidden>
-        <article class="card atm-hero">
+        <article class="card atm-hero atm-hero-wide">
           <div class="actions atm-actions">
             <button id="pipePreviewBack" class="ghost" type="button" data-i18n="atmBack">이전</button>
           </div>
           <p class="hint" id="pipePreviewTitle"></p>
-          <p class="hint" data-i18n="atmPreviewHint">연결·형상 미리보기 (POC↔POC 직선 · 장비 박스). 설계상태 색상이 아닙니다.</p>
+          <p class="hint" data-i18n="atmPreviewHint">Summary HTML 3D 뷰 (6면 · UT · POC STATUS · 배관 길이 m).</p>
           <p class="hint" id="pipePreviewStatus" aria-live="polite"></p>
-          <canvas id="pipePreviewCanvas" class="atm-preview-canvas" width="960" height="540"></canvas>
+          <iframe id="pipePreviewFrame" class="atm-preview-frame" title="Trace Drawing"></iframe>
+          <canvas id="pipePreviewCanvas" hidden width="1" height="1"></canvas>
         </article>
       </div>
 
@@ -1015,7 +1030,7 @@
         optionTitle: "Option",
         htmlOpt: "HTML 생성 (Summary, Drawing)",
         bomOpt: "BOM 시트 (Fitting 수량, Pipe 길이 긴 순)",
-        pipeOpt: "Pipe 추적 (x1, x2, x2_2, 기본 끔)",
+        pipeOpt: "Pipe 추적 (X1, X2-PH1, X2-PH2, 기본 끔)",
         htmlTrace: "HTML 받기",
         excelZip: "전체 ZIP 받기 (개별 + Summary)",
         hEq: "설비",
@@ -1118,7 +1133,7 @@
         atmIssueCount: "이슈 설비",
         atmSave: "결과 저장",
         atmSaveTitle: "결과 저장",
-        atmSaveLead: "저장 폴더를 확인하세요. 기본은 실행 폴더입니다.",
+        atmSaveLead: "저장 폴더를 확인하세요. 기본은 D:\\HookupResult 입니다.",
         atmSavePath: "폴더",
         atmBrowse: "폴더 선택",
         atmSaveDo: "저장",
@@ -1126,8 +1141,13 @@
         atmSaveDone: "저장 완료",
         atmOpenFolder: "폴더 열기",
         atmClose: "닫기",
-        atmIssueHint: "이슈 설비 목록입니다. 행을 누르면 연결·형상 미리보기를 엽니다.",
-        atmPreviewHint: "연결·형상 미리보기 (POC↔POC 직선 · 장비 박스). 설계상태 색상이 아닙니다.",
+        atmNext: "다음",
+        atmEqTemplate: "양식 다운로드",
+        atmIssuesExcel: "이슈 표 Excel",
+        atmColUndesigned: "미설계 설비",
+        atmSyncExpired: "이 Line Cache가 48시간을 초과했습니다. Admin에서 Cache를 갱신하세요.",
+        atmIssueHint: "이슈 설비 목록입니다. 설비 ID를 누르면 Summary HTML 3D 뷰를 엽니다.",
+        atmPreviewHint: "Summary HTML 3D 뷰 (6면 · UT · POC STATUS · 배관 길이 m).",
         atmColEqCount: "설비수량",
         hPoc: "POC",
         atmColIssues: "이슈",
@@ -1139,7 +1159,7 @@
         atmStepProgress: "3 · Trace",
         atmStepSummary: "4 · 결과",
         atmStepIssues: "4 · 이슈 목록",
-        atmStepPreview: "4 · 형상 미리보기",
+        atmStepPreview: "4 · 3D 뷰",
         atmCacheEta: "이 Line 최근 로드 약 {n}초 예상",
         atmCacheEtaNone: "이 Line의 이전 로드 시간이 없습니다.",
         atmCacheElapsed: "로드 소모 {n}초",
@@ -1365,7 +1385,7 @@
         optionTitle: "Option",
         htmlOpt: "生成 HTML（Summary、Drawing）",
         bomOpt: "BOM 工作表（Fitting 数量、Pipe 长度降序）",
-        pipeOpt: "Pipe Trace（x1、x2、x2_2，默认关）",
+        pipeOpt: "Pipe Trace（X1、X2-PH1、X2-PH2，默认关）",
         htmlTrace: "下载 HTML",
         excelZip: "下载全部 ZIP（单独 + Summary）",
         hEq: "设备",
@@ -1468,7 +1488,7 @@
         atmIssueCount: "问题设备",
         atmSave: "保存结果",
         atmSaveTitle: "保存结果",
-        atmSaveLead: "请确认保存文件夹。默认为程序运行目录。",
+        atmSaveLead: "请确认保存文件夹。默认为 D:\\HookupResult。",
         atmSavePath: "文件夹",
         atmBrowse: "选择文件夹",
         atmSaveDo: "保存",
@@ -1476,8 +1496,13 @@
         atmSaveDone: "保存完成",
         atmOpenFolder: "打开文件夹",
         atmClose: "关闭",
-        atmIssueHint: "问题设备列表。点击行可打开连接·形状预览。",
-        atmPreviewHint: "连接·形状预览（POC↔POC 直线 · 设备方块）。不是设计状态颜色。",
+        atmNext: "下一步",
+        atmEqTemplate: "下载模板",
+        atmIssuesExcel: "问题表 Excel",
+        atmColUndesigned: "未设计设备",
+        atmSyncExpired: "该 Line Cache 已超过 48 小时。请在 Admin 中刷新 Cache。",
+        atmIssueHint: "问题设备列表。点击设备 ID 打开 Summary HTML 3D 视图。",
+        atmPreviewHint: "Summary HTML 3D 视图（六面 · UT · POC STATUS · 配管长度 m）。",
         atmColEqCount: "设备数",
         hPoc: "POC",
         atmColIssues: "问题",
@@ -1489,7 +1514,7 @@
         atmStepProgress: "3 · Trace",
         atmStepSummary: "4 · 结果",
         atmStepIssues: "4 · 问题列表",
-        atmStepPreview: "4 · 形状预览",
+        atmStepPreview: "4 · 3D 视图",
         atmCacheEta: "该 Line 最近加载约 {n} 秒",
         atmCacheEtaNone: "尚无该 Line 的加载时间记录。",
         atmCacheElapsed: "加载耗时 {n} 秒",
@@ -1852,6 +1877,7 @@
     }
     function isIssueSummary(summary) {
       if (!summary) return false;
+      if (summary.Placement) return true;
       if (String(summary.CheckResult || "").toUpperCase() === "FAIL") return true;
       return Number(summary.CountERR || 0) > 0;
     }
@@ -1860,10 +1886,17 @@
       var body = $("pipeIssueRows");
       if (!body) return;
       body.innerHTML = "";
-      var list = ((job && job.summaries) || []).filter(isIssueSummary);
+      var list = ((job && job.summaries) || []).filter(isIssueSummary)
+        .slice()
+        .sort(function (a, b) { return (Number(b.TotalLength) || 0) - (Number(a.TotalLength) || 0); });
+      var excel = $("pipeIssuesExcel");
+      if (excel && job && job.id) {
+        excel.hidden = list.length === 0;
+        excel.href = "/api/jobs/" + encodeURIComponent(job.id) + "/issues-excel";
+      }
       if (!list.length) {
         var empty = document.createElement("tr");
-        empty.innerHTML = "<td class='empty' colspan='7'>" + esc(t("atmNoIssues")) + "</td>";
+        empty.innerHTML = "<td class='empty' colspan='9'>" + esc(t("atmNoIssues")) + "</td>";
         body.appendChild(empty);
         return;
       }
@@ -1871,8 +1904,11 @@
         var tr = document.createElement("tr");
         tr.className = "clickable";
         tr.tabIndex = 0;
+        var undesigned = summary.Placement || "";
         tr.innerHTML =
-          "<td>" + esc(summary.EquipmentTag) + "</td>" +
+          "<td><button type='button' class='ghost atm-eq-link'>" + esc(summary.EquipmentTag) + "</button></td>" +
+          "<td>" + esc(summary.CheckResult) + "</td>" +
+          "<td>" + esc(undesigned) + "</td>" +
           "<td class='num'>" + num(summary.EquipmentCount) + "</td>" +
           "<td class='num'>" + num(summary.TotalPocCount) + "</td>" +
           "<td class='num'>" + num(summary.CountERR) + "</td>" +
@@ -1882,6 +1918,8 @@
         function openPreview() {
           openPipeGeometryPreview(summary.EquipmentTag);
         }
+        var link = tr.querySelector(".atm-eq-link");
+        if (link) link.onclick = function (ev) { ev.stopPropagation(); openPreview(); };
         tr.onclick = openPreview;
         tr.onkeydown = function (ev) {
           if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openPreview(); }
@@ -1894,32 +1932,22 @@
       setPipeStep(6);
       if ($("pipePreviewTitle")) $("pipePreviewTitle").textContent = tag || "";
       var status = $("pipePreviewStatus");
+      var frame = $("pipePreviewFrame");
       if (status) status.textContent = t("requestSent");
-      var db = (pipeResultJob && pipeResultJob.db) || ($("db") && $("db").value) || "";
-      if (String(db).toLowerCase() !== "x2_m") {
-        if (status) status.textContent = t("atmPreviewNeedX2");
+      if (!pipeResultJob || !pipeResultJob.id) {
+        if (status) status.textContent = t("atmPreviewFail");
         return;
       }
       try {
-        if (!pipePreviewMod) {
-          pipePreviewMod = await import("/assets/jcs-ui/twin-viewer.js");
+        var url = "/api/jobs/" + encodeURIComponent(pipeResultJob.id) +
+          "/equip-html?tag=" + encodeURIComponent(tag || "") +
+          "&equip=" + encodeURIComponent(tag || "");
+        if (frame) {
+          frame.src = url;
+          frame.onload = function () {
+            if (status) status.textContent = "";
+          };
         }
-        var canvas = $("pipePreviewCanvas");
-        await pipePreviewMod.mountTwinViewer(canvas, null);
-        var lookupKind = ($("traceLookupKind") && $("traceLookupKind").value) || "tag";
-        var res = await fetch("/api/pipe/geometry-preview", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ db: db, lookupKind: lookupKind, key: tag, maxHops: 4, maxPipes: 400 })
-        });
-        var data = await res.json();
-        if (!res.ok) {
-          if (status) status.textContent = data.error || t("atmPreviewFail");
-          return;
-        }
-        pipePreviewMod.loadTwinScene(data);
-        if (status) status.textContent = "";
-        if (pipePreviewMod.resize) pipePreviewMod.resize();
       } catch (err) {
         if (status) status.textContent = t("atmPreviewFail");
       }
@@ -2048,6 +2076,9 @@
       paintTraceGate();
       paintCacheEta();
       paintTraceEta();
+      paintPipeNext();
+      paintEqTemplateBtn();
+      paintLoadedChip();
     }
     function setBusy(on) {
       busy = !!on;
@@ -2070,11 +2101,16 @@
     function syncText(line) {
       return t("dbSync") + " " + (line.savedAt || "");
     }
+    function lineDisplayName(db) {
+      var key = String(db || "").toLowerCase();
+      if (key === "x2_m") return "X2-M";
+      if (key === "x2_2") return "X2-PH2";
+      if (key === "x2") return "X2-PH1";
+      if (key === "x1") return "X1";
+      return String(db || "").toUpperCase();
+    }
     function lineLabel(line) {
-      var shown = line.db === "x2_m" ? "X2-M" : line.db;
-      if (!line.found) return shown + "  (" + t("cacheMissing") + ")";
-      if (!line.allowed) return shown + "  (" + syncText(line) + " · " + t("cacheOld") + " " + (line.ageHours == null ? "" : line.ageHours + "h") + ")";
-      return shown + "  (" + syncText(line) + ")";
+      return lineDisplayName(line.db);
     }
     function selectedLine() {
       var db = $("db").value;
@@ -2084,15 +2120,78 @@
       });
       return found;
     }
+    function paintLoadedChip() {
+      var chip = $("loadedLineChip");
+      if (!chip) return;
+      var loaded = (lastLines && lastLines.loadedDb) || "";
+      if (!loaded) { chip.hidden = true; chip.textContent = ""; return; }
+      chip.hidden = false;
+      chip.textContent = lineDisplayName(loaded);
+    }
+    function paintLineButtons() {
+      var grid = $("lineBtnGrid");
+      var select = $("db");
+      if (!grid || !select) return;
+      grid.innerHTML = "";
+      var lines = (lastLines && lastLines.lines) || [];
+      var loadedDb = (lastLines && lastLines.loadedDb) || "";
+      lines.forEach(function (line) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "line-btn";
+        btn.textContent = lineDisplayName(line.db);
+        btn.setAttribute("data-db", line.db);
+        var loaded = loadedDb && String(loadedDb).toLowerCase() === String(line.db).toLowerCase();
+        if (loaded) btn.classList.add("is-loaded");
+        else if (line.allowed) btn.classList.add("is-available");
+        else btn.classList.add("is-blocked");
+        if (!line.allowed) btn.disabled = true;
+        if (select.value === line.db) btn.classList.add("is-selected");
+        btn.onclick = function () {
+          if (!line.allowed || busy) return;
+          select.value = line.db;
+          localStorage.setItem(DB_KEY, line.db);
+          select.dispatchEvent(new Event("change"));
+          paintLineButtons();
+        };
+        grid.appendChild(btn);
+      });
+      paintSyncWarn();
+      paintPipeNext();
+      paintEqTemplateBtn();
+      paintLoadedChip();
+    }
+    function paintSyncWarn() {
+      var warn = $("lineSyncWarn");
+      if (!warn) return;
+      var line = selectedLine();
+      if (line && !line.allowed) {
+        warn.hidden = false;
+        warn.textContent = t("atmSyncExpired");
+      } else {
+        warn.hidden = true;
+        warn.textContent = "";
+      }
+    }
+    function paintPipeNext() {
+      var next = $("pipeNextBtn");
+      if (!next) return;
+      var ready = cacheMatchesSelection();
+      next.hidden = !ready;
+      next.disabled = !ready || busy;
+    }
+    function paintEqTemplateBtn() {
+      var btn = $("eqTemplateBtn");
+      if (!btn) return;
+      var db = ($("db") && $("db").value) || "";
+      var show = String(db).toLowerCase() === "x2_m";
+      btn.hidden = !show;
+    }
     function hintLine() {
       var hint = $("lineHint");
       if (!hint) return;
-      var line = selectedLine();
-      if (!line) { hint.textContent = ""; return; }
-      if (!line.found) hint.textContent = line.db + " " + t("cacheMissing");
-      else if (!line.allowed) hint.textContent = line.db + " " + syncText(line) + " · " + t("cacheOld") + " (" + line.ageHours + "h)";
-      else if (!lastLines || lastLines.loadedDb !== line.db) hint.textContent = syncText(line) + " · " + t("lineLoadSlow");
-      else hint.textContent = syncText(line) + " · " + t("lineReady");
+      hint.textContent = "";
+      paintSyncWarn();
     }
     function paintLimits() {
       var lim = limits();
@@ -2119,9 +2218,9 @@
         select.appendChild(opt);
       });
       if (previous) select.value = previous;
-      $("kpiCache").textContent = allowed;
-      $("kpiCacheSub").textContent = (data.lines || []).length + " " + t("linesUnit");
-      $("kpiLoaded").textContent = data.loadedDb || t("none");
+      if ($("kpiCache")) $("kpiCache").textContent = allowed;
+      if ($("kpiCacheSub")) $("kpiCacheSub").textContent = (data.lines || []).length + " " + t("linesUnit");
+      if ($("kpiLoaded")) $("kpiLoaded").textContent = data.loadedDb ? lineDisplayName(data.loadedDb) : t("none");
       paintLimits();
       hintLine();
       paintMemory();
@@ -2131,6 +2230,7 @@
         }
       }
       if (!busy) cacheReady = cacheMatchesSelection();
+      paintLineButtons();
       syncInputs();
       if (typeof refreshSpareLineGate === "function") refreshSpareLineGate();
       if (cacheReady && typeof loadSpareMeta === "function") loadSpareMeta();
@@ -3139,7 +3239,10 @@
       }
       if (cacheMatchesSelection()) {
         cacheReady = true;
+        if (activeTab === "trace") setPipeStep(1);
         syncInputs();
+        paintPipeNext();
+        paintLineButtons();
         if (typeof refreshSpareLineGate === "function") refreshSpareLineGate();
         if (typeof loadSpareMeta === "function") loadSpareMeta();
         $("status").textContent = t("lineReady");
@@ -3155,7 +3258,7 @@
     $("db").addEventListener("change", function () {
       localStorage.setItem(DB_KEY, $("db").value);
       if (!busy) cacheReady = cacheMatchesSelection();
-      if (activeTab === "trace" && !busy) setPipeStep(cacheReady ? 2 : 1);
+      if (activeTab === "trace" && !busy && pipeStep <= 2) setPipeStep(1);
       syncInputs();
       hintLine();
       paintCacheEta();
@@ -3170,6 +3273,10 @@
         $("status").textContent = t("pickLineFirst");
         setStatusState("", 0);
       }
+      paintLineButtons();
+      paintPipeNext();
+      paintEqTemplateBtn();
+      paintLoadedChip();
     });
     if ($("batch")) {
       $("batch").addEventListener("input", function () {
@@ -3177,6 +3284,14 @@
       });
     }
     if ($("pipeBackToCache")) $("pipeBackToCache").onclick = function () { setPipeStep(1); };
+    if ($("pipeNextBtn")) $("pipeNextBtn").onclick = function () {
+      if (!cacheMatchesSelection()) return;
+      cacheReady = true;
+      setPipeStep(2);
+      syncInputs();
+      var batchEl = $("batch");
+      if (batchEl && !batchEl.disabled) batchEl.focus();
+    };
     if ($("pipeAgainBtn")) $("pipeAgainBtn").onclick = function () { setPipeStep(2); };
     if ($("pipeChangeLineBtn")) $("pipeChangeLineBtn").onclick = function () { setPipeStep(1); };
     if ($("pipeKpiIssue")) $("pipeKpiIssue").onclick = function () {
@@ -4259,9 +4374,11 @@
       if (work) mountCacheBar(activeTab);
       else if ($("lineBar")) $("lineBar").hidden = true;
       if (activeTab === "trace") {
-        if (cacheReady && pipeStep < 2) setPipeStep(2);
-        else if (!cacheReady) setPipeStep(1);
-        else setPipeStep(pipeStep);
+        if (!cacheReady) setPipeStep(1);
+        else setPipeStep(pipeStep || 1);
+        paintPipeNext();
+        paintLoadedChip();
+        paintLineButtons();
       }
       paintViewHeader();
       syncDemoResult();

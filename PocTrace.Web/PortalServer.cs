@@ -356,6 +356,15 @@ namespace PocTrace.Web
                     return;
                 }
 
+                if (method == "GET" && path == "/api/pipe/eq-template")
+                {
+                    byte[] bytes = _portal.BuildEqCodeTemplate();
+                    WriteBytes(context, bytes,
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        "x2m-eq-template.xlsx");
+                    return;
+                }
+
                 if (method == "GET" && path == "/api/shell/save-defaults")
                 {
                     WriteJson(context, 200, _portal.GetSaveDefaults());
@@ -558,12 +567,16 @@ namespace PocTrace.Web
                     bool zip = rest.EndsWith("/zip", StringComparison.OrdinalIgnoreCase);
                     bool cancel = rest.EndsWith("/cancel", StringComparison.OrdinalIgnoreCase);
                     bool export = rest.EndsWith("/export", StringComparison.OrdinalIgnoreCase);
+                    bool issuesExcel = rest.EndsWith("/issues-excel", StringComparison.OrdinalIgnoreCase);
+                    bool equipHtml = rest.EndsWith("/equip-html", StringComparison.OrdinalIgnoreCase);
                     string id = rest;
                     if (excel) id = rest.Substring(0, rest.Length - "/excel".Length);
                     else if (html) id = rest.Substring(0, rest.Length - "/html".Length);
                     else if (zip) id = rest.Substring(0, rest.Length - "/zip".Length);
                     else if (cancel) id = rest.Substring(0, rest.Length - "/cancel".Length);
                     else if (export) id = rest.Substring(0, rest.Length - "/export".Length);
+                    else if (issuesExcel) id = rest.Substring(0, rest.Length - "/issues-excel".Length);
+                    else if (equipHtml) id = rest.Substring(0, rest.Length - "/equip-html".Length);
 
                     if (method == "POST" && cancel)
                     {
@@ -589,6 +602,33 @@ namespace PocTrace.Web
                         bool wantHtml = Flag(body, "html", false);
                         WriteJson(context, 200, _portal.ExportJobFiles(
                             id, Value(body, "directory"), wantExcel, wantHtml));
+                        return;
+                    }
+
+                    if (method == "GET" && issuesExcel)
+                    {
+                        if (_portal.FindJob(id) == null)
+                        {
+                            WriteJson(context, 404, Err("작업을 찾을 수 없습니다.", "找不到作业。"));
+                            return;
+                        }
+                        byte[] issueBytes = _portal.BuildIssueTableExcel(id);
+                        WriteBytes(context, issueBytes,
+                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            "pipe-issues.xlsx");
+                        return;
+                    }
+
+                    if (method == "GET" && equipHtml)
+                    {
+                        if (_portal.FindJob(id) == null)
+                        {
+                            WriteJson(context, 404, Err("작업을 찾을 수 없습니다.", "找不到作业。"));
+                            return;
+                        }
+                        string tag = context.Request.QueryString["tag"] ?? "";
+                        string equipPath = _portal.BuildEquipSketchHtml(id, tag);
+                        WriteFile(context, equipPath, "text/html; charset=utf-8", null);
                         return;
                     }
 

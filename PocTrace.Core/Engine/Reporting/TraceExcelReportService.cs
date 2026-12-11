@@ -41,7 +41,8 @@ namespace PocTrace.Core.Engine.Reporting
             bool includeSketch = false,
             IList<EqCodeSheet.BatchUploadRow> upload = null,
             bool writePipeSheet = false,
-            bool writeBomSheet = true)
+            bool writeBomSheet = true,
+            bool writeDrawingSheet = true)
         {
             ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
             details = BatchPlacement.ReportRows(details);
@@ -263,7 +264,7 @@ namespace PocTrace.Core.Engine.Reporting
                 if (includeSketch)
                 {
                     bool ddw = DdwLine.IsCacheKey(lineName);
-                    if (ddw)
+                    if (ddw && writeDrawingSheet)
                     {
                         byte[] png = TraceSketch.Render(details, cache);
                         TraceSketch.AddSheet(package, png);
@@ -444,7 +445,8 @@ namespace PocTrace.Core.Engine.Reporting
             bool includeSketch = false,
             IList<TraceResult> details = null,
             IGraphCache cache = null,
-            IList<EqCodeSheet.BatchUploadRow> upload = null)
+            IList<EqCodeSheet.BatchUploadRow> upload = null,
+            bool writeDrawingSheet = true)
         {
             ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
             BatchUploadBinder.Apply(summaries, upload, cache, line);
@@ -465,7 +467,7 @@ namespace PocTrace.Core.Engine.Reporting
                 if (includeSketch)
                 {
                     bool ddw = DdwLine.IsCacheKey(line);
-                    if (ddw)
+                    if (ddw && writeDrawingSheet)
                     {
                         byte[] png = TraceSketch.Render(details, cache);
                         TraceSketch.AddSheet(package, png);

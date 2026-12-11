@@ -12,6 +12,7 @@ using PocTrace.Core.Engine;
 using PocTrace.Core.Engine.Reporting;
 using PocTrace.Core.Engine.SpareNozzle;
 using PocTrace.Core.Infrastructure;
+using PocTrace.Core.Infrastructure.Data;
 using PocTrace.Core.Licensing;
 using PocTrace.Core.Models;
 using PocTrace.Core.Models.ReverseTrace;
@@ -23,6 +24,7 @@ using PocTrace.NozzleTrace.Input;
 using PocTrace.NozzleTrace.Jobs;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using OfficeOpenXml;
 using Serilog;
 
 namespace PocTrace.Web
@@ -536,7 +538,8 @@ namespace PocTrace.Web
                 string jobDir = JobDirectory(job);
                 string path = Path.Combine(jobDir, TraceExcelFileName(job.Db, tag));
                 _services.ExcelReport.SaveSingleFileReport(
-                    path, results, _services.CacheManager, job.WriteHtml, null, job.WritePipe, job.WriteBom);
+                    path, results, _services.CacheManager, job.WriteHtml, null, job.WritePipe, job.WriteBom,
+                    writeDrawingSheet: false);
 
                 lock (_gate)
                 {
@@ -644,7 +647,8 @@ namespace PocTrace.Web
                                     job.WriteHtml,
                                     job.UploadRows,
                                     job.WritePipe,
-                                    job.WriteBom);
+                                    job.WriteBom,
+                                    writeDrawingSheet: false);
                                 savedFiles++;
                             }
                         }
@@ -673,7 +677,8 @@ namespace PocTrace.Web
                     SetPhase(job, "summary", 93, 98, Msg("요약 Excel 저장 중", "正在保存汇总 Excel"));
                     summaryPath = Path.Combine(outputDir, "Summary.xlsx");
                     _services.ExcelReport.SaveBatchSummaryReport(
-                        summaryPath, summaries, job.Db, job.WriteHtml, sketchRows, _services.CacheManager, job.UploadRows);
+                        summaryPath, summaries, job.Db, job.WriteHtml, sketchRows, _services.CacheManager, job.UploadRows,
+                        writeDrawingSheet: false);
                     if (job.WriteHtml)
                         job.HtmlPath = Path.ChangeExtension(summaryPath, ".html");
                 }
@@ -1389,6 +1394,82 @@ namespace PocTrace.Web
         public object BuildPipeGeometryPreview(string db, string lookupKind, string key, int maxHops, int maxPipes)
         {
             return BuildTwinScene(db, lookupKind, key, maxHops, maxPipes);
+        }
+
+        /// <summary>이슈 설비용 TraceSketch HTML (Summary HTML과 동일 6면·UT·POC STATUS). Drawing Excel 시트 없음.</summary>
+        public string BuildEquipSketchHtml(string jobId, string tag)
+        {
+            JobRecord job = FindJob(jobId);
+            if (job == null)
+                throw new PortalInputException(Msg("작업을 찾을 수 없습니다.", "找不到作业。"));
+            tag = (tag ?? "").Trim();
+            if (tag.Length == 0)
+                throw new PortalInputException(Msg("설비 ID가 없습니다.", "没有设备 ID。"));
+            EnsureCacheReady(job.Db);
+            var engine = _services.CreateTraceEngine();
+            var results = engine.RunTrace(
+                    tag, 0, false, CancellationToken.None,
+                    includePartialTagMatch: true,
+                    byConstructionCode: job.ByConstructionCode)
+                ?? new List<TraceResult>();
+            var summaries = EquipmentSummaryBuilder.Build(results);
+            string safe = string.Join("_", tag.Split(Path.GetInvalidFileNameChars()));
+            if (safe.Length > 40) safe = safe.Substring(0, 40);
+            string path = Path.Combine(JobDirectory(job), "equip-" + safe + ".html");
+            bool ddw = DdwLine.IsCacheKey(job.Db);
+            TraceSketch.WriteHtml(path, summaries, job.Db, results, _services.CacheManager, ddw);
+            return path;
+        }
+
+        public byte[] BuildIssueTableExcel(string jobId)
+        {
+            JobRecord job = FindJob(jobId);
+            if (job == null)
+                throw new PortalInputException(Msg("작업을 찾을 수 없습니다.", "找不到作业。"));
+            var rows = (job.Summaries ?? new List<EquipmentTraceSummary>())
+                .Where(IsIssueSummaryRow)
+                .OrderByDescending(s => s.TotalLength)
+                .ToList();
+            ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+            using (var package = new ExcelPackage())
+            {
+                var ws = package.Workbook.Worksheets.Add("Issues");
+                string[] headers =
+                {
+                    "EQ Code", "Result", "미설계", "설비수량", "POC", "Issues", "Length(m)", "설계자", "Company"
+                };
+                for (int i = 0; i < headers.Length; i++)
+                    ws.Cells[1, i + 1].Value = headers[i];
+                int r = 2;
+                foreach (var s in rows)
+                {
+                    ws.Cells[r, 1].Value = s.EquipmentTag;
+                    ws.Cells[r, 2].Value = s.CheckResult;
+                    ws.Cells[r, 3].Value = s.Placement ?? "";
+                    ws.Cells[r, 4].Value = s.EquipmentCount;
+                    ws.Cells[r, 5].Value = s.TotalPocCount;
+                    ws.Cells[r, 6].Value = s.CountERR;
+                    ws.Cells[r, 7].Value = Math.Round(s.TotalLength, 1);
+                    ws.Cells[r, 8].Value = s.LatestUserName;
+                    ws.Cells[r, 9].Value = s.LatestCompanyName;
+                    r++;
+                }
+                ws.Cells.AutoFitColumns();
+                return package.GetAsByteArray();
+            }
+        }
+
+        private static bool IsIssueSummaryRow(EquipmentTraceSummary s)
+        {
+            if (s == null) return false;
+            if (!string.IsNullOrEmpty(s.Placement)) return true;
+            if (string.Equals(s.CheckResult, "FAIL", StringComparison.OrdinalIgnoreCase)) return true;
+            return s.CountERR > 0;
+        }
+
+        public byte[] BuildEqCodeTemplate()
+        {
+            return EqCodeTemplate.BuildX2mBytes();
         }
 
         public object GetSaveDefaults()

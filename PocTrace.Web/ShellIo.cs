@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Drawing;
 using System.IO;
 using System.Threading;
 using System.Windows.Forms;
@@ -11,8 +12,19 @@ namespace PocTrace.Web
     /// </summary>
     internal static class ShellIo
     {
+        public const string HookupResultDefault = @"D:\HookupResult";
+
         public static string DefaultSaveDirectory()
         {
+            try
+            {
+                Directory.CreateDirectory(HookupResultDefault);
+                return Path.GetFullPath(HookupResultDefault);
+            }
+            catch
+            {
+            }
+
             string root = PortalService.WorkRoot;
             try
             {
@@ -40,16 +52,30 @@ namespace PocTrace.Web
             {
                 try
                 {
-                    using (var dialog = new FolderBrowserDialog())
+                    using (var owner = new Form())
                     {
-                        dialog.Description = WebLocalStore.Pick(
-                            "결과 파일을 저장할 폴더를 선택하세요.",
-                            "请选择要保存结果文件的文件夹。");
-                        dialog.ShowNewFolderButton = true;
-                        try { dialog.SelectedPath = start; }
-                        catch { }
-                        if (dialog.ShowDialog() == DialogResult.OK)
-                            chosen = dialog.SelectedPath;
+                        owner.ShowInTaskbar = false;
+                        owner.FormBorderStyle = FormBorderStyle.FixedToolWindow;
+                        owner.StartPosition = FormStartPosition.Manual;
+                        owner.Location = new Point(-2000, -2000);
+                        owner.Size = new Size(1, 1);
+                        owner.TopMost = true;
+                        owner.Show();
+                        owner.Activate();
+                        owner.BringToFront();
+
+                        using (var dialog = new FolderBrowserDialog())
+                        {
+                            dialog.Description = WebLocalStore.Pick(
+                                "결과 파일을 저장할 폴더를 선택하세요.",
+                                "请选择要保存结果文件的文件夹。");
+                            dialog.ShowNewFolderButton = true;
+                            try { dialog.SelectedPath = start; }
+                            catch { }
+                            if (dialog.ShowDialog(owner) == DialogResult.OK)
+                                chosen = dialog.SelectedPath;
+                        }
+                        owner.Close();
                     }
                 }
                 catch (Exception ex)

@@ -207,17 +207,15 @@ flowchart LR
 | `Web_Table_Layout_Guide_KO.md` | 이슈 표 열 배치 시 참고 |
 | `.cursor/rules/web-portal-ui.mdc` | 셸·캐시 위치 + **Pipe ATM 위저드 방향** 요약 |
 
-## 7. 구현 반영 (1차) · 미검증
+## 7. 구현 반영 · VOC (2026-12-11)
 
 코드 (Pipe만):
 
-- `index.html` ATM 단계: Cache → Tag(batch 단일) → jobCard 원형 Progress → Summary KPI → 이슈 표 → Three 미리보기
-- `ShellIo.cs` + `/api/shell/*` · `POST /api/jobs/{id}/export` · `POST /api/pipe/geometry-preview`
-- 이슈 설비 수 = `CheckResult === FAIL` 또는 `CountERR > 0`인 summary 건수. 수행 설비 수 = `summaries.length`
-- 예상 초: `localStorage` `poc_cache_sec_by_line` · `poc_trace_sec_per_eqp`
-- 철거·노즐·Spare·Twin 메뉴 UI는 이번 변경 범위 밖
+- ATM 단계 + **라인 4버튼**(X1/X2-PH1/X2-PH2/X2-M), 로드됨=활성색·미로드=회색, sync 초과만 적색 안내
+- 메모리에 이미 있는 Line → **다음** 버튼으로 Tag 단계
+- 헤더 우측 **Line chip**, 메인 UI ~60%+ 확대
+- Tag: 양식 다운로드(`/api/pipe/eq-template`), Excel 불러오기 옆 배치, Option 우측, Pipe 문구 X1/X2-PH1/X2-PH2
+- 저장 기본 `D:\HookupResult`, FolderBrowser **TopMost**, Excel **Drawing 시트 미생성**(HTML 3D는 유지)
+- 이슈표: 미설계 열·길이 내림차순·표 Excel·설비 클릭 시 **TraceSketch HTML 3D**(6면/UT/POC/`0.0 m`)
 
-미검증 (Cloud VM):
-
-- SVDI·실 `PocTrace.Web.exe` 기동, FolderBrowserDialog, Open Folder, WebGL 미리보기
-- 비Admin 사용자 geometry-preview / x2_m 외 Line
+미검증 (Cloud VM): SVDI Web.exe, FolderBrowser, iframe HTML 3D 실기동.

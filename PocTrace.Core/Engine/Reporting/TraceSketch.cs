@@ -712,7 +712,7 @@ namespace PocTrace.Core.Engine.Reporting
                 return "";
             bool millimeters = cache.DbName == null || !DdwLine.IsCacheKey(cache.DbName) || pipe.Length >= 100;
             double meters = millimeters ? pipe.Length / 1000.0 : pipe.Length;
-            return meters.ToString("0.00", CultureInfo.InvariantCulture) + " m";
+            return meters.ToString("0.0", CultureInfo.InvariantCulture) + " m";
         }
 
         private static string SizeText(double millimeters)
@@ -888,6 +888,11 @@ namespace PocTrace.Core.Engine.Reporting
             "  var ctx=cv.getContext('2d');" +
             "  var yaw=0.9,pitch=0.6,zoom=1,drag=null;" +
             "  var groups=(DRAW&&DRAW.groups)||[];" +
+            "  var focusEquip='';" +
+            "  try{" +
+            "    var m=(location.search||'').match(/[?&]equip=([^&]*)/);" +
+            "    if(m&&m[1]) focusEquip=decodeURIComponent(m[1].replace(/\\+/g,' ')).toLowerCase();" +
+            "  }catch(e){}" +
             "  var utPick='';" +
             "  var pocPick='';" +
             "  var maxEquip=3;" +
@@ -952,7 +957,8 @@ namespace PocTrace.Core.Engine.Reporting
             "        var box=document.createElement('input');" +
             "        box.type='checkbox';" +
             "        box.value=String(i);" +
-            "        box.checked=i===0;" +
+            "        var title=((groups[i]&&groups[i].title)||'').toLowerCase();" +
+            "        box.checked=focusEquip?title===focusEquip:(i===0);" +
             "        box.onchange=function(){" +
             "          if(box.checked&&checkedCount()>maxEquip){" +
             "            box.checked=false;" +
