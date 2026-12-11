@@ -181,11 +181,22 @@ namespace PocTrace.Core.Engine.Reporting
             {
                 var groups = BuildGroups(details, cache);
                 sb.Append("<h1>Drawing</h1>");
-                sb.Append("<p class=\"hint\">드래그로 돌리고 휠로 확대합니다. 설비는 처음 1대만 켜지고 최대 3대입니다. UT와 POC로 배관을 좁힙니다. 오른쪽 위 육면체는 Top, Bottom, Front, Back, Left, Right입니다. 점 옆은 피팅 이름, 선 옆 숫자는 그 배관 길이입니다. 관경이 바뀌면 Ø로 표시합니다. TOF 옆은 Tag, NOZ 옆은 Connection Tag입니다.</p>");
-                sb.Append("<div class=\"draw-label\">설비 · 최대 3대</div>");
-                sb.Append("<div id=\"drawEquip\" class=\"draw-picks\"></div>");
-                sb.Append("<p class=\"draw-note\" id=\"drawNote\">처음에는 첫 설비만 보입니다.</p>");
-                sb.Append("<div class=\"draw-label\">UT</div>");
+                if (chineseUi)
+                {
+                    sb.Append("<p class=\"hint\">拖动旋转、滚轮缩放。线是插入点直线（非中心线）。线旁数字是 Cache 的 pipe.Length(m)，不是画面上的直线距离，所以视觉长短可能与数字不一致。右侧 POC STATUS 显示该 POC 路径配管合计长度。</p>");
+                    sb.Append("<div class=\"draw-label\">设备 · 最多 3 台</div>");
+                    sb.Append("<div id=\"drawEquip\" class=\"draw-picks\"></div>");
+                    sb.Append("<p class=\"draw-note\" id=\"drawNote\">默认只显示第一台设备。</p>");
+                    sb.Append("<div class=\"draw-label\">UT</div>");
+                }
+                else
+                {
+                    sb.Append("<p class=\"hint\">드래그로 돌리고 휠로 확대합니다. 선은 삽입점 직선(중심선 아님)입니다. 선 옆 숫자는 Cache의 pipe.Length(m)이며 화면 직선 거리가 아니어서 눈으로 본 길고 짧음과 숫자가 다를 수 있습니다. 오른쪽 POC STATUS는 그 POC 경로의 배관 길이 합입니다.</p>");
+                    sb.Append("<div class=\"draw-label\">설비 · 최대 3대</div>");
+                    sb.Append("<div id=\"drawEquip\" class=\"draw-picks\"></div>");
+                    sb.Append("<p class=\"draw-note\" id=\"drawNote\">처음에는 첫 설비만 보입니다.</p>");
+                    sb.Append("<div class=\"draw-label\">UT</div>");
+                }
                 sb.Append("<div id=\"drawUt\" class=\"draw-legend\"></div>");
                 sb.Append("<div class=\"draw-layout\"><div class=\"draw-stage\"><canvas id=\"draw3d\" width=\"1100\" height=\"720\"></canvas>");
                 sb.Append("<div class=\"viewdock\" id=\"viewDock\"><div class=\"cube-scene\"><div class=\"cube\" id=\"viewCube\">");
@@ -200,7 +211,7 @@ namespace PocTrace.Core.Engine.Reporting
                 sb.Append("<button type=\"button\" data-view=\"front\">Front</button><button type=\"button\" data-view=\"back\">Back</button>");
                 sb.Append("<button type=\"button\" data-view=\"left\">Left</button><button type=\"button\" data-view=\"right\">Right</button>");
                 sb.Append("</div></div></div>");
-                sb.Append("<div class=\"draw-side\"><h2>POC STATUS</h2><table><thead><tr><th>POC</th><th>Status</th></tr></thead><tbody id=\"drawStatusBody\"></tbody></table></div></div>");
+                sb.Append("<div class=\"draw-side\"><h2>POC STATUS</h2><table><thead><tr><th>POC</th><th>Status</th><th>Length(m)</th></tr></thead><tbody id=\"drawStatusBody\"></tbody></table></div></div>");
                 sb.Append("<script>");
                 sb.Append("var DRAW=");
                 AppendScene(sb, groups);
@@ -363,7 +374,8 @@ namespace PocTrace.Core.Engine.Reporting
         private static void DrawStatusTable(Graphics g, SketchGroup group, float x, float y, float w, Font font, Brush ink)
         {
             g.DrawString("POC", font, ink, x, y);
-            g.DrawString("Status", font, ink, x + w * 0.62f, y);
+            g.DrawString("Status", font, ink, x + w * 0.42f, y);
+            g.DrawString("m", font, ink, x + w * 0.78f, y);
             if (group.Rows == null)
                 return;
             using (var blue = new SolidBrush(Color.FromArgb(10, 132, 255)))
@@ -373,7 +385,8 @@ namespace PocTrace.Core.Engine.Reporting
                     float rowY = y + 18f + i * 16f;
                     var row = group.Rows[i];
                     g.DrawString(row.Poc ?? "", font, ink, x, rowY);
-                    g.DrawString(row.Status ?? "", font, blue, x + w * 0.62f, rowY);
+                    g.DrawString(row.Status ?? "", font, blue, x + w * 0.42f, rowY);
+                    g.DrawString(row.Len ?? "", font, ink, x + w * 0.78f, rowY);
                 }
             }
         }
@@ -427,7 +440,7 @@ namespace PocTrace.Core.Engine.Reporting
                 string pocName = PocName(result);
                 if (prev.HasValue)
                     AddNameOnce(group, prev.Value, StartCaption(result));
-                AddStatusRow(group, pocName, result.STATUS ?? "");
+                AddStatusRow(group, pocName, result.STATUS ?? "", FormatMeters(SumPipeLengthMeters(cache, result)));
                 double lastSizeMm = 0;
                 if (result.Steps != null)
                 {
@@ -436,6 +449,8 @@ namespace PocTrace.Core.Engine.Reporting
                         var step = result.Steps[i];
                         if (step == null)
                             continue;
+                        // 길이는 현재 스텝이 Pipe일 때만. 앞뒤 Pipe 길이를 빌려 붙이면
+                        // 짧은 직선에 긴 Length(또는 반대)가 붙어 화면과 숫자가 어긋난다.
                         string segmentUtRaw;
                         string lengthText;
                         double sizeMm;
@@ -515,15 +530,19 @@ namespace PocTrace.Core.Engine.Reporting
             return status + " " + extra;
         }
 
-        private static void AddStatusRow(SketchGroup group, string poc, string status)
+        private static void AddStatusRow(SketchGroup group, string poc, string status, string lengthText)
         {
             for (int i = 0; i < group.Rows.Count; i++)
             {
                 if (string.Equals(group.Rows[i].Poc, poc, StringComparison.Ordinal)
                     && string.Equals(group.Rows[i].Status, status, StringComparison.Ordinal))
+                {
+                    if (string.IsNullOrEmpty(group.Rows[i].Len) && !string.IsNullOrEmpty(lengthText))
+                        group.Rows[i].Len = lengthText;
                     return;
+                }
             }
-            group.Rows.Add(new SketchRow { Poc = poc, Status = status });
+            group.Rows.Add(new SketchRow { Poc = poc, Status = status, Len = lengthText ?? "" });
         }
 
         private static void FinishSketch(SketchGroup group)
@@ -631,8 +650,8 @@ namespace PocTrace.Core.Engine.Reporting
         }
 
         /// <summary>
-        /// 세그먼트 라벨은 배관 UT·길이만 쓴다. UT Group(StartPocUtilityGroup)으로 채우지 않는다.
-        /// 현재 스텝이 Pipe가 아니면 앞·뒤 Pipe를 찾아 그 UT·길이를 쓴다.
+        /// UT는 현재 Pipe가 없으면 앞·뒤 Pipe에서만 가져온다(UT Group 금지).
+        /// 길이는 현재 스텝이 Pipe일 때만 pipe.Length를 쓴다. 화면 직선 거리가 아니다.
         /// </summary>
         private static void ResolveSegmentPipeLabel(
             IGraphCache cache,
@@ -647,16 +666,20 @@ namespace PocTrace.Core.Engine.Reporting
             sizeMm = 0;
             if (steps == null || index < 0 || index >= steps.Count)
                 return;
+            string ignoreLen;
+            double ignoreSize;
             if (TryPipeLabel(cache, steps[index], out ut, out lengthText, out sizeMm))
                 return;
+            lengthText = "";
+            sizeMm = 0;
             for (int i = index + 1; i < steps.Count; i++)
             {
-                if (TryPipeLabel(cache, steps[i], out ut, out lengthText, out sizeMm))
+                if (TryPipeLabel(cache, steps[i], out ut, out ignoreLen, out ignoreSize))
                     return;
             }
             for (int i = index - 1; i >= 0; i--)
             {
-                if (TryPipeLabel(cache, steps[i], out ut, out lengthText, out sizeMm))
+                if (TryPipeLabel(cache, steps[i], out ut, out ignoreLen, out ignoreSize))
                     return;
             }
         }
@@ -683,6 +706,39 @@ namespace PocTrace.Core.Engine.Reporting
             sizeMm = pipe.PipeSizeMm > 0 ? pipe.PipeSizeMm : 0;
             lengthText = PipeLengthText(cache, step);
             return !string.IsNullOrEmpty(ut) || !string.IsNullOrEmpty(lengthText) || sizeMm > 0;
+        }
+
+        private static double SumPipeLengthMeters(IGraphCache cache, TraceResult result)
+        {
+            if (result == null || result.Steps == null || cache == null)
+                return 0;
+            double sum = 0;
+            for (int i = 0; i < result.Steps.Count; i++)
+            {
+                var step = result.Steps[i];
+                if (!IsPipeStep(step))
+                    continue;
+                PipeData pipe;
+                if (!cache.TryGetPipe(step.NodeId, out pipe) || pipe == null || pipe.Length <= 0)
+                    continue;
+                sum += PipeLengthMeters(cache, pipe);
+            }
+            return sum;
+        }
+
+        private static double PipeLengthMeters(IGraphCache cache, PipeData pipe)
+        {
+            if (pipe == null || pipe.Length <= 0)
+                return 0;
+            bool millimeters = cache == null || cache.DbName == null || !DdwLine.IsCacheKey(cache.DbName) || pipe.Length >= 100;
+            return millimeters ? pipe.Length / 1000.0 : pipe.Length;
+        }
+
+        private static string FormatMeters(double meters)
+        {
+            if (meters <= 0)
+                return "";
+            return meters.ToString("0.0", CultureInfo.InvariantCulture) + " m";
         }
 
         private static string PipeUt(IGraphCache cache, TraceResult result, TraceStep step)
@@ -773,9 +829,7 @@ namespace PocTrace.Core.Engine.Reporting
             PipeData pipe;
             if (!IsPipeStep(step) || cache == null || !cache.TryGetPipe(step.NodeId, out pipe) || pipe == null || pipe.Length <= 0)
                 return "";
-            bool millimeters = cache.DbName == null || !DdwLine.IsCacheKey(cache.DbName) || pipe.Length >= 100;
-            double meters = millimeters ? pipe.Length / 1000.0 : pipe.Length;
-            return meters.ToString("0.0", CultureInfo.InvariantCulture) + " m";
+            return FormatMeters(PipeLengthMeters(cache, pipe));
         }
 
         private static string SizeText(double millimeters)
@@ -891,7 +945,8 @@ namespace PocTrace.Core.Engine.Reporting
                         sb.Append(',');
                     var row = group.Rows[i];
                     sb.Append("{\"poc\":").Append(Json(row.Poc));
-                    sb.Append(",\"st\":").Append(Json(row.Status)).Append('}');
+                    sb.Append(",\"st\":").Append(Json(row.Status));
+                    sb.Append(",\"len\":").Append(Json(row.Len)).Append('}');
                 }
                 sb.Append("],\"marks\":[");
                 for (int i = 0; i < group.Markers.Count; i++)
@@ -1178,8 +1233,11 @@ namespace PocTrace.Core.Engine.Reporting
             "        var c=document.createElement('td');" +
             "        c.className=statusClass(r.st||'');" +
             "        c.textContent=r.st||'';" +
+            "        var d=document.createElement('td');" +
+            "        d.textContent=r.len||'';" +
             "        tr.appendChild(a);" +
             "        tr.appendChild(c);" +
+            "        tr.appendChild(d);" +
             "        body.appendChild(tr);" +
             "      });" +
             "    }" +
@@ -1316,6 +1374,7 @@ namespace PocTrace.Core.Engine.Reporting
         {
             public string Poc;
             public string Status;
+            public string Len;
         }
 
         private sealed class SketchSeg
