@@ -27,6 +27,21 @@ let pointer = null;
 let onSelect = null;
 let lowPower = true;
 let replayTimer = null;
+let connectionLines = [];
+let openPocIds = {};
+let objectMetaById = {};
+let isolateMode = false;
+let showConnections = true;
+let viewMode = "orbit";
+const COLOR_SELECT = 0x3db7e8;
+const COLOR_PATH = 0x3db7e8;
+const COLOR_PIPE = 0x8b98a8;
+const COLOR_EQ = 0x64748b;
+const COLOR_POC = 0x7dd3f0;
+const COLOR_OPEN = 0xe08a2c;
+const COLOR_SPARE = 0x14b8a6;
+const COLOR_SPARE_MATCH = 0xeab308;
+const COLOR_BG = 0x101c2c;
 
 function setStatus(text) {
   const el = document.getElementById("twinStatus");
@@ -82,6 +97,10 @@ function clearSceneContent() {
   meshById = {};
   selectedId = null;
   highlightIds = {};
+  connectionLines = [];
+  openPocIds = {};
+  objectMetaById = {};
+  isolateMode = false;
 }
 
 function loop() {
@@ -129,13 +148,77 @@ function onPointerDown(ev) {
 }
 
 function colorFor(objectId, objectType) {
-  if (selectedId && objectId === selectedId) return 0xf59e0b;
-  if (highlightIds[objectId]) return 0x22c55e;
-  if (objectType === "EQUIPMENT") return 0x64748b;
-  if (objectType === "POC") return 0x0ea5e9;
-  if (objectType === "SPARE") return 0x14b8a6;
-  if (objectType === "SPARE_MATCH") return 0xeab308;
-  return 0x94a3b8;
+  if (selectedId && objectId === selectedId) return COLOR_SELECT;
+  if (highlightIds[objectId]) return COLOR_PATH;
+  if (objectType === "EQUIPMENT") return COLOR_EQ;
+  if (objectType === "POC") {
+    if (openPocIds[objectId]) return COLOR_OPEN;
+    return COLOR_POC;
+  }
+  if (objectType === "SPARE") return COLOR_SPARE;
+  if (objectType === "SPARE_MATCH") return COLOR_SPARE_MATCH;
+  if (objectType === "PIPE") return COLOR_PIPE;
+  return COLOR_PIPE;
+}
+
+function relatedIdsFor(objectId) {
+  const keep = {};
+  if (!objectId) return keep;
+  keep[objectId] = true;
+  const meta = objectMetaById[objectId];
+  if (!meta) return keep;
+  if (meta.outlet1) keep["poc:" + meta.outlet1] = true;
+  if (meta.outlet2) keep["poc:" + meta.outlet2] = true;
+  if (meta.objectType === "POC" && meta.ownerObjectId) keep[meta.ownerObjectId] = true;
+  return keep;
+}
+
+function applyVisibility() {
+  const keep = isolateMode ? relatedIdsFor(selectedId) : null;
+  Object.keys(meshById).forEach(function (id) {
+    const m = meshById[id];
+    if (!m) return;
+    if (!isolateMode) {
+      m.visible = true;
+      return;
+    }
+    m.visible = !!(keep && keep[id]);
+  });
+  connectionLines.forEach(function (line) {
+    if (!line) return;
+    if (!showConnections) {
+      line.visible = false;
+      return;
+    }
+    if (!isolateMode) {
+      line.visible = true;
+      return;
+    }
+    const a = line.userData && line.userData.linkA;
+    const b = line.userData && line.userData.linkB;
+    line.visible = !!(keep && ((a && keep[a]) || (b && keep[b])));
+  });
+}
+
+function setViewMode(mode) {
+  viewMode = mode || "orbit";
+  if (!controls || !THREE) return;
+  if (viewMode === "pan") {
+    controls.enableRotate = false;
+    controls.enablePan = true;
+    controls.enableZoom = true;
+    controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
+  } else if (viewMode === "zoom") {
+    controls.enableRotate = false;
+    controls.enablePan = false;
+    controls.enableZoom = true;
+    controls.mouseButtons.LEFT = THREE.MOUSE.DOLLY;
+  } else {
+    controls.enableRotate = true;
+    controls.enablePan = true;
+    controls.enableZoom = true;
+    controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
+  }
 }
 
 function applyMaterials() {
@@ -149,6 +232,7 @@ function applyMaterials() {
 function selectObject(objectId, fire) {
   selectedId = objectId;
   applyMaterials();
+  applyVisibility();
   if (fire && typeof onSelect === "function") onSelect(objectId);
 }
 
@@ -202,7 +286,7 @@ function addBox(g, meta) {
   const geo = new THREE.BoxGeometry(g.sx || 800, g.sy || 800, g.sz || 800);
   const mat = new THREE.MeshStandardMaterial({
     color: colorFor(g.objectId, meta.objectType),
-    metalness: 0.1,
+    metalness: 0.35,
     roughness: 0.55
   });
   const mesh = new THREE.Mesh(geo, mat);
@@ -215,8 +299,8 @@ function addSphere(g, meta) {
   const geo = new THREE.SphereGeometry(r, 12, 10);
   const mat = new THREE.MeshStandardMaterial({
     color: colorFor(g.objectId, meta.objectType),
-    metalness: 0.05,
-    roughness: 0.45
+    metalness: 0.2,
+    roughness: 0.4
   });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.set(g.cx || 0, g.cy || 0, g.cz || 0);
@@ -233,8 +317,8 @@ function addCylinder(g, meta) {
   const geo = new THREE.CylinderGeometry(radius, radius, len, lowPower ? 8 : 12, 1, false);
   const mat = new THREE.MeshStandardMaterial({
     color: colorFor(g.objectId, meta.objectType),
-    metalness: 0.15,
-    roughness: 0.5
+    metalness: 0.72,
+    roughness: 0.32
   });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.copy(ax).add(bx).multiplyScalar(0.5);
@@ -248,7 +332,7 @@ function addLine(g, meta) {
   if (a.distanceTo(b) < 1e-3) return;
   const geo = new THREE.BufferGeometry().setFromPoints([a, b]);
   const mat = new THREE.LineDashedMaterial({
-    color: 0x64748b,
+    color: COLOR_OPEN,
     dashSize: 80,
     gapSize: 60,
     linewidth: 1
@@ -256,8 +340,9 @@ function addLine(g, meta) {
   const line = new THREE.Line(geo, mat);
   line.computeLineDistances();
   line.userData = meta || {};
+  line.visible = showConnections;
   if (rootGroup) rootGroup.add(line);
-  // lines are not selectable; keep out of meshById unless objectId is real scene id
+  connectionLines.push(line);
 }
 
 function addPrimitive(g, meta) {
@@ -289,20 +374,21 @@ function initHost(canvas) {
   renderer.setPixelRatio(lowPower ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(w, h, false);
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xf3f5f7);
+  scene.background = new THREE.Color(COLOR_BG);
   camera = new THREE.PerspectiveCamera(50, w / h, 1, 5e6);
   camera.position.set(3000, 3000, 3000);
   controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 1.0));
-  const dir = new THREE.DirectionalLight(0xffffff, 0.65);
+  scene.add(new THREE.HemisphereLight(0xdbe7f3, 0x1a2433, 0.95));
+  const dir = new THREE.DirectionalLight(0xffffff, 0.75);
   dir.position.set(1, 2, 1);
   scene.add(dir);
-  gridHelper = new THREE.GridHelper(20000, 20, 0x94a3b8, 0xcbd5e1);
+  gridHelper = new THREE.GridHelper(20000, 20, 0x3a4b61, 0x243244);
   scene.add(gridHelper);
   axesHelper = new THREE.AxesHelper(2000);
   axesHelper.visible = true;
   scene.add(axesHelper);
+  setViewMode("orbit");
   raycaster = new THREE.Raycaster();
   pointer = new THREE.Vector2();
   canvas.addEventListener("pointerdown", onPointerDown);
@@ -351,6 +437,20 @@ export function loadTwinScene(sceneDto) {
   scene.add(overlayGroup);
   scene.add(spaceGroup);
   const map = metaMap(sceneDto && sceneDto.objects);
+  objectMetaById = {};
+  Object.keys(map).forEach(function (id) {
+    const o = map[id];
+    objectMetaById[id] = {
+      objectType: o.objectType,
+      outlet1: o.outlet1,
+      outlet2: o.outlet2,
+      ownerObjectId: o.ownerObjectId || (o.ownerId ? "equipment:" + o.ownerId : null)
+    };
+  });
+  openPocIds = {};
+  ((sceneDto && sceneDto.healthIssues) || []).forEach(function (it) {
+    if (it && it.code === "open-poc" && it.objectId) openPocIds[it.objectId] = true;
+  });
   const geos = (sceneDto && sceneDto.geometry) || [];
   for (let i = 0; i < geos.length; i++) {
     const g = geos[i];
@@ -375,7 +475,13 @@ export function loadTwinScene(sceneDto) {
     };
     // Keep selectable id as base equipment/poc/pipe when possible
     if (g.objectId.indexOf(":owner-stub") > 0 || g.objectId.indexOf(":node-link") > 0) {
-      addLine(g, { objectId: null, objectType: "POC" });
+      const base = g.objectId.split(":").slice(0, 2).join(":");
+      addLine(g, {
+        objectId: null,
+        objectType: "POC",
+        linkA: base.indexOf("poc:") === 0 ? base : null,
+        linkB: base.indexOf("equipment:") === 0 ? base : null
+      });
       continue;
     }
     if (g.objectId.indexOf(":node-pos") > 0) {
@@ -383,7 +489,7 @@ export function loadTwinScene(sceneDto) {
       const r = Math.max(15, g.radius || 40);
       const geo = new THREE.SphereGeometry(r, 10, 8);
       const mat = new THREE.MeshStandardMaterial({
-        color: 0xf97316,
+        color: COLOR_OPEN,
         metalness: 0.05,
         roughness: 0.45
       });
@@ -400,6 +506,7 @@ export function loadTwinScene(sceneDto) {
       sourceType: meta.sourceType
     });
   }
+  applyVisibility();
   fitToRoot();
   const trust = sceneDto && sceneDto.coordinateSystem ? sceneDto.coordinateSystem.trust : "unverified";
   const partial = sceneDto && sceneDto.limits && sceneDto.limits.partialScene;
@@ -438,7 +545,7 @@ export function ensureTraceOverlay(traceDto) {
       if (len < 1e-3) continue;
       const radius = Math.max(5, (g.diameterMm || 50) * 0.5);
       const geo = new THREE.CylinderGeometry(radius, radius, len, 8, 1, false);
-      const mat = new THREE.MeshStandardMaterial({ color: 0x22c55e, metalness: 0.1, roughness: 0.45 });
+      const mat = new THREE.MeshStandardMaterial({ color: COLOR_PATH, metalness: 0.55, roughness: 0.35 });
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.copy(ax).add(bx).multiplyScalar(0.5);
       mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
@@ -450,7 +557,7 @@ export function ensureTraceOverlay(traceDto) {
     } else if (g.primitive === "sphere") {
       const r = Math.max(15, g.radius || 40);
       const geo = new THREE.SphereGeometry(r, 10, 8);
-      const mat = new THREE.MeshStandardMaterial({ color: 0x22c55e, metalness: 0.05, roughness: 0.4 });
+      const mat = new THREE.MeshStandardMaterial({ color: COLOR_PATH, metalness: 0.2, roughness: 0.4 });
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.set(g.cx || 0, g.cy || 0, g.cz || 0);
       mesh.userData = meta;
@@ -585,6 +692,24 @@ export function focusTwinObject(objectId) {
 
 export function selectTwinObject(objectId) {
   selectObject(objectId, false);
+}
+
+export function fitTwinView() {
+  fitToRoot();
+}
+
+export function setTwinViewMode(mode) {
+  setViewMode(mode);
+}
+
+export function setIsolateSelection(on) {
+  isolateMode = !!on;
+  applyVisibility();
+}
+
+export function setShowConnections(on) {
+  showConnections = on !== false;
+  applyVisibility();
 }
 
 export function resize() {

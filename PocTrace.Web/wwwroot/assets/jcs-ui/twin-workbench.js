@@ -45,6 +45,76 @@ export function createTwinWorkbench(deps) {
       (cs.note || "");
   }
 
+  function fmtCoord(n) {
+    if (n == null || n === "") return "";
+    const v = Number(n);
+    if (!isFinite(v)) return String(n);
+    return v.toFixed(1);
+  }
+
+  function geometryFor(objectId) {
+    if (!sceneDto || !sceneDto.geometry || !objectId) return null;
+    for (let i = 0; i < sceneDto.geometry.length; i++) {
+      const g = sceneDto.geometry[i];
+      if (g && g.objectId === objectId) return g;
+    }
+    return null;
+  }
+
+  function paintKpis(data) {
+    const limits = (data && data.limits) || {};
+    const health = (data && data.health) || {};
+    const setVal = function (id, val) {
+      if ($(id)) $(id).textContent = val == null || val === "" ? "—" : String(val);
+    };
+    if (!data) {
+      setVal("twinKpiPipes", "—");
+      setVal("twinKpiPocs", "—");
+      setVal("twinKpiOpen", "—");
+      setVal("twinKpiIssues", "—");
+      if ($("twinKpiPipesHint")) $("twinKpiPipesHint").textContent = "";
+      return;
+    }
+    setVal("twinKpiPipes", limits.pipeCount != null ? limits.pipeCount : "—");
+    setVal("twinKpiPocs", limits.pocCount != null ? limits.pocCount : "—");
+    setVal("twinKpiOpen", health.openPocCount != null ? health.openPocCount : 0);
+    setVal("twinKpiIssues", health.issueCount != null ? health.issueCount : 0);
+    if ($("twinKpiPipesHint")) {
+      $("twinKpiPipesHint").textContent = limits.partialScene ? t("twinKpiPartial") : "";
+    }
+  }
+
+  function paintTraceSummary(trace, health) {
+    const el = $("twinTraceSummary");
+    if (!el) return;
+    if (!trace) {
+      el.hidden = true;
+      el.innerHTML = "";
+      return;
+    }
+    const zh = lang() === "zh";
+    let pipeN = 0;
+    if (trace.visitedObjectIds) {
+      for (let i = 0; i < trace.visitedObjectIds.length; i++) {
+        if (String(trace.visitedObjectIds[i]).indexOf("pipe:") === 0) pipeN++;
+      }
+    }
+    el.hidden = false;
+    el.innerHTML =
+      "<strong>" +
+      esc(t("twinTraceSummary")) +
+      "</strong><br/>Branches " +
+      esc(trace.branchCount || 0) +
+      " · Pipes " +
+      esc(pipeN) +
+      " · Open POC " +
+      esc(health && health.openPocCount != null ? health.openPocCount : "—") +
+      " · " +
+      (zh ? "问题" : "Issues") +
+      " " +
+      esc(health && health.issueCount != null ? health.issueCount : "—");
+  }
+
   function paintDetail(obj) {
     const box = $("twinDetailCards");
     if (!box) return;
@@ -53,8 +123,29 @@ export function createTwinWorkbench(deps) {
       return;
     }
     const zh = lang() === "zh";
+    const oid = obj.objectId || null;
+    const geo = geometryFor(oid);
+    let coords = "";
+    if (geo && geo.primitive === "cylinder") {
+      coords =
+        fmtCoord(geo.x1) +
+        "," +
+        fmtCoord(geo.y1) +
+        "," +
+        fmtCoord(geo.z1) +
+        " → " +
+        fmtCoord(geo.x2) +
+        "," +
+        fmtCoord(geo.y2) +
+        "," +
+        fmtCoord(geo.z2);
+    } else if (geo && (geo.cx != null || geo.cy != null || geo.cz != null)) {
+      coords = fmtCoord(geo.cx) + "," + fmtCoord(geo.cy) + "," + fmtCoord(geo.cz);
+    } else if (obj.posX != null || obj.posY != null || obj.posZ != null) {
+      coords = fmtCoord(obj.posX) + "," + fmtCoord(obj.posY) + "," + fmtCoord(obj.posZ);
+    }
     const rows = [
-      ["ID", obj.objectId || obj.sourceId],
+      ["ID", obj.sourceId || obj.objectId],
       ["Type", obj.objectType],
       ["Tag", obj.tag],
       ["Name", obj.name],
@@ -62,6 +153,9 @@ export function createTwinWorkbench(deps) {
       ["Utility", obj.utility],
       [zh ? "内径mm" : "내경mm", obj.diameterInnerMm],
       [zh ? "长度" : "길이", obj.length],
+      [t("twinStartPoc"), obj.outlet1],
+      [t("twinEndPoc"), obj.outlet2],
+      [t("twinCoords"), coords ? coords + " · " + t("twinUnverified") : ""],
       ["Geometry", obj.geometryQuality],
       ["Approx", obj.isApproximate ? "Y" : "N"]
     ];
@@ -82,6 +176,19 @@ export function createTwinWorkbench(deps) {
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;");
+  }
+
+  function applyTreeFilter() {
+    const q = (($("twinTreeFilter") && $("twinTreeFilter").value) || "").trim().toLowerCase();
+    document.querySelectorAll("#twinTree .twin-tree-item").forEach(function (b) {
+      if (!q) {
+        b.hidden = false;
+        return;
+      }
+      const text = (b.textContent || "").toLowerCase();
+      const oid = (b.getAttribute("data-oid") || "").toLowerCase();
+      b.hidden = text.indexOf(q) < 0 && oid.indexOf(q) < 0;
+    });
   }
 
   function paintTree(tree) {
@@ -105,6 +212,7 @@ export function createTwinWorkbench(deps) {
     });
     html += "</div>";
     el.innerHTML = html;
+    applyTreeFilter();
   }
 
   function paintHealth(issues, health) {
@@ -343,8 +451,10 @@ export function createTwinWorkbench(deps) {
           (data.geometryLegend.ownerStub || "owner stub");
       }
     }
+    paintKpis(data);
     paintTree(data.tree);
     paintHealth(data.healthIssues, data.health);
+    paintTraceSummary(traceDto, data.health);
     paintDetail(data.equipment);
     if ($("twinPartialWarn")) $("twinPartialWarn").hidden = !(data.limits && data.limits.partialScene);
     if (api) api.loadTwinScene(data);
@@ -373,6 +483,7 @@ export function createTwinWorkbench(deps) {
     traceDto = data;
     if (api && api.ensureTraceOverlay) api.ensureTraceOverlay(data);
     paintBranches(data);
+    paintTraceSummary(data, sceneDto && sceneDto.health);
     if (api) api.highlightTrace(data);
     status(
       "Trace branches=" +
@@ -529,6 +640,15 @@ export function createTwinWorkbench(deps) {
     status("review pack saved · " + (data.cacheLabel || ""));
   }
 
+  function setToolMode(mode) {
+    ["twinOrbitBtn", "twinPanBtn", "twinZoomBtn"].forEach(function (id) {
+      const el = $(id);
+      if (!el) return;
+      el.classList.toggle("on", el.getAttribute("data-view-mode") === mode);
+    });
+    if (api && api.setTwinViewMode) api.setTwinViewMode(mode);
+  }
+
   function wire() {
     const tree = $("twinTree");
     if (tree) {
@@ -544,6 +664,11 @@ export function createTwinWorkbench(deps) {
         syncTreeSelection(oid);
       });
     }
+    if ($("twinTreeFilter")) {
+      $("twinTreeFilter").oninput = function () {
+        applyTreeFilter();
+      };
+    }
     if ($("twinSearchBtn")) $("twinSearchBtn").onclick = function () { searchEquipment().catch(function () { status(t("requestFail")); }); };
     if ($("twinSceneBtn")) $("twinSceneBtn").onclick = function () { openScene().catch(function () { status(t("requestFail")); }); };
     if ($("twinTraceBtn")) $("twinTraceBtn").onclick = function () { runTrace().catch(function () { status(t("requestFail")); }); };
@@ -552,7 +677,31 @@ export function createTwinWorkbench(deps) {
     if ($("twinSpareBtn")) $("twinSpareBtn").onclick = function () { spareOverlay().catch(function () { status(t("requestFail")); }); };
     if ($("twinReviewBtn")) $("twinReviewBtn").onclick = function () { exportReview().catch(function () { status(t("requestFail")); }); };
     if ($("twinAxesBtn")) $("twinAxesBtn").onclick = function () { if (api) api.setAxesVisible(true); };
-    if ($("twinFitBtn")) $("twinFitBtn").onclick = function () { if (api && sceneDto) api.loadTwinScene(sceneDto); };
+    if ($("twinOrbitBtn")) $("twinOrbitBtn").onclick = function () { setToolMode("orbit"); };
+    if ($("twinPanBtn")) $("twinPanBtn").onclick = function () { setToolMode("pan"); };
+    if ($("twinZoomBtn")) $("twinZoomBtn").onclick = function () { setToolMode("zoom"); };
+    if ($("twinFitBtn")) $("twinFitBtn").onclick = function () {
+      if (api && api.fitTwinView) api.fitTwinView();
+      else if (api && sceneDto) api.loadTwinScene(sceneDto);
+    };
+    if ($("twinIsolateBtn")) {
+      $("twinIsolateBtn").onclick = function () {
+        const btn = $("twinIsolateBtn");
+        const on = btn.getAttribute("aria-pressed") !== "true";
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+        btn.classList.toggle("on", on);
+        if (api && api.setIsolateSelection) api.setIsolateSelection(on);
+      };
+    }
+    if ($("twinConnBtn")) {
+      $("twinConnBtn").onclick = function () {
+        const btn = $("twinConnBtn");
+        const on = btn.getAttribute("aria-pressed") !== "true";
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+        btn.classList.toggle("on", on);
+        if (api && api.setShowConnections) api.setShowConnections(on);
+      };
+    }
     if ($("twinReplayPrev")) $("twinReplayPrev").onclick = function () {
       if (!replayBranch || !replayBranch.steps) return;
       replayStep = Math.max(0, replayStep - 1);

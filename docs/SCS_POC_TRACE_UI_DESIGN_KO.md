@@ -2,10 +2,10 @@
 
 | 항목 | 내용 |
 |------|------|
-| 상태 | **설계만**. 화면 HTML/CSS/JS는 이 문서로 바꾸지 않는다 |
+| 상태 | **1·2단계 코드 반영**. 3단계(Pipe ATM 미리보기 금속색)는 미구현 |
 | 대상 | `PocTrace.Web` `#panel-twin` (3D Twin). Pipe ATM·철거·노즐·설정 셸은 유지 |
 | 데이터 | 기존 `/api/twin/*` Scene·Trace·Health. GraphCache 포맷 불변 |
-| 확인 | Cloud VM에서 브라우저·SVDI 실기동 **하지 않음** |
+| 확인 | Cloud VM `node --check`만. **SVDI·WebGL 실기동 미검증** |
 
 요구 원문(영문 대시보드·CAD 뷰어·Trace 재생)을 단계로 읽고, 이미 확정된 셸·근사 3D·오프라인 규칙과 맞춰 구현 순서를 고정한다. 상세 기능 한계는 `docs/DIGITAL_TWIN_CAPABILITIES_KO.md`, 형상 계약은 `docs/DIGITAL_TWIN_FEASIBILITY_KO.md` §11.
 
@@ -223,9 +223,9 @@ Trace 모드: 좌측은 시작 Tag·`#twinBranches` 트리, 우측은 `branchCou
 | 단계 | 화면 | 파일 | 하지 않음 |
 |------|------|------|-----------|
 | 0 | 이 설계 | `docs/SCS_POC_TRACE_UI_DESIGN_KO.md`, 색인, 규칙 한 줄 | HTML/CSS/JS |
-| 1 | Twin 밀도·토큰·KPI·속성 행·경로 cyan | `index.html`의 `#panel-twin`만, `jcs-glass.css`, `twin-workbench.js`, `twin-viewer.js` 색 | 다른 패널, `history.html`, C# API |
-| 2 | 하단 타임라인, 트리 필터, Isolate, Show Connections | 같은 4파일 | Section, Measure |
-| 3 | Pipe ATM 미리보기 캔버스에 같은 금속색 | `#pipePreviewCanvas`와 그 CSS만 | Twin과 ATM을 한 화면으로 합치지 않음 |
+| 1 | Twin 밀도·토큰·KPI·속성 행·경로 cyan | **반영** — `#panel-twin`, `jcs-glass.css`, `twin-workbench.js`, `twin-viewer.js` | 다른 패널, `history.html`, C# API |
+| 2 | 하단 타임라인, 트리 필터, Isolate, Show Connections | **반영** — 같은 4파일. Section/Measure는 disabled | Section/Measure 동작 |
+| 3 | Pipe ATM 미리보기 캔버스에 같은 금속색 | 미구현 | Twin과 ATM을 한 화면으로 합치지 않음 |
 
 `TwinSceneBuilder.cs`, `PortalServer.cs`, GraphCache, TraceEngine은 1–2단계에서 수정하지 않는다. 속성 행은 이미 내려가는 JSON으로 그린다.
 

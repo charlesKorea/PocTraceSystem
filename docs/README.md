@@ -16,7 +16,7 @@
 | `INNOVATION_UPGRADE_PLAN_KO.md` | Innovation Upgrade 갭·단계·회귀 위험 |
 | `INNOVATION_UPGRADE_CHECKLIST_KO.md` | Twin P0/P1 검증 체크리스트 (P2 제외) |
 | `DIGITAL_TWIN_CAPABILITIES_KO.md` | Twin이 **지금** 제공하는 기능·한계 (Admin 전용) |
-| `SCS_POC_TRACE_UI_DESIGN_KO.md` | Twin 작업면 UI 설계 (토큰·배치·단계). **화면 미구현** |
+| `SCS_POC_TRACE_UI_DESIGN_KO.md` | Twin 작업면 UI 설계·1·2단계 구현 메모. 3단계(ATM) 미구현 |
 | `PIPE_WEB_UX_REDESIGN_REVIEW_KO.md` | Pipe 검수 ATM 위저드 UX 제안 1~7 적합성 검토 (코드 미수정) |
 | `../AGENTS.md` | Cursor Agent 진입점 |
 
