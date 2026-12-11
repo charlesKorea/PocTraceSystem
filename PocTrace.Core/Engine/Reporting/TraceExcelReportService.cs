@@ -461,8 +461,8 @@ namespace PocTrace.Core.Engine.Reporting
                         .Where(s => s == null || !string.Equals(s.Placement, BatchPlacement.Undesigned, StringComparison.Ordinal))
                         .OrderBy(x => x.EquipmentTag)
                         .ToList();
-                int row = WriteSummaryTable(ws, ordered, line, 1);
-                WriteNameParts(ws, ordered, row + 4);
+                // Summary는 상단 집계 표만. Name/Division 아래 표(WriteNameParts)는 넣지 않는다.
+                WriteSummaryTable(ws, ordered, line, 1);
                 ws.Cells.AutoFitColumns();
                 if (includeSketch)
                 {

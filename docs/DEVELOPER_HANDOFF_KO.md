@@ -102,7 +102,7 @@ GraphLoaderRepository → GraphCacheManager
 - 상위 2개 오류 추이: 최신 이력일 기준 최근 1개월; 1,000 이상 3.8k 형식.
 - **Spare Nozzle Hitmap / Nozzle Matching** (`x2_m`, GraphCache **v18**): 노즐 분석. Matching UT map·`TB_UTILITY_COMPATIBLE`·헤더 정렬·상태 필터·HTML top view. 콤비 부모+부속 POC 집계. 확정: `docs/SPARE_NOZZLE_KO.md`.
 - **Digital Twin**: Scene BFS가 Outlet뿐 아니라 배관 endpoint 역인덱스도 사용(DDW `connected_poc_id`). Open POC는 진짜 미연결만 warn/info. Journey는 Trace 없으면 자동 Trace 후 재생.
-- **Pipe Web ATM 위저드**: Cache→Tag(batch)→원형 Progress→KPI Summary→이슈표→geometry-preview. 결과저장=`D:\HookupResult_{user}_yyyyMMdd` + `jHook_Summary_{user}_{n}_yyMMdd_HHmmss`. SVDI 미검증.
+- **Pipe Web ATM 위저드**: Cache→Tag(batch)→원형 Progress→KPI Summary→이슈표→HTML 3D. 결과저장=`D:\HookupResult_{user}_yyyyMMdd`에 설비별 `jHook_{EQ}_{건설코드}_{user}_yyyyMMdd_HHmmss` + Summary 1개(Name/Division 표 없음). 미배치·미설계는 개별 파일 제외. SVDI 미검증.
 - **Twin UI 1·2단계**: `docs/SCS_POC_TRACE_UI_DESIGN_KO.md`. `#panel-twin` navy/cyan·KPI·속성·하단 Replay·트리 필터·Isolate/Connections. 근사 형상·API 불변. SVDI WebGL **미검증**.
 
 ### DDW SQL / 캐시 연구

@@ -72,7 +72,14 @@ namespace PocTrace.Core.Engine.Reporting
             picture.SetPosition(2, 0, 0, 0);
         }
 
-        public static void WriteHtml(string path, IList<EquipmentTraceSummary> summaries, string line, IList<TraceResult> details, IGraphCache cache, bool drawing)
+        public static void WriteHtml(
+            string path,
+            IList<EquipmentTraceSummary> summaries,
+            string line,
+            IList<TraceResult> details,
+            IGraphCache cache,
+            bool drawing,
+            bool chineseUi = false)
         {
             bool ddw = false;
             if (summaries != null)
@@ -87,7 +94,7 @@ namespace PocTrace.Core.Engine.Reporting
                 }
             }
             var sb = new StringBuilder();
-            sb.Append("<!DOCTYPE html><html lang=\"ko\"><head><meta charset=\"utf-8\" />");
+            sb.Append("<!DOCTYPE html><html lang=\"").Append(chineseUi ? "zh" : "ko").Append("\"><head><meta charset=\"utf-8\" />");
             sb.Append("<title>Summary</title><style>");
             sb.Append("body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Malgun Gothic',sans-serif;background:#f4f4f6;color:#1c1c1e;margin:28px;}");
             sb.Append("table{border-collapse:collapse;background:#fff;margin:0 0 28px;}");
@@ -198,7 +205,7 @@ namespace PocTrace.Core.Engine.Reporting
                 sb.Append("var DRAW=");
                 AppendScene(sb, groups);
                 sb.Append(";");
-                sb.Append(ViewerScript);
+                sb.Append(BuildViewerScript(chineseUi));
                 sb.Append("</script>");
             }
             sb.Append("</body></html>");
@@ -416,7 +423,7 @@ namespace PocTrace.Core.Engine.Reporting
                 }
                 Point3? prev = Locate(cache, result.StartNodeGUID);
                 Point3? last = prev;
-                string carryUt = result.StartPocUtilityGroup ?? "";
+                string carryUt = "";
                 string pocName = PocName(result);
                 if (prev.HasValue)
                     AddNameOnce(group, prev.Value, StartCaption(result));
@@ -429,11 +436,12 @@ namespace PocTrace.Core.Engine.Reporting
                         var step = result.Steps[i];
                         if (step == null)
                             continue;
-                        string ut = PipeUt(cache, result, step);
-                        if (!string.IsNullOrEmpty(ut))
-                            carryUt = ut;
-                        double sizeMm = PipeSizeOf(cache, step);
-                        string lengthText = PipeLengthText(cache, step);
+                        string segmentUtRaw;
+                        string lengthText;
+                        double sizeMm;
+                        ResolveSegmentPipeLabel(cache, result.Steps, i, out segmentUtRaw, out lengthText, out sizeMm);
+                        if (!string.IsNullOrEmpty(segmentUtRaw))
+                            carryUt = segmentUtRaw;
                         string sizeChange = "";
                         if (sizeMm > 0 && lastSizeMm > 0 && Math.Abs(sizeMm - lastSizeMm) >= 0.5)
                             sizeChange = SizeText(lastSizeMm) + "→" + SizeText(sizeMm);
@@ -450,7 +458,7 @@ namespace PocTrace.Core.Engine.Reporting
                         }
                         if (prev.HasValue && segments < MaxSegments && Apart(prev.Value, point.Value))
                         {
-                            string segmentUt = Short(carryUt);
+                            string segmentUt = Short(string.IsNullOrEmpty(segmentUtRaw) ? carryUt : segmentUtRaw);
                             group.Segments.Add(new SketchSeg
                             {
                                 X1 = prev.Value.X, Y1 = prev.Value.Y, Z1 = prev.Value.Z,
@@ -622,16 +630,71 @@ namespace PocTrace.Core.Engine.Reporting
             return Math.Abs(a.X - b.X) > 0.05f || Math.Abs(a.Y - b.Y) > 0.05f || Math.Abs(a.Z - b.Z) > 0.05f;
         }
 
+        /// <summary>
+        /// 세그먼트 라벨은 배관 UT·길이만 쓴다. UT Group(StartPocUtilityGroup)으로 채우지 않는다.
+        /// 현재 스텝이 Pipe가 아니면 앞·뒤 Pipe를 찾아 그 UT·길이를 쓴다.
+        /// </summary>
+        private static void ResolveSegmentPipeLabel(
+            IGraphCache cache,
+            IList<TraceStep> steps,
+            int index,
+            out string ut,
+            out string lengthText,
+            out double sizeMm)
+        {
+            ut = "";
+            lengthText = "";
+            sizeMm = 0;
+            if (steps == null || index < 0 || index >= steps.Count)
+                return;
+            if (TryPipeLabel(cache, steps[index], out ut, out lengthText, out sizeMm))
+                return;
+            for (int i = index + 1; i < steps.Count; i++)
+            {
+                if (TryPipeLabel(cache, steps[i], out ut, out lengthText, out sizeMm))
+                    return;
+            }
+            for (int i = index - 1; i >= 0; i--)
+            {
+                if (TryPipeLabel(cache, steps[i], out ut, out lengthText, out sizeMm))
+                    return;
+            }
+        }
+
+        private static bool TryPipeLabel(
+            IGraphCache cache,
+            TraceStep step,
+            out string ut,
+            out string lengthText,
+            out double sizeMm)
+        {
+            ut = "";
+            lengthText = "";
+            sizeMm = 0;
+            if (!IsPipeStep(step))
+                return false;
+            PipeData pipe;
+            if (cache == null || !cache.TryGetPipe(step.NodeId, out pipe) || pipe == null)
+                return false;
+            if (!string.IsNullOrEmpty(pipe.UtilityName))
+                ut = pipe.UtilityName;
+            else if (!string.IsNullOrEmpty(step.NodeName))
+                ut = step.NodeName;
+            sizeMm = pipe.PipeSizeMm > 0 ? pipe.PipeSizeMm : 0;
+            lengthText = PipeLengthText(cache, step);
+            return !string.IsNullOrEmpty(ut) || !string.IsNullOrEmpty(lengthText) || sizeMm > 0;
+        }
+
         private static string PipeUt(IGraphCache cache, TraceResult result, TraceStep step)
         {
-            if (step.NodeType == null || step.NodeType.IndexOf("Pipe", StringComparison.OrdinalIgnoreCase) < 0)
+            if (!IsPipeStep(step))
                 return "";
             PipeData pipe;
             if (cache != null && cache.TryGetPipe(step.NodeId, out pipe) && pipe != null && !string.IsNullOrEmpty(pipe.UtilityName))
                 return pipe.UtilityName;
             if (!string.IsNullOrEmpty(step.NodeName))
                 return step.NodeName;
-            return result.StartPocUtilityGroup ?? "";
+            return "";
         }
 
         private static readonly string[] LineColors =
@@ -881,7 +944,14 @@ namespace PocTrace.Core.Engine.Reporting
             }
         }
 
-        private const string ViewerScript =
+        private static string JsUi(bool chineseUi, string ko, string zh)
+        {
+            return Json(chineseUi ? zh : ko);
+        }
+
+        private static string BuildViewerScript(bool chineseUi)
+        {
+            return
             "(function(){" +
             "  var cv=document.getElementById('draw3d');" +
             "  if(!cv)return;" +
@@ -896,6 +966,10 @@ namespace PocTrace.Core.Engine.Reporting
             "  var utPick='';" +
             "  var pocPick='';" +
             "  var maxEquip=3;" +
+            "  var UI={emptyPipe:" + JsUi(chineseUi, "표시할 배관이 없습니다.", "没有可显示的配管。") +
+            ",limit3:" + JsUi(chineseUi, "한 번에 3대까지 고를 수 있습니다.", "一次最多可选 3 台。") +
+            ",noEquip:" + JsUi(chineseUi, "설비 선택이 없습니다.", "未选择设备。") +
+            ",maxTogether:" + JsUi(chineseUi, "최대 3대까지 함께 볼 수 있습니다.", "最多可同时查看 3 台。") + "};" +
             "  var equip=document.getElementById('drawEquip');" +
             "  var legend=document.getElementById('drawUt');" +
             "  var note=document.getElementById('drawNote');" +
@@ -935,19 +1009,23 @@ namespace PocTrace.Core.Engine.Reporting
             "  }" +
             "  function say(text){ if(note) note.textContent=text; }" +
             "  if(equip){" +
-            "    btn(equip,'전체 선택',false,function(){" +
+            "    btn(equip," + JsUi(chineseUi, "전체 선택", "全选") + ",false,function(){" +
             "      var list=boxes();" +
             "      for(var i=0;i<list.length;i++) list[i].checked=i<maxEquip;" +
             "      pocPick='';" +
-            "      say(list.length>maxEquip?'앞 3대만 켰습니다. 한 번에 3대까지입니다.':'선택한 설비를 모두 켰습니다.');" +
+            "      say(list.length>maxEquip?" +
+            JsUi(chineseUi, "앞 3대만 켰습니다. 한 번에 3대까지입니다.", "仅打开前 3 台。一次最多 3 台。") +
+            ":" +
+            JsUi(chineseUi, "선택한 설비를 모두 켰습니다.", "已打开所选设备。") +
+            ");" +
             "      renderLegend();" +
             "      draw();" +
             "    });" +
-            "    btn(equip,'전체 해제',false,function(){" +
+            "    btn(equip," + JsUi(chineseUi, "전체 해제", "全不选") + ",false,function(){" +
             "      var list=boxes();" +
             "      for(var i=0;i<list.length;i++) list[i].checked=false;" +
             "      pocPick='';" +
-            "      say('설비 선택이 없습니다.');" +
+            "      say(" + JsUi(chineseUi, "설비 선택이 없습니다.", "未选择设备。") + ");" +
             "      renderLegend();" +
             "      draw();" +
             "    });" +
@@ -962,11 +1040,11 @@ namespace PocTrace.Core.Engine.Reporting
             "        box.onchange=function(){" +
             "          if(box.checked&&checkedCount()>maxEquip){" +
             "            box.checked=false;" +
-            "            say('한 번에 3대까지 고를 수 있습니다.');" +
+            "            say(UI.limit3);" +
             "            return;" +
             "          }" +
             "          pocPick='';" +
-            "          say(checkedCount()===0?'설비 선택이 없습니다.':'최대 3대까지 함께 볼 수 있습니다.');" +
+            "          say(checkedCount()===0?UI.noEquip:UI.maxTogether);" +
             "          renderLegend();" +
             "          draw();" +
             "        };" +
@@ -1108,7 +1186,7 @@ namespace PocTrace.Core.Engine.Reporting
             "    if(!items.segs.length&&!items.marks.length){" +
             "      ctx.fillStyle='#6e6e73';" +
             "      ctx.font='16px sans-serif';" +
-            "      ctx.fillText('표시할 배관이 없습니다.',24,40);" +
+            "      ctx.fillText(UI.emptyPipe,24,40);" +
             "      return;" +
             "    }" +
             "    var b=bounds(items);" +
@@ -1127,8 +1205,7 @@ namespace PocTrace.Core.Engine.Reporting
             "        ctx.fillText(s.ch,a.x+8,a.y-8);" +
             "      }" +
             "      var dx=c.x-a.x,dy=c.y-a.y,pix=Math.sqrt(dx*dx+dy*dy);" +
-            "      if(pix<28)return;" +
-            "      if(s.ut){" +
+            "      if(pix>=24&&s.ut){" +
             "        var size=Math.max(11,Math.min(18,pix/7));" +
             "        ctx.font=size+'px sans-serif';" +
             "        var tw=ctx.measureText(s.ut).width,th=size+4;" +
@@ -1146,12 +1223,13 @@ namespace PocTrace.Core.Engine.Reporting
             "          ctx.fillText(s.ut,tx,ty+size);" +
             "        }" +
             "      }" +
-            "      if(!s.len)return;" +
-            "      ctx.font='600 11px sans-serif';" +
-            "      var lw=ctx.measureText(s.len).width;" +
-            "      var lx=(a.x+c.x)/2-lw/2, ly=(a.y+c.y)/2+6;" +
-            "      ctx.fillStyle='#6e6e73';" +
-            "      ctx.fillText(s.len,lx,ly+11);" +
+            "      if(pix>=18&&s.len){" +
+            "        ctx.font='600 11px sans-serif';" +
+            "        var lw=ctx.measureText(s.len).width;" +
+            "        var lx=(a.x+c.x)/2-lw/2, ly=(a.y+c.y)/2+6;" +
+            "        ctx.fillStyle='#6e6e73';" +
+            "        ctx.fillText(s.len,lx,ly+11);" +
+            "      }" +
             "    });" +
             "    ctx.font='600 12px sans-serif';" +
             "    items.marks.forEach(function(m){" +
@@ -1211,6 +1289,7 @@ namespace PocTrace.Core.Engine.Reporting
             "  },{passive:false});" +
             "  draw();" +
             "})();";
+        }
 
         private struct Point3
         {

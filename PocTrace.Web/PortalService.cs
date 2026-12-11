@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
@@ -25,6 +26,7 @@ using PocTrace.NozzleTrace.Jobs;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using OfficeOpenXml;
+using OfficeOpenXml.Style;
 using Serilog;
 
 namespace PocTrace.Web
@@ -540,6 +542,11 @@ namespace PocTrace.Web
                 _services.ExcelReport.SaveSingleFileReport(
                     path, results, _services.CacheManager, job.WriteHtml, null, job.WritePipe, job.WriteBom,
                     writeDrawingSheet: false);
+                for (int i = 0; i < summaries.Count; i++)
+                {
+                    if (summaries[i] != null && KeepsEquipExcel(summaries[i]))
+                        summaries[i].ExcelFilePath = path;
+                }
 
                 lock (_gate)
                 {
@@ -637,11 +644,12 @@ namespace PocTrace.Web
                                 sketchRows.AddRange(results);
                             if (BatchPlacement.KeepsIndividualExcel(results))
                             {
+                                string equipPath = Path.Combine(outputDir, UniqueFileName(
+                                    outputDir,
+                                    Path.GetFileNameWithoutExtension(TraceExcelFileName(job.Db, tag)),
+                                    ".xlsx"));
                                 _services.ExcelReport.SaveSingleFileReport(
-                                    Path.Combine(outputDir, UniqueFileName(
-                                        outputDir,
-                                        Path.GetFileNameWithoutExtension(TraceExcelFileName(job.Db, tag)),
-                                        ".xlsx")),
+                                    equipPath,
                                     results,
                                     _services.CacheManager,
                                     job.WriteHtml,
@@ -649,6 +657,11 @@ namespace PocTrace.Web
                                     job.WritePipe,
                                     job.WriteBom,
                                     writeDrawingSheet: false);
+                                for (int pi = 0; pi < part.Count; pi++)
+                                {
+                                    if (part[pi] != null && KeepsEquipExcel(part[pi]))
+                                        part[pi].ExcelFilePath = equipPath;
+                                }
                                 savedFiles++;
                             }
                         }
@@ -1417,7 +1430,8 @@ namespace PocTrace.Web
             if (safe.Length > 40) safe = safe.Substring(0, 40);
             string path = Path.Combine(JobDirectory(job), "equip-" + safe + ".html");
             bool ddw = DdwLine.IsCacheKey(job.Db);
-            TraceSketch.WriteHtml(path, summaries, job.Db, results, _services.CacheManager, ddw);
+            bool zh = IsChineseUi();
+            TraceSketch.WriteHtml(path, summaries, job.Db, results, _services.CacheManager, ddw, zh);
             return path;
         }
 
@@ -1430,21 +1444,28 @@ namespace PocTrace.Web
                 .Where(IsIssueSummaryRow)
                 .OrderByDescending(s => s.TotalLength)
                 .ToList();
+            bool zh = IsChineseUi();
             ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
             using (var package = new ExcelPackage())
             {
                 var ws = package.Workbook.Worksheets.Add("Issues");
-                string[] headers =
-                {
-                    "EQ Code", "Result", "설비수량", "POC", "Issues", "Length(m)", "설계자", "Company"
-                };
+                string[] headers = zh
+                    ? new[] { "EQ Code", "Result", "设备数量", "POC", "Issues", "Length(m)", "设计者", "Company" }
+                    : new[] { "EQ Code", "Result", "설비수량", "POC", "Issues", "Length(m)", "설계자", "Company" };
                 for (int i = 0; i < headers.Length; i++)
-                    ws.Cells[1, i + 1].Value = headers[i];
+                {
+                    var cell = ws.Cells[1, i + 1];
+                    cell.Value = headers[i];
+                    cell.Style.Font.Bold = true;
+                    cell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    cell.Style.Fill.BackgroundColor.SetColor(Color.LightGray);
+                    cell.Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                }
                 int r = 2;
                 foreach (var s in rows)
                 {
                     ws.Cells[r, 1].Value = s.EquipmentTag;
-                    ws.Cells[r, 2].Value = s.CheckResult;
+                    ws.Cells[r, 2].Value = LocalizePlacement(s.CheckResult, zh);
                     ws.Cells[r, 3].Value = s.EquipmentCount;
                     ws.Cells[r, 4].Value = s.TotalPocCount;
                     ws.Cells[r, 5].Value = s.CountERR;
@@ -1453,7 +1474,10 @@ namespace PocTrace.Web
                     ws.Cells[r, 8].Value = s.LatestCompanyName;
                     r++;
                 }
-                ws.Cells.AutoFitColumns();
+                int lastRow = Math.Max(1, r - 1);
+                ws.View.FreezePanes(2, 1);
+                ExcelLook.Table(ws, 1, 1, lastRow, headers.Length);
+                ws.Cells[1, 1, lastRow, headers.Length].AutoFitColumns();
                 return package.GetAsByteArray();
             }
         }
@@ -1478,7 +1502,7 @@ namespace PocTrace.Web
             {
                 defaultDirectory = dir,
                 userName = CurrentUser(),
-                namingHint = "jHook_Summary_{user}_{count}_yyMMdd_HHmmss"
+                namingHint = "jHook_{eq}_{code}_{user}_yyyyMMdd_HHmmss + jHook_Summary_{user}_{count}_yyyyMMdd_HHmmss"
             };
         }
 
@@ -1509,18 +1533,59 @@ namespace PocTrace.Web
             // 클라이언트 directory는 무시. 항상 HookupResult_{user}_yyyyMMdd 자동 생성.
             string targetDir = ShellIo.AutoHookupResultDirectory(CurrentUser(), create: true);
             ShellIo.EnsureWritableDirectory(targetDir);
-            string baseName = BuildJHookSummaryBaseName(job);
+            string stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+            string user = SafeFilePart(CurrentUser(), 40);
+            if (string.IsNullOrEmpty(user) || user == "-")
+                user = "USER";
+            var summaries = (job.Summaries ?? new List<EquipmentTraceSummary>())
+                .Where(s => s != null)
+                .ToList();
+            var equipRows = summaries.Where(KeepsEquipExcel).ToList();
+            string summaryBase = SafeFile("jHook_Summary_" + user + "_" + equipRows.Count + "_" + stamp);
             var saved = new List<object>();
             lock (_gate)
             {
                 if (excel)
                 {
-                    if (string.IsNullOrEmpty(job.ExcelPath) || !File.Exists(job.ExcelPath))
+                    foreach (var row in equipRows)
+                    {
+                        string src = ResolveEquipExcelPath(job, row);
+                        if (string.IsNullOrEmpty(src) || !File.Exists(src))
+                            continue;
+                        string code = SafeFilePart(row.UploadConstructionCode, 40);
+                        string destName = SafeFile(
+                            "jHook_" + SafeFilePart(row.EquipmentTag, 40) + "_" + code + "_" + user + "_" + stamp) + ".xlsx";
+                        string dest = ShellIo.CopyArtifact(src, targetDir, destName);
+                        saved.Add(new { kind = "excel-equip", path = dest, fileName = Path.GetFileName(dest) });
+                    }
+
+                    if (summaries.Count == 0 && !string.IsNullOrEmpty(job.ExcelPath) && File.Exists(job.ExcelPath))
+                    {
+                        // 요약 행이 아직 없으면 기존 Summary/단건 파일을 summary로만 복사
+                        string dest = ShellIo.CopyArtifact(job.ExcelPath, targetDir, summaryBase + ".xlsx");
+                        saved.Add(new { kind = "excel", path = dest, fileName = Path.GetFileName(dest) });
+                    }
+                    else if (summaries.Count > 0)
+                    {
+                        string summaryPath = Path.Combine(targetDir, summaryBase + ".xlsx");
+                        _services.ExcelReport.SaveBatchSummaryReport(
+                            summaryPath,
+                            summaries,
+                            job.Db,
+                            includeSketch: false,
+                            details: null,
+                            cache: null,
+                            upload: job.UploadRows,
+                            writeDrawingSheet: false);
+                        saved.Add(new { kind = "excel", path = summaryPath, fileName = Path.GetFileName(summaryPath) });
+                        job.ExcelPath = summaryPath;
+                    }
+                    else
+                    {
                         throw new PortalInputException(Msg(
                             "Excel 파일이 아직 없습니다.",
                             "Excel 文件还不存在。"));
-                    string dest = ShellIo.CopyArtifact(job.ExcelPath, targetDir, baseName + ".xlsx");
-                    saved.Add(new { kind = "excel", path = dest, fileName = Path.GetFileName(dest) });
+                    }
                 }
                 if (html)
                 {
@@ -1528,7 +1593,7 @@ namespace PocTrace.Web
                         throw new PortalInputException(Msg(
                             "HTML 요약이 아직 없습니다. Option에서 HTML을 켠 뒤 Trace하세요.",
                             "HTML 摘要还不存在。请在 Option 中开启 HTML 后再 Trace。"));
-                    string dest = ShellIo.CopyArtifact(job.HtmlPath, targetDir, baseName + ".html");
+                    string dest = ShellIo.CopyArtifact(job.HtmlPath, targetDir, summaryBase + ".html");
                     saved.Add(new { kind = "html", path = dest, fileName = Path.GetFileName(dest) });
                 }
                 job.OutputDirectory = targetDir;
@@ -1537,27 +1602,71 @@ namespace PocTrace.Web
             {
                 ok = true,
                 directory = targetDir,
-                baseName = baseName,
+                baseName = summaryBase,
                 files = saved
             };
         }
 
-        /// <summary>jHook_Summary_{licenseUser}_{설비수}_yyMMdd_HHmmss (확장자 제외).</summary>
-        private string BuildJHookSummaryBaseName(JobRecord job)
+        private static bool KeepsEquipExcel(EquipmentTraceSummary summary)
         {
-            string user = SafeFilePart(CurrentUser(), 40);
-            if (string.IsNullOrEmpty(user) || user == "-")
-                user = "USER";
-            int count = JobEquipmentCount(job);
-            string stamp = DateTime.Now.ToString("yyMMdd_HHmmss");
-            return SafeFile("jHook_Summary_" + user + "_" + count + "_" + stamp);
+            if (summary == null)
+                return false;
+            if (string.Equals(summary.Placement, BatchPlacement.Unplaced, StringComparison.Ordinal))
+                return false;
+            if (string.Equals(summary.Placement, BatchPlacement.Undesigned, StringComparison.Ordinal))
+                return false;
+            return !string.IsNullOrWhiteSpace(summary.EquipmentTag);
+        }
+
+        private static string ResolveEquipExcelPath(JobRecord job, EquipmentTraceSummary row)
+        {
+            if (row != null && !string.IsNullOrEmpty(row.ExcelFilePath) && File.Exists(row.ExcelFilePath))
+                return row.ExcelFilePath;
+            if (job == null)
+                return null;
+            if (!string.IsNullOrEmpty(job.ExcelPath) && File.Exists(job.ExcelPath)
+                && (job.Summaries == null || job.Summaries.Count(KeepsEquipExcel) <= 1))
+                return job.ExcelPath;
+            string dir = job.OutputDirectory;
+            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir) || row == null)
+                return null;
+            string safe = SafeFilePart(row.EquipmentTag, 24);
+            foreach (string file in Directory.GetFiles(dir, "*.xlsx"))
+            {
+                string name = Path.GetFileName(file);
+                if (string.Equals(name, "Summary.xlsx", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (name.IndexOf("jHook_Summary_", StringComparison.OrdinalIgnoreCase) >= 0)
+                    continue;
+                if (name.IndexOf(safe, StringComparison.OrdinalIgnoreCase) >= 0)
+                    return file;
+            }
+            return null;
+        }
+
+        private static bool IsChineseUi()
+        {
+            return string.Equals(WebLocalStore.Pick("ko", "zh"), "zh", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string LocalizePlacement(string value, bool zh)
+        {
+            if (string.IsNullOrEmpty(value) || !zh)
+                return value ?? "";
+            if (string.Equals(value, BatchPlacement.Unplaced, StringComparison.Ordinal))
+                return "未布置设备";
+            if (string.Equals(value, BatchPlacement.Undesigned, StringComparison.Ordinal))
+                return "未设计布置设备";
+            if (string.Equals(value, BatchPlacement.IntegrityIssue, StringComparison.Ordinal))
+                return "设备匹配错误";
+            return value;
         }
 
         private static int JobEquipmentCount(JobRecord job)
         {
             if (job == null) return 0;
             if (job.Summaries != null && job.Summaries.Count > 0)
-                return job.Summaries.Count;
+                return job.Summaries.Count(KeepsEquipExcel);
             if (job.ResultCount > 0)
                 return job.ResultCount;
             if (job.EqpTraced > 0)
