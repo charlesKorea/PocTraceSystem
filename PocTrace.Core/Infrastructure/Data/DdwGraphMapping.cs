@@ -32,6 +32,8 @@ namespace PocTrace.Core.Infrastructure.Data
     {
         public Guid InstanceId { get; set; }
         public string Name { get; set; }
+        /// <summary>TB_MODELTEMPLATES.DISPLAY_NM (카탈로그명). Cap·QCode에 사용.</summary>
+        public string DisplayNm { get; set; }
         public string Tag { get; set; }
         public string ConstructionCode { get; set; }
         public string BimId { get; set; }
@@ -355,12 +357,13 @@ namespace PocTrace.Core.Infrastructure.Data
                         ModelType = row.ModelType ?? 0,
                         DivisionName = row.DivisionName ?? "",
                         Tag = FirstFilled(row.Tag, Lookup(tags, row.InstanceId)),
-                        Name = row.Name ?? "",
+                        Name = FirstFilled(row.DisplayNm, row.Name),
                         Type = type,
                         Division = row.DivisionType ?? 0,
                         Sub1Name = row.Sub1Name ?? "",
                         Sub2Name = row.Sub2Name ?? "",
-                        QCode = row.FamilyKey ?? "",
+                        // Cap·BOM: family_key(fitting)보다 DISPLAY_NM(blind-mf-flange_…)을 둔다.
+                        QCode = FirstFilled(row.DisplayNm, row.FamilyKey),
                         ConstructionCode = FirstFilled(row.ConstructionCode, Lookup(constructions, row.InstanceId)),
                         BimId = bim,
                         PosX = NormalizeCoord(row.PosX),

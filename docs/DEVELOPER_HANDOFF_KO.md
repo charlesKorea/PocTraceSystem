@@ -85,8 +85,9 @@ GraphLoaderRepository → GraphCacheManager
 
 ### Trace Cap (S5D·DDW)
 
-- blind+flange Cap: `DdwCapRule.IsBlindFlange` 공유. S5D `IsCapName`·DDW `DdwCapRule.IsCap` 모두 적용. 구 `bulk-057` 하드코딩 일반화.
-- S5D만 ING 사후보정에도 blind+flange → Cap. DDW는 진입/`IsCapName` 경로로 Cap. SVDI 실기동 **미검증**.
+- blind+flange Cap: `DdwCapRule.IsBlindFlange` 공유. Name·QCode 모두 검사.
+- DDW 원인: `INSTANCE_NM`(bulk-060)이 Name이면 Cap 실패 → Loop ING. **DISPLAY_NM 우선**으로 Name/QCode 저장 (`DdwSql`/`DdwGraphMapping`). **Admin DDW Cache 재생성 필수**.
+- ING 사후보정: blind+flange는 S5D·DDW 공통. 그 외 S5D 보정은 S5D만. SVDI **미검증**.
 
 ### Excel / 결과서
 

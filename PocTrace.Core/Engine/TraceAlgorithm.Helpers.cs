@@ -109,10 +109,21 @@ namespace PocTrace.Core.Engine.Logic
             return enqueued;
         }
 
-        private bool IsCapName(string targetNodeName, string targetDiv, string targetSubDiv1, string targetSubDiv2)
+        private bool IsCapName(string targetNodeName, string targetDiv, string targetSubDiv1, string targetSubDiv2, string qCode = null)
         {
             if (IsDdwLine())
-                return DdwCapRule.IsCap(targetNodeName, targetDiv, targetSubDiv1, targetSubDiv2);
+            {
+                // Name(DISPLAY_NM) 또는 QCode(카탈로그)에서 Cap / blind+flange 판정.
+                // 구 캐시는 Name=INSTANCE_NM(bulk-060)이라 QCode·재캐시 후 DISPLAY_NM이 필요하다.
+                if (DdwCapRule.IsCap(targetNodeName, targetDiv, targetSubDiv1, targetSubDiv2))
+                    return true;
+                if (DdwCapRule.IsBlindFlange(qCode) || DdwCapRule.IsCap(qCode ?? "", targetDiv, targetSubDiv1, targetSubDiv2))
+                {
+                    LogDetailed("    └─ ⚠️ [IsCapName/DDW] CAP (QCode/catalog): {QCode}", qCode ?? "");
+                    return true;
+                }
+                return false;
+            }
             if (string.IsNullOrEmpty(targetNodeName)) return false;
             if (targetNodeName.IndexOf("TEE", StringComparison.OrdinalIgnoreCase) >= 0) return false;
             if (targetNodeName.IndexOf("Nozzle", StringComparison.OrdinalIgnoreCase) >= 0 &&
@@ -121,7 +132,7 @@ namespace PocTrace.Core.Engine.Logic
             if (targetDiv.IndexOf("equipment", StringComparison.OrdinalIgnoreCase) >= 0) return false;            
 
             // Blind Flange 피팅(예: blind-kf-flange_sus_nw50 / 구 bulk-057)은 Cap 마감.
-            // 이름에 blind 와 flange 가 같이 있으면 Cap으로 본다.
+            // 이름(또는 QCode)에 blind 와 flange 가 같이 있으면 Cap으로 본다.
             var isCap = string.Equals(targetNodeName, "기타", StringComparison.OrdinalIgnoreCase) 
                    || targetNodeName.IndexOf("Valve Box 80A_B_Valve Box", StringComparison.OrdinalIgnoreCase) >= 0 //26.04.16 WENM03 case
                    || targetNodeName.IndexOf("cap", StringComparison.OrdinalIgnoreCase) >= 0
@@ -130,6 +141,7 @@ namespace PocTrace.Core.Engine.Logic
                    || targetNodeName.IndexOf("vac-012", StringComparison.OrdinalIgnoreCase) >= 0 //x1 taam03 kf-flange cap마감 처리
                    || targetNodeName.IndexOf("vac-013", StringComparison.OrdinalIgnoreCase) >= 0 //x1 slbm01 kf-flange cap마감 처리
                    || IsBlindFlangeCapName(targetNodeName)
+                   || IsBlindFlangeCapName(qCode)
                    || (targetNodeName.IndexOf("nw25", StringComparison.OrdinalIgnoreCase) >= 0 && targetNodeName.IndexOf("pot", StringComparison.OrdinalIgnoreCase) >= 0)
                    ;
 

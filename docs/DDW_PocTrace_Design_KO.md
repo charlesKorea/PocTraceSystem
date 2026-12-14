@@ -76,7 +76,7 @@ id 열은 `varbinary(16)`이다. 조회 결과는 `TRY_CONVERT(uniqueidentifier,
 
 `DdwRules`에 두는 것.
 
-- Cap은 이름, division, subdivision_1, subdivision_2 중 하나에 `cap`이 있거나, 이름에 **blind와 flange가 함께** 있고, division 세 칸에 `equipment`가 없을 때다 (`DdwCapRule`). 기타·vac 등 S5D 전용 이름 목록과 ING→Cap 보정은 쓰지 않는다.
+- Cap은 이름·QCode·division 세 칸에 `cap`이 있거나, 이름/QCode에 **blind와 flange가 함께** 있고 `equipment`가 없을 때다 (`DdwCapRule`). 노드 Name은 **DISPLAY_NM 우선**(INSTANCE_NM=`bulk-060`이면 Cap 실패·Loop ING). 기타·vac 등 S5D 전용 목록은 쓰지 않는다. blind+flange ING→Cap 보정은 DDW에도 적용.
 - `bim_yn = 0`은 추적하는 2차 훅업 배관이다. `bim_yn = 1`은 BIM에서 들어온 노즐과 덕트다. 이 값을 Cap이나 설비 스위치로 쓰지 않는다.
 - 설비는 division, subdivision_1, subdivision_2가 S5D 설비 어휘일 때다. `model_type` 50594049만으로 설비를 만들지 않는다. 건설코드에 delete 글자가 있으면 철거로 보고 제외한다. 당분간 그 행은 없을 것으로 본다.
 - 노즐, Takeoff, 연결 POC 속성은 2절의 시험 도구 규칙이다.
@@ -127,7 +127,7 @@ id 열은 `varbinary(16)`이다. 조회 결과는 `TRY_CONVERT(uniqueidentifier,
 |---|---|---|
 | `PocTrace.Core/Infrastructure/Data/DdwSql.cs` | live는 `version_sequence`. 길이는 `length2`. 배관은 `poc_template_id = 0` | 추적 엔진의 Cap과 Water는 아직 이 쿼리를 규칙으로 쓰지 않는다 |
 | `DdwGraphMapping.cs` | 배관 끝은 배관 id 집합으로 본다. Tag와 건설코드는 속성 | `bim_yn`은 캐시 필드가 아니다. 규칙은 이 문서에만 있다 |
-| `TraceAlgorithm` Cap, ING, Takeoff | DDW Cap은 이름·division의 `cap` 또는 이름 blind+flange(`DdwCapRule`). Water와 MainLine은 S5D만 탄다. DDW Takeoff POC는 TOF로 끝낸다 | DDW에서는 Water, MainLine을 호출하지 않는다 |
+| `TraceAlgorithm` Cap, ING, Takeoff | DDW Cap은 Name/QCode(`DISPLAY_NM` 우선)·division의 `cap` 또는 blind+flange. Water와 MainLine은 S5D만. DDW Takeoff는 TOF | DDW Cache 재생성 후 Cap 검증 |
 | 캐시 폴더 | 예전에 `ddw_x2m` 예시 | 라인 이름은 `x2_m` |
 
 ## 8. 확인이 남은 것

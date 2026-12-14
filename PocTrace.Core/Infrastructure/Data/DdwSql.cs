@@ -22,7 +22,10 @@ namespace PocTrace.Core.Infrastructure.Data
 
         public static string SelectModels(string quotedDb, SchemaKind kind)
         {
-            string name = "COALESCE(NULLIF(" + Text("mi.INSTANCE_NM", 512) + ", N''), " + Text("mt.DISPLAY_NM", 512) + ")";
+            // Cap/BOM은 카탈로그명(DISPLAY_NM=blind-mf-flange_…)이 필요하다.
+            // INSTANCE_NM(bulk-060 등)을 우선하면 Cap 판정이 실패하고 Loop ING가 난다.
+            string name = "COALESCE(NULLIF(" + Text("mt.DISPLAY_NM", 512) + ", N''), " + Text("mi.INSTANCE_NM", 512) + ")";
+            string displayNm = Text("mt.DISPLAY_NM", 512);
             string tag = "CAST(NULL AS nvarchar(512))";
             string construction = "CAST(NULL AS nvarchar(512))";
             string bim = "CAST(NULL AS nvarchar(512))";
@@ -47,6 +50,7 @@ namespace PocTrace.Core.Infrastructure.Data
 SELECT
     " + GuidOf("mi.INSTANCE_ID") + @" AS InstanceId,
     " + name + @" AS Name,
+    " + displayNm + @" AS DisplayNm,
     " + tag + @" AS Tag,
     " + construction + @" AS ConstructionCode,
     " + bim + @" AS BimId,

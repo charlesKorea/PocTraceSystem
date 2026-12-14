@@ -41,7 +41,7 @@ POC → Pipe → … → Takeoff?
 | 9 | SP-POCUT | 검수 | POCUT상이 · STATUS=NOZ | PZ&lt;5400: GO2→O2 상이. PZ≥5400: PO2→O2 상이 | 층별 O2 매핑 | `PocUtMismatchRule` | 동명 |
 | 10 | SP-FIXRESOLVE | 검수 | FixResolve · EQP | Division에 Equipment 없음, 또는 동일 StartPoc 분기 1개이고 S.GUID=T.GUID | 자기회귀/비설비 | `FixResolveRule` | 동명 |
 | 11 | SP-HOOKUP | Hookup | Main/Sub + Exhaust/Vac | Expected Hookup vs DynProps (파이프라인 외 고정 Rule) | MISSING/MISMATCH 등 | `HookupValidationService` | 동명 |
-| 12 | SP-BLIND-FLANGE-CAP | Trace 엔진 (S5D·DDW) | 피팅 이름에 **blind**와 **flange**가 함께 포함 (대소문자 무시). 예: `blind-kf-flange_sus_nw50` | S5D `IsCapName` / DDW `DdwCapRule.IsCap` → STATUS=**CAP**. S5D만 ING 사후보정에도 동일 조건 | 구 `bulk-057` 하드코딩 대체 · 판정은 `DdwCapRule.IsBlindFlange` 공유 | Cap 종단 | `DdwCapRule` / `TraceAlgorithm.Helpers` |
+| 12 | SP-BLIND-FLANGE-CAP | Trace 엔진 (S5D·DDW) | Name 또는 QCode에 **blind**와 **flange** 동시 포함. DDW는 `DISPLAY_NM`(예: `blind-mf-flange_sus_nw100`)을 Name/QCode에 둠. `INSTANCE_NM`만 보면 `bulk-060` → Loop ING | `IsCapName`(Name+QCode) → **CAP**. ING 사후보정도 Name/QCode | 구 캐시는 Admin **DDW Cache 재생성** 필요 | Cap 종단 | `DdwSql` Name=DISPLAY_NM 우선, `DdwCapRule` |
 
 ---
 

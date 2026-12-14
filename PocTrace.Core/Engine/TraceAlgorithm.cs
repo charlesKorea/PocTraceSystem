@@ -202,9 +202,9 @@ namespace PocTrace.Core.Engine.Logic
                             continue; 
                         }
 
-                        if (IsCapName(nodeName, division, sub1, sub2))
+                        if (IsCapName(nodeName, division, sub1, sub2, qCode))
                         {
-                            LogDetailed("  🌟 [특수] IsCapName 감지! CAP으로 강제 종료. ({Name})", nodeName);
+                            LogDetailed("  🌟 [특수] IsCapName 감지! CAP으로 강제 종료. ({Name}, QCode:{QCode})", nodeName, qCode);
                             var step = new TraceStep { StepIndex = currentSteps.Count + 1, NodeId = nodeId, NodeName = nodeName, NodeType = nodeType.ToString() };
                             currentSteps.Add(step);
                             results.Add(CreateResult(startEquipTag, startPoc, EndPointType.Cap, ValidationStatus.Match, currentSteps, currentLen, $"Cap({nodeName})", targetPoc.InstanceId));
@@ -517,51 +517,59 @@ namespace PocTrace.Core.Engine.Logic
             }
 
             int changedValveCount = 0;
-            if (!DdwLine.IsCacheKey(_cache.DbName))
             foreach (var r in results.Where(x => x.STATUS == "ING"))
             {
                 var lastStep = r.Steps.LastOrDefault();
-                if (lastStep != null)
-                {
-                    string targetSub1 = _cache.GetSubdivision1(lastStep.NodeId) ?? "";
-                    string targetSub2 = _cache.GetSubdivision2(lastStep.NodeId) ?? "";
-                    string targetName = _cache.GetNodeName(lastStep.NodeId) ?? "";
+                if (lastStep == null) continue;
 
-                    if (targetName.IndexOf("미사용", StringComparison.OrdinalIgnoreCase) >= 0 && 
-                        targetName.IndexOf("POC", StringComparison.OrdinalIgnoreCase) >= 0 && 
-                        targetSub1.Equals("기타", StringComparison.OrdinalIgnoreCase))
-                    {
-                        LogDetailed($"  🔧 [보정] 이름 내 미사용 POC (기타) 조건으로 ING 데이터를 CAP으로 로 변경했습니다. 부합조건:{targetName} {targetSub1}");
-                        r.EndType = EndPointType.Cap;
-                        changedValveCount++;
-                    }
-                    else if (targetName.IndexOf("마감", StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        LogDetailed($"  🔧 [보정] 이름 내 마감 조건으로 ING 데이터를 CAP으로 로 변경했습니다. 부합조건:{targetName}");
-                        r.EndType = EndPointType.Cap;
-                        changedValveCount++;
-                    }
-                    else if (targetName.IndexOf("END", StringComparison.OrdinalIgnoreCase) >= 0 //26.04.16 END 이름에 있어야 보정 의미 있음
-                        && targetSub1.Equals("FLANGE", StringComparison.OrdinalIgnoreCase)  
-                        && targetSub2.Equals("KF FLANGE", StringComparison.OrdinalIgnoreCase))
-                    {
-                        LogDetailed($"  🔧 [보정] SubDivision 내 FLANGE/KF FLANGE 조건으로 ING 데이터를 CAP으로 로 변경했습니다. 부합조건:{targetSub1} {targetSub2}");
-                        r.EndType = EndPointType.Cap;
-                        changedValveCount++;
-                    }
-                    else if (IsBlindFlangeCapName(targetName))
-                    {
-                        LogDetailed($"  🔧 [보정] 이름 내 blind+flange 조건으로 ING 데이터를 CAP으로 변경했습니다. 부합조건:{targetName}");
-                        r.EndType = EndPointType.Cap;
-                        changedValveCount++;
-                    }
-                    else if (targetSub1.Equals("기타", StringComparison.OrdinalIgnoreCase) 
-                        && targetName.IndexOf("TEE_BOX", StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        LogDetailed($"  🔧 [보정] SubDivision 내 기타 + 이름 내 TEE_BOX 조건으로 ING 데이터를 NOZ 로 변경했습니다. 부합조건:{targetSub1} {targetName}");
-                        r.EndType = EndPointType.Nozzle;
-                        changedValveCount++;
-                    }
+                string targetSub1 = _cache.GetSubdivision1(lastStep.NodeId) ?? "";
+                string targetSub2 = _cache.GetSubdivision2(lastStep.NodeId) ?? "";
+                string targetName = _cache.GetNodeName(lastStep.NodeId) ?? "";
+                string targetQCode = !string.IsNullOrEmpty(lastStep.QCode)
+                    ? lastStep.QCode
+                    : (_cache.GetQCode(lastStep.NodeId) ?? "");
+
+                // DDW·S5D 공통: Name 또는 QCode(DISPLAY_NM)에 blind+flange → Cap
+                // (DDW에서 Name=bulk-060, 카탈로그=blind-mf-flange_… 인 경우 QCode로 보정)
+                if (IsBlindFlangeCapName(targetName) || IsBlindFlangeCapName(targetQCode))
+                {
+                    LogDetailed($"  🔧 [보정] blind+flange 조건으로 ING→CAP. Name:{targetName} QCode:{targetQCode}");
+                    r.EndType = EndPointType.Cap;
+                    changedValveCount++;
+                    continue;
+                }
+
+                if (DdwLine.IsCacheKey(_cache.DbName))
+                    continue;
+
+                if (targetName.IndexOf("미사용", StringComparison.OrdinalIgnoreCase) >= 0 && 
+                    targetName.IndexOf("POC", StringComparison.OrdinalIgnoreCase) >= 0 && 
+                    targetSub1.Equals("기타", StringComparison.OrdinalIgnoreCase))
+                {
+                    LogDetailed($"  🔧 [보정] 이름 내 미사용 POC (기타) 조건으로 ING 데이터를 CAP으로 로 변경했습니다. 부합조건:{targetName} {targetSub1}");
+                    r.EndType = EndPointType.Cap;
+                    changedValveCount++;
+                }
+                else if (targetName.IndexOf("마감", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    LogDetailed($"  🔧 [보정] 이름 내 마감 조건으로 ING 데이터를 CAP으로 로 변경했습니다. 부합조건:{targetName}");
+                    r.EndType = EndPointType.Cap;
+                    changedValveCount++;
+                }
+                else if (targetName.IndexOf("END", StringComparison.OrdinalIgnoreCase) >= 0 //26.04.16 END 이름에 있어야 보정 의미 있음
+                    && targetSub1.Equals("FLANGE", StringComparison.OrdinalIgnoreCase)  
+                    && targetSub2.Equals("KF FLANGE", StringComparison.OrdinalIgnoreCase))
+                {
+                    LogDetailed($"  🔧 [보정] SubDivision 내 FLANGE/KF FLANGE 조건으로 ING 데이터를 CAP으로 로 변경했습니다. 부합조건:{targetSub1} {targetSub2}");
+                    r.EndType = EndPointType.Cap;
+                    changedValveCount++;
+                }
+                else if (targetSub1.Equals("기타", StringComparison.OrdinalIgnoreCase) 
+                    && targetName.IndexOf("TEE_BOX", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    LogDetailed($"  🔧 [보정] SubDivision 내 기타 + 이름 내 TEE_BOX 조건으로 ING 데이터를 NOZ 로 변경했습니다. 부합조건:{targetSub1} {targetName}");
+                    r.EndType = EndPointType.Nozzle;
+                    changedValveCount++;
                 }
             }
 

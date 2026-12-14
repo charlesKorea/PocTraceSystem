@@ -52,9 +52,10 @@ namespace PocTrace.Core.Engine.Logic
             int blockedByVisitedCount = 0;
             string lastEmptyPocName = "Unknown";
 
+            string ownerQCode = _cache.GetQCode(currentPoc.OwnerId) ?? "";
             if (allPocs.Count == 0)
             {
-                bool isCapName = IsCapName(nodeName, targetDiv, targetSub1, targetSub2); 
+                bool isCapName = IsCapName(nodeName, targetDiv, targetSub1, targetSub2, ownerQCode); 
                 if (isCapName)
                 {
                     LogDetailed("    └─ 🛑 Cap으로 정상 마감");
@@ -151,9 +152,10 @@ namespace PocTrace.Core.Engine.Logic
             {
                 var emptyPoc = allPocs.FirstOrDefault(p => !p.Outlet.HasValue);
                 lastEmptyPocName = emptyPoc?.PocName ?? "Unknown";
-                bool isCapName = IsCapName(nodeName, targetDiv, targetSub1, targetSub2);
+                bool isCapName = IsCapName(nodeName, targetDiv, targetSub1, targetSub2, ownerQCode);
                 if (isCapName)
                 {
+                    LogDetailed("    └─ 🛑 Cap으로 정상 마감 (전진 불가·blind flange 등). Node:{Name} QCode:{QCode}", nodeName, ownerQCode);
                     results.Add(CreateResult(startTag, startPoc, EndPointType.Cap, ValidationStatus.Match, currentSteps, currentLen, $"Cap({nodeName})", currentPoc.InstanceId));
                 }
                 else
