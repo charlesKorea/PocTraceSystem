@@ -83,7 +83,7 @@ namespace PocTrace.Web
                         shared: true,
                         outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
                     .CreateLogger();
-                MemoryLoadLog.Initialize(JHookLog.EnsureRoot(), forcePath: JHookLog.LogicFilePath);
+                MemoryLoadLog.Initialize(JHookLog.EnsureRoot());
                 Log.Information("License ok user={User} group={Group} extra={Extra} version={Ver} log={Log}",
                     lic.UserName, lic.Group, PocTraceLicense.CanUseExtraTools(lic),
                     TraceAppVersion.Display(), JHookLog.LogicFilePath);

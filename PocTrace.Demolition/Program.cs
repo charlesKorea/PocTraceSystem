@@ -76,7 +76,7 @@ namespace PocTrace.Demolition
             shared: true,
             outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
           .CreateLogger();
-        MemoryLoadLog.Initialize(JHookLog.EnsureRoot(), forcePath: JHookLog.LogicFilePath);
+        MemoryLoadLog.Initialize(JHookLog.EnsureRoot());
         if (use != null)
           use.SetLicenseUser(lic.UserName);
         string maintKo;

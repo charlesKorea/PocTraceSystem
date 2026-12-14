@@ -169,6 +169,9 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 | Web 실행 로그 | exe `\log\web-yyyyMMdd.log`만. `open\` 삭제. 7일 지난 로그 시작 시 삭제. |
 | config | `AppConfigBootstrap`: `config\{exe}.config` 우선. `db.secret`·`memory-load.path.txt`는 `config\`. `user_settings.json`은 LocalAppData. |
 | 업데이트 중 | `Y:\jHook\Maintenance.lock` → 비Admin Web/UI/철거/노즐 팝업 후 종료. Admin 통과. |
+| jHook 업무 로그 | `D:\jHookLog\jHooklog_{user}_yyMMdd.log` — `stage=` MemoryLoad 진단은 `memory-load_*.log`로 분리. |
+| Excel 저장 | 설비 1대면 Summary.xlsx 생략(개별만). Pipe 날배관 `S: Model Name`=`pipe`. |
+| DDW Hookup | vac/exhaust Main·Sub → Poc `Issue Type=훅업넘버 미입력`(또는 불일치), Feedback=표준 양식. |
 | assets | three/leaflet 바이너리 Git 생략. `docs/ASSETS_OFFLINE_KO.md`. |
 | 미배치 0/0 | `EquipmentSummaryBuilder`에서 미배치·미설계는 설비/POC 수량 0. |
 | 미배치 원인 | `TraceEngine.LogPlacementMiss` → jHookLog. `model_type=50594049`+`sub1=environment`는 Fitting으로 잘못 분류되던 문제 → Classify 순서 수정 + `IsRealEquipment`가 ModelType 설비 코드 인정(구캐시). |

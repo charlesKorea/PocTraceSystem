@@ -34,7 +34,37 @@ namespace PocTrace.Core.Infrastructure.Diagnostics
             {
                 lock (Gate)
                 {
-                    if (_stream != null && string.IsNullOrEmpty(forcePath))
+                    string nextPath;
+                    if (!string.IsNullOrWhiteSpace(forcePath))
+                    {
+                        nextPath = forcePath;
+                    }
+                    else
+                    {
+                        if (string.IsNullOrWhiteSpace(logDirectory))
+                            logDirectory = JHookLog.EnsureRoot();
+                        Directory.CreateDirectory(logDirectory);
+                        // 업무 로그(jHooklog_*)와 분리. stage= 진단은 memory-load 파일만 쓴다.
+                        nextPath = Path.Combine(
+                            logDirectory,
+                            "memory-load_" + JHookLog.SafeName(JHookLog.LicenseUser) + "_"
+                            + LogRetention.ShortDayStamp() + ".log");
+                    }
+
+                    if (IsJHookBusinessLogPath(nextPath))
+                    {
+                        // jHooklog 업무 로그에 stage= 줄을 섞지 않는다.
+                        if (_stream != null)
+                        {
+                            try { _stream.Dispose(); } catch { }
+                            _stream = null;
+                        }
+                        _path = null;
+                        return;
+                    }
+
+                    if (_stream != null
+                        && string.Equals(_path, nextPath, StringComparison.OrdinalIgnoreCase))
                         return;
 
                     if (_stream != null)
@@ -43,24 +73,10 @@ namespace PocTrace.Core.Infrastructure.Diagnostics
                         _stream = null;
                     }
 
-                    if (!string.IsNullOrWhiteSpace(forcePath))
-                    {
-                        _path = forcePath;
-                        string parent = Path.GetDirectoryName(_path);
-                        if (!string.IsNullOrEmpty(parent))
-                            Directory.CreateDirectory(parent);
-                    }
-                    else
-                    {
-                        if (string.IsNullOrWhiteSpace(logDirectory))
-                            logDirectory = JHookLog.EnsureRoot();
-
-                        Directory.CreateDirectory(logDirectory);
-                        _path = Path.Combine(
-                            logDirectory,
-                            "jHooklog_" + JHookLog.SafeName(JHookLog.LicenseUser) + "_"
-                            + LogRetention.ShortDayStamp() + ".log");
-                    }
+                    _path = nextPath;
+                    string parent = Path.GetDirectoryName(_path);
+                    if (!string.IsNullOrEmpty(parent))
+                        Directory.CreateDirectory(parent);
                     RotateIfHuge(_path);
                     _builder = new StringBuilder(4096);
                     _stream = OpenStream(_path);
@@ -81,6 +97,8 @@ namespace PocTrace.Core.Infrastructure.Diagnostics
             {
                 lock (Gate)
                 {
+                    if (string.IsNullOrEmpty(_path) || IsJHookBusinessLogPath(_path))
+                        return;
                     EnsureOpen();
                     Emit(FormatLine(stage, detail));
                 }
@@ -88,6 +106,14 @@ namespace PocTrace.Core.Infrastructure.Diagnostics
             catch
             {
             }
+        }
+
+        private static bool IsJHookBusinessLogPath(string path)
+        {
+            if (string.IsNullOrEmpty(path))
+                return false;
+            string name = Path.GetFileName(path) ?? "";
+            return name.StartsWith("jHooklog_", StringComparison.OrdinalIgnoreCase);
         }
 
         public static void Fail(string source, Exception ex)

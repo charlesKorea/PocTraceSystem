@@ -673,7 +673,8 @@ namespace PocTrace.Web
 
                 token.ThrowIfCancellationRequested();
                 string summaryPath = null;
-                if (summaries.Count > 0)
+                var keepSummaries = summaries.Where(KeepsEquipExcel).ToList();
+                if (keepSummaries.Count > 1)
                 {
                     SetPhase(job, "summary", 93, 98, Msg("요약 Excel 저장 중", "正在保存汇总 Excel"));
                     summaryPath = Path.Combine(outputDir, "Summary.xlsx");
@@ -682,6 +683,24 @@ namespace PocTrace.Web
                         writeDrawingSheet: false);
                     if (job.WriteHtml)
                         job.HtmlPath = Path.ChangeExtension(summaryPath, ".html");
+                }
+                else if (job.WriteHtml && keepSummaries.Count == 1 && sketchRows != null && sketchRows.Count > 0)
+                {
+                    // 1대: Summary.xlsx 없이 HTML Drawing만 남긴다.
+                    SetPhase(job, "summary", 93, 98, Msg("HTML Drawing 저장 중", "正在保存 HTML Drawing"));
+                    summaryPath = Path.Combine(outputDir, "Summary.html");
+                    var ordered = summaries
+                        .Where(s => s == null || !string.Equals(s.Placement, BatchPlacement.Undesigned, StringComparison.Ordinal))
+                        .OrderBy(x => x.EquipmentTag)
+                        .ToList();
+                    TraceSketch.WriteHtml(
+                        summaryPath,
+                        ordered,
+                        job.Db,
+                        sketchRows,
+                        _services.CacheManager,
+                        DdwLine.IsCacheKey(job.Db));
+                    job.HtmlPath = summaryPath;
                 }
 
                 lock (_gate)
@@ -1559,18 +1578,29 @@ namespace PocTrace.Web
                     }
                     else if (summaries.Count > 0)
                     {
-                        string summaryPath = Path.Combine(targetDir, summaryBase + ".xlsx");
-                        _services.ExcelReport.SaveBatchSummaryReport(
-                            summaryPath,
-                            summaries,
-                            job.Db,
-                            includeSketch: false,
-                            details: null,
-                            cache: null,
-                            upload: job.UploadRows,
-                            writeDrawingSheet: false);
-                        saved.Add(new { kind = "excel", path = summaryPath, fileName = Path.GetFileName(summaryPath) });
-                        job.ExcelPath = summaryPath;
+                        // 설비 1대면 Summary.xlsx 생략. 개별 jHook_{EQ}_… 만 둔다.
+                        if (equipRows.Count > 1)
+                        {
+                            string summaryPath = Path.Combine(targetDir, summaryBase + ".xlsx");
+                            _services.ExcelReport.SaveBatchSummaryReport(
+                                summaryPath,
+                                summaries,
+                                job.Db,
+                                includeSketch: false,
+                                details: null,
+                                cache: null,
+                                upload: job.UploadRows,
+                                writeDrawingSheet: false);
+                            saved.Add(new { kind = "excel", path = summaryPath, fileName = Path.GetFileName(summaryPath) });
+                            job.ExcelPath = summaryPath;
+                        }
+                        else if (equipSaved > 0)
+                        {
+                            // 단건: 방금 쓴 개별 엑셀을 job 경로로 둔다.
+                            var last = equipRows[0];
+                            if (!string.IsNullOrEmpty(last.ExcelFilePath))
+                                job.ExcelPath = last.ExcelFilePath;
+                        }
                         if (equipRows.Count > 0 && equipSaved == 0)
                         {
                             throw new PortalInputException(Msg(

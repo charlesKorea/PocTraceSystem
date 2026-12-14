@@ -666,21 +666,34 @@ namespace PocTrace.Core.Engine.Reporting
             sizeMm = 0;
             if (steps == null || index < 0 || index >= steps.Count)
                 return;
-            string ignoreLen;
-            double ignoreSize;
+            string neighborUt;
+            string neighborLen;
+            double neighborSize;
             if (TryPipeLabel(cache, steps[index], out ut, out lengthText, out sizeMm))
                 return;
-            lengthText = "";
-            sizeMm = 0;
             for (int i = index + 1; i < steps.Count; i++)
             {
-                if (TryPipeLabel(cache, steps[i], out ut, out ignoreLen, out ignoreSize))
-                    return;
+                if (!TryPipeLabel(cache, steps[i], out neighborUt, out neighborLen, out neighborSize))
+                    continue;
+                if (string.IsNullOrEmpty(ut))
+                    ut = neighborUt;
+                if (string.IsNullOrEmpty(lengthText))
+                    lengthText = neighborLen;
+                if (sizeMm <= 0)
+                    sizeMm = neighborSize;
+                return;
             }
             for (int i = index - 1; i >= 0; i--)
             {
-                if (TryPipeLabel(cache, steps[i], out ut, out ignoreLen, out ignoreSize))
-                    return;
+                if (!TryPipeLabel(cache, steps[i], out neighborUt, out neighborLen, out neighborSize))
+                    continue;
+                if (string.IsNullOrEmpty(ut))
+                    ut = neighborUt;
+                if (string.IsNullOrEmpty(lengthText))
+                    lengthText = neighborLen;
+                if (sizeMm <= 0)
+                    sizeMm = neighborSize;
+                return;
             }
         }
 
@@ -1261,28 +1274,31 @@ namespace PocTrace.Core.Engine.Reporting
             "    var scale=Math.min(w,h)*0.72*zoom;" +
             "    var taken=[];" +
             "    function scr(p){var r=rot(p,b);return {x:w/2+r.x*scale,y:h/2-r.y*scale,z:r.z};}" +
+            "    function floorBand(z){ if(z<5400)return 0; if(z<12950)return 1; return 2; }" +
             "    function drawFloorPlanes(){" +
             "      var pad=Math.max(200,b.span*0.08);" +
             "      var x0=b.x0-pad,x1=b.x1+pad,y0=b.y0-pad,y1=b.y1+pad;" +
+            "      var lo=floorBand(b.z0), hi=floorBand(b.z1);" +
+            "      var maxLine=Math.min(FLOOR_Z.length-1, hi+1);" +
             "      ctx.save();" +
             "      ctx.strokeStyle='rgba(160,160,168,0.55)';" +
             "      ctx.fillStyle='rgba(190,190,196,0.10)';" +
             "      ctx.lineWidth=1;" +
-            "      FLOOR_Z.forEach(function(z,idx){" +
-            "        if(z<b.z0-pad*2||z>b.z1+pad*2) return;" +
+            "      for(var idx=lo;idx<=maxLine;idx++){" +
+            "        var z=FLOOR_Z[idx];" +
             "        var q=[scr([x0,y0,z]),scr([x1,y0,z]),scr([x1,y1,z]),scr([x0,y1,z])];" +
             "        ctx.beginPath();ctx.moveTo(q[0].x,q[0].y);" +
             "        for(var i=1;i<q.length;i++) ctx.lineTo(q[i].x,q[i].y);" +
             "        ctx.closePath();ctx.fill();ctx.stroke();" +
             "        ctx.fillStyle='rgba(120,120,128,0.75)';" +
             "        ctx.font='600 11px sans-serif';" +
-            "        ctx.fillText((idx+1)+'F Z='+z,q[0].x+6,q[0].y-4);" +
+            "        var fl=idx>=3?3:(idx+1);" +
+            "        ctx.fillText(fl+'F Z='+z,q[0].x+6,q[0].y-4);" +
             "        ctx.fillStyle='rgba(190,190,196,0.10)';" +
-            "      });" +
+            "      }" +
             "      ctx.restore();" +
             "    }" +
-            "    function drawEquipCube(center){" +
-            "      var half=Math.max(180,Math.min(520,b.span*0.028));" +
+            "    function drawBox(center,half,fillA,fillB,stroke){" +
             "      var c=center;" +
             "      var corners=[];" +
             "      var dxs=[-1,1],dys=[-1,1],dzs=[-1,1];" +
@@ -1296,17 +1312,54 @@ namespace PocTrace.Core.Engine.Reporting
             "        ctx.moveTo(corners[f[0]].x,corners[f[0]].y);" +
             "        for(var i=1;i<4;i++) ctx.lineTo(corners[f[i]].x,corners[f[i]].y);" +
             "        ctx.closePath();" +
-            "        ctx.fillStyle=depth>0?'rgba(18,138,62,0.22)':'rgba(18,138,62,0.38)';" +
+            "        ctx.fillStyle=depth>0?fillA:fillB;" +
             "        ctx.fill();" +
             "      });" +
-            "      ctx.strokeStyle='#0c6e68';" +
-            "      ctx.lineWidth=1.8;" +
+            "      ctx.strokeStyle=stroke;" +
+            "      ctx.lineWidth=1.5;" +
             "      edges.forEach(function(e){" +
             "        ctx.beginPath();" +
             "        ctx.moveTo(corners[e[0]].x,corners[e[0]].y);" +
             "        ctx.lineTo(corners[e[1]].x,corners[e[1]].y);" +
             "        ctx.stroke();" +
             "      });" +
+            "    }" +
+            "    function drawEquipCube(center){" +
+            "      var half=Math.max(180,Math.min(520,b.span*0.028));" +
+            "      drawBox(center,half,'rgba(18,138,62,0.22)','rgba(18,138,62,0.38)','#0c6e68');" +
+            "    }" +
+            "    function drawFitCube(center){" +
+            "      var half=Math.max(45,Math.min(110,b.span*0.008));" +
+            "      drawBox(center,half,'rgba(12,110,104,0.18)','rgba(12,110,104,0.32)','#0c6e68');" +
+            "    }" +
+            "    function drawNozShape(center){" +
+            "      var half=Math.max(55,Math.min(130,b.span*0.009));" +
+            "      var c=center;" +
+            "      var tip=scr([c[0],c[1],c[2]+half*1.4]);" +
+            "      var base=[scr([c[0]-half,c[1]-half,c[2]-half*0.4]),scr([c[0]+half,c[1]-half,c[2]-half*0.4]),scr([c[0]+half,c[1]+half,c[2]-half*0.4]),scr([c[0]-half,c[1]+half,c[2]-half*0.4])];" +
+            "      ctx.fillStyle='rgba(18,138,62,0.35)';" +
+            "      ctx.strokeStyle='#128a3e';" +
+            "      ctx.lineWidth=1.4;" +
+            "      for(var i=0;i<4;i++){" +
+            "        var j=(i+1)%4;" +
+            "        ctx.beginPath();ctx.moveTo(tip.x,tip.y);ctx.lineTo(base[i].x,base[i].y);ctx.lineTo(base[j].x,base[j].y);ctx.closePath();ctx.fill();ctx.stroke();" +
+            "      }" +
+            "      ctx.beginPath();ctx.moveTo(base[0].x,base[0].y);" +
+            "      for(var k=1;k<4;k++) ctx.lineTo(base[k].x,base[k].y);" +
+            "      ctx.closePath();ctx.fill();ctx.stroke();" +
+            "    }" +
+            "    function drawTofShape(center){" +
+            "      var half=Math.max(50,Math.min(120,b.span*0.0085));" +
+            "      var c=center;" +
+            "      var p=[scr([c[0]-half,c[1],c[2]]),scr([c[0]+half,c[1],c[2]]),scr([c[0],c[1]-half,c[2]]),scr([c[0],c[1]+half,c[2]]),scr([c[0],c[1],c[2]-half]),scr([c[0],c[1],c[2]+half])];" +
+            "      ctx.strokeStyle='#128a3e';" +
+            "      ctx.fillStyle='rgba(18,138,62,0.25)';" +
+            "      ctx.lineWidth=1.6;" +
+            "      ctx.beginPath();ctx.moveTo(p[0].x,p[0].y);ctx.lineTo(p[1].x,p[1].y);ctx.lineTo(p[5].x,p[5].y);ctx.closePath();ctx.fill();ctx.stroke();" +
+            "      ctx.beginPath();ctx.moveTo(p[2].x,p[2].y);ctx.lineTo(p[3].x,p[3].y);ctx.lineTo(p[5].x,p[5].y);ctx.closePath();ctx.fill();ctx.stroke();" +
+            "      ctx.beginPath();ctx.moveTo(p[0].x,p[0].y);ctx.lineTo(p[1].x,p[1].y);ctx.stroke();" +
+            "      ctx.beginPath();ctx.moveTo(p[2].x,p[2].y);ctx.lineTo(p[3].x,p[3].y);ctx.stroke();" +
+            "      ctx.beginPath();ctx.moveTo(p[4].x,p[4].y);ctx.lineTo(p[5].x,p[5].y);ctx.stroke();" +
             "    }" +
             "    drawFloorPlanes();" +
             "    items.segs.forEach(function(s){" +
@@ -1340,11 +1393,13 @@ namespace PocTrace.Core.Engine.Reporting
             "        }" +
             "      }" +
             "      var lenText=fmtLen(s.len);" +
-            "      if(pix>=18&&lenText){" +
-            "        ctx.font='600 11px sans-serif';" +
+            "      if(lenText){" +
+            "        ctx.font='700 12px sans-serif';" +
             "        var lw=ctx.measureText(lenText).width;" +
-            "        var lx=(a.x+c.x)/2-lw/2, ly=(a.y+c.y)/2+6;" +
-            "        ctx.fillStyle='#6e6e73';" +
+            "        var lx=(a.x+c.x)/2-lw/2, ly=(a.y+c.y)/2+4;" +
+            "        ctx.fillStyle='rgba(255,255,255,0.88)';" +
+            "        ctx.fillRect(lx-3,ly,lw+6,14);" +
+            "        ctx.fillStyle='#3a3a3c';" +
             "        ctx.fillText(lenText,lx,ly+11);" +
             "      }" +
             "    });" +
@@ -1353,10 +1408,7 @@ namespace PocTrace.Core.Engine.Reporting
             "      if(m.s==='EMP') return;" +
             "      var p=scr(m.p);" +
             "      if(m.s==='FIT'){" +
-            "        ctx.fillStyle='#fff';" +
-            "        ctx.strokeStyle='#0c6e68';" +
-            "        ctx.lineWidth=1.6;" +
-            "        ctx.beginPath();ctx.arc(p.x,p.y,3.5,0,6.3);ctx.fill();ctx.stroke();" +
+            "        drawFitCube(m.p);" +
             "        if(!m.l)return;" +
             "        ctx.fillStyle='#083e3b';" +
             "        ctx.fillText(m.l,p.x+8,p.y+4);" +
@@ -1369,6 +1421,18 @@ namespace PocTrace.Core.Engine.Reporting
             "          ctx.fillStyle='#083e3b';" +
             "          ctx.fillText(elabel,p.x+10,p.y-8);" +
             "        }" +
+            "        return;" +
+            "      }" +
+            "      if(m.s==='NOZ'){" +
+            "        drawNozShape(m.p);" +
+            "        var nlabel=m.l||m.s;" +
+            "        if(nlabel){ ctx.fillStyle='#128a3e'; ctx.fillText(nlabel,p.x+8,p.y-4); }" +
+            "        return;" +
+            "      }" +
+            "      if(m.s==='TOF'){" +
+            "        drawTofShape(m.p);" +
+            "        var tlabel=m.l||m.s;" +
+            "        if(tlabel){ ctx.fillStyle='#128a3e'; ctx.fillText(tlabel,p.x+8,p.y-4); }" +
             "        return;" +
             "      }" +
             "      var sc=statusColor(m.s);" +

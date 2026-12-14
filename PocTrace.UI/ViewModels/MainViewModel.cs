@@ -7,6 +7,7 @@ using PocTrace.Core.Engine.Cache;
 using PocTrace.Core.Engine.Validation;
 using PocTrace.Core.Enums;
 using PocTrace.Core.Infrastructure;
+using PocTrace.Core.Infrastructure.Data;
 using PocTrace.Core.Infrastructure.Diagnostics;
 using PocTrace.Core.Infrastructure.Repositories;
 using PocTrace.Core.Models;
@@ -466,9 +467,13 @@ namespace PocTrace.UI.ViewModels
                     });
                 }).ConfigureAwait(true);
 
-                // Summary Excel 생성
+                // Summary Excel: 설비 2대 이상일 때만. 1대는 개별 엑셀만.
                 var summaryOnlyList = tempSummaries.ToList();
-                if (summaryOnlyList.Any())
+                int keepEquip = summaryOnlyList.Count(s =>
+                    s != null
+                    && !string.Equals(s.Placement, BatchPlacement.Undesigned, StringComparison.Ordinal)
+                    && !string.Equals(s.Placement, BatchPlacement.Unplaced, StringComparison.Ordinal));
+                if (keepEquip > 1)
                 {
                     string summaryPath = Path.Combine(outputDir, "Summary.xlsx");
                     StatusMessage = "Saving Batch Summary Excel...";
@@ -477,6 +482,18 @@ namespace PocTrace.UI.ViewModels
                     var upload = _batchUpload;
                     await Task.Run(() => _excelReport.SaveBatchSummaryReport(
                         summaryPath, summaryOnlyList, SelectedDb, html, sketchRows, cache, upload));
+                }
+                else if (WriteHtmlReport && keepEquip == 1 && tempAllResults.Count > 0)
+                {
+                    string htmlPath = Path.Combine(outputDir, "Summary.html");
+                    StatusMessage = "Saving HTML Drawing...";
+                    var ordered = summaryOnlyList
+                        .Where(s => s == null || !string.Equals(s.Placement, BatchPlacement.Undesigned, StringComparison.Ordinal))
+                        .OrderBy(x => x.EquipmentTag)
+                        .ToList();
+                    await Task.Run(() => TraceSketch.WriteHtml(
+                        htmlPath, ordered, SelectedDb, tempAllResults.ToList(), cache,
+                        DdwLine.IsCacheKey(SelectedDb)));
                 }
 
                 string zipPath = ZipBatchExcels(outputDir, SelectedDb);

@@ -99,9 +99,131 @@ namespace PocTrace.Core.Engine.Validation
             };
             _pipeline.Execute(vctx, (title, feedback) => SetInvalidPOC(result, title, feedback));
 
-            // FixResolve / UT상이는 ValidationPipeline(FixResolveRule, UtilityMismatchRule)으로 이관됨.
+            // DDW(x2_m 등): vac/exhaust Hookup을 Poc 시트 Issue Type/Feedback에 반영.
+            ApplyDdwHookupIssue(cache, result, startPoc);
 
             result.FailCount = result.IssueList.Count;
+        }
+
+        /// <summary>
+        /// DDW만. 진공·배기 UT Group의 표준 Hookup 양식을 Feedback에 넣고,
+        /// 미입력이면 Issue Type = 훅업넘버 미입력.
+        /// </summary>
+        private void ApplyDdwHookupIssue(IGraphCache cache, TraceResult result, PocData startPoc)
+        {
+            if (result == null || cache == null)
+                return;
+            if (!DdwLine.IsCacheKey(cache.DbName) && !DdwLine.IsCacheKey(result.Line))
+                return;
+            string utGroup = result.StartPocUtilityGroup
+                ?? (startPoc == null ? "" : startPoc.UtilityGroupName)
+                ?? "";
+            bool vac = utGroup.IndexOf("vac", StringComparison.OrdinalIgnoreCase) >= 0;
+            bool exhaust = utGroup.IndexOf("exhaust", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (!vac && !exhaust)
+                return;
+
+            string sub1 = result.StartNodeSubDivision1 ?? "";
+            if (!util.IsStringContains(sub1, "MAIN") && !util.IsStringContains(sub1, "SUB"))
+                return;
+
+            string expected;
+            if (!TryBuildHookupExpected(result, vac, out expected) || string.IsNullOrWhiteSpace(expected))
+                return;
+
+            bool sawTarget = false;
+            bool anyMissing = false;
+            bool anyMismatch = false;
+            if (result.Steps != null)
+            {
+                for (int i = 0; i < result.Steps.Count; i++)
+                {
+                    var step = result.Steps[i];
+                    if (step == null || string.IsNullOrEmpty(step.NodeType))
+                        continue;
+                    bool isPipe = step.NodeType.IndexOf("Pipe", StringComparison.OrdinalIgnoreCase) >= 0;
+                    bool isFit = step.NodeType.Equals("Fitting", StringComparison.OrdinalIgnoreCase)
+                        || step.NodeType.Equals("Damper", StringComparison.OrdinalIgnoreCase);
+                    if (!isPipe && !isFit)
+                        continue;
+                    sawTarget = true;
+                    string cur = step.HookupNumber ?? "";
+                    if (string.IsNullOrWhiteSpace(cur))
+                    {
+                        anyMissing = true;
+                        continue;
+                    }
+                    if (!cur.Equals(expected, StringComparison.OrdinalIgnoreCase)
+                        && !cur.StartsWith(expected, StringComparison.OrdinalIgnoreCase))
+                        anyMismatch = true;
+                }
+            }
+
+            if (!sawTarget)
+            {
+                // 경로에 Pipe/Fitting이 없어도 시작 POC 속성 공백이면 미입력으로 본다.
+                string startHu = "";
+                if (startPoc != null)
+                {
+                    var dp = cache.GetDynamicProperties(startPoc.InstanceId)
+                        ?? cache.GetDynamicProperties(startPoc.PointID);
+                    if (dp != null)
+                        startHu = dp.HookupNumber ?? "";
+                }
+                if (string.IsNullOrWhiteSpace(startHu))
+                    SetInvalidPOC(result, "훅업넘버 미입력", expected);
+                return;
+            }
+
+            if (anyMissing)
+                SetInvalidPOC(result, "훅업넘버 미입력", expected);
+            else if (anyMismatch)
+                SetInvalidPOC(result, "훅업넘버 불일치", expected);
+        }
+
+        private static bool TryBuildHookupExpected(TraceResult result, bool vac, out string expected)
+        {
+            expected = "";
+            if (result == null)
+                return false;
+            string moduleName = result.StartPocModuleName ?? "";
+            if (string.IsNullOrWhiteSpace(moduleName))
+                moduleName = "MAIN";
+            string pocNo = result.StartPocNo ?? "";
+            string processedPocNo = "";
+            if (!string.IsNullOrWhiteSpace(pocNo))
+            {
+                int underscoreIndex = pocNo.LastIndexOf('_');
+                if (underscoreIndex >= 0 && underscoreIndex < pocNo.Length - 1)
+                {
+                    string after = pocNo.Substring(underscoreIndex + 1);
+                    processedPocNo = after.Length >= 2 ? after.Substring(0, 2) : after.PadLeft(2, '0');
+                }
+                else
+                {
+                    // DDW ConnectionOrder 등 숫자만 있는 경우 2자리로.
+                    string digits = pocNo.Trim();
+                    processedPocNo = digits.Length >= 2
+                        ? digits.Substring(digits.Length - 2, 2)
+                        : digits.PadLeft(2, '0');
+                }
+            }
+            if (string.IsNullOrWhiteSpace(processedPocNo))
+                return false;
+            string tag = result.StartEquipmentTag ?? "";
+            if (string.IsNullOrWhiteSpace(tag))
+                return false;
+            if (vac)
+            {
+                expected = tag + "_FORE LINE_" + moduleName + "(" + processedPocNo + ")";
+                return true;
+            }
+            string utilityName = result.StartPocUtilityName ?? "";
+            string subDivision1 = result.StartNodeSubDivision1 ?? "";
+            if (string.IsNullOrWhiteSpace(utilityName) || string.IsNullOrWhiteSpace(subDivision1))
+                return false;
+            expected = tag + "_EXHAUST_" + utilityName + "_" + subDivision1 + "_" + moduleName + "(" + processedPocNo + ")";
+            return true;
         }
 
 

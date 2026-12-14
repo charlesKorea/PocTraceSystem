@@ -59,16 +59,17 @@ namespace PocTrace.Core.Engine.Reporting
                         LogPipeNumberLookup(cache, result, i, cur, endPocId, attributeOwner, Prop(cache, attributeOwner, true));
                     Guid ownerId;
                     string ownerName;
-                    if (!ddw && endPipe)
+                    if (endPipe)
                     {
-                        // S5D의 날배관은 POC owner를 따라가면 앞 Fitting 행처럼 보인다.
-                        // PipeInstance 자체를 S로 써서 elbow 사이 Pipe가 독립 행이 되게 한다.
+                        // 날배관: POC owner를 따라가면 Fitting/Unknown처럼 보인다. Pipe 자체 + "pipe".
                         ownerId = cur.NodeId;
                         ownerName = "pipe";
                     }
                     else
                     {
                         StartOwner(cache, startPocId, prev, out ownerId, out ownerName);
+                        if (string.Equals(ownerName, "Unknown", StringComparison.OrdinalIgnoreCase))
+                            ownerName = "";
                     }
                     string hookupNumber = HookupText(cache, cur, attributeOwner, startPocId, endPocId, endPipe);
                     if (!ddw && endPipe)
@@ -124,6 +125,8 @@ namespace PocTrace.Core.Engine.Reporting
             if (ownerId == Guid.Empty)
                 return;
             modelName = cache.GetNodeName(ownerId) ?? "";
+            if (string.Equals(modelName, "Unknown", StringComparison.OrdinalIgnoreCase))
+                modelName = "";
             if (!string.IsNullOrEmpty(modelName))
                 return;
             PipeData pipe;

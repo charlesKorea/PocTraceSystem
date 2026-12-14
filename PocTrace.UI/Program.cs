@@ -89,7 +89,7 @@ namespace PocTrace
             outputTemplate:
             "[{Timestamp:HH:mm:ss} {Level:u3}] [Thread-{ThreadId}] {Message:lj}{NewLine}{Exception}")
           .CreateLogger();
-        MemoryLoadLog.Initialize(JHookLog.EnsureRoot(), forcePath: JHookLog.LogicFilePath);
+        MemoryLoadLog.Initialize(JHookLog.EnsureRoot());
         Log.Information("License ok user={User} group={Group} version={Ver} log={Log}",
           lic.UserName, lic.Group, TraceAppVersion.Display(), JHookLog.LogicFilePath);
         if (use != null)
