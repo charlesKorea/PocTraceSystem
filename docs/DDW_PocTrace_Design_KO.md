@@ -127,7 +127,7 @@ id 열은 `varbinary(16)`이다. 조회 결과는 `TRY_CONVERT(uniqueidentifier,
 |---|---|---|
 | `PocTrace.Core/Infrastructure/Data/DdwSql.cs` | live는 `version_sequence`. 길이는 `length2`. 배관은 `poc_template_id = 0` | 추적 엔진의 Cap과 Water는 아직 이 쿼리를 규칙으로 쓰지 않는다 |
 | `DdwGraphMapping.cs` | 배관 끝은 배관 id 집합으로 본다. Tag와 건설코드는 속성 | `bim_yn`은 캐시 필드가 아니다. 규칙은 이 문서에만 있다 |
-| `TraceAlgorithm` Cap, ING, Takeoff | DDW Cap은 이름과 division의 `cap`만 본다. Water와 MainLine은 S5D만 탄다. DDW Takeoff POC는 TOF로 끝낸다 | DDW에서는 Water, MainLine을 호출하지 않는다 |
+| `TraceAlgorithm` Cap, ING, Takeoff | DDW Cap은 이름·division의 `cap` 또는 이름 blind+flange(`DdwCapRule`). Water와 MainLine은 S5D만 탄다. DDW Takeoff POC는 TOF로 끝낸다 | DDW에서는 Water, MainLine을 호출하지 않는다 |
 | 캐시 폴더 | 예전에 `ddw_x2m` 예시 | 라인 이름은 `x2_m` |
 
 ## 8. 확인이 남은 것
