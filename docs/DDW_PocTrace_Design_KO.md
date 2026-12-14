@@ -76,7 +76,7 @@ id 열은 `varbinary(16)`이다. 조회 결과는 `TRY_CONVERT(uniqueidentifier,
 
 `DdwRules`에 두는 것.
 
-- Cap은 이름, division, subdivision_1, subdivision_2 중 하나에 `cap`이 있고, 그 세 칸에 `equipment`가 없을 때다. S5D Cap 목록과 ING를 Cap으로 바꾸는 보정은 쓰지 않는다.
+- Cap은 이름, division, subdivision_1, subdivision_2 중 하나에 `cap`이 있거나, 이름에 **blind와 flange가 함께** 있고, division 세 칸에 `equipment`가 없을 때다 (`DdwCapRule`). 기타·vac 등 S5D 전용 이름 목록과 ING→Cap 보정은 쓰지 않는다.
 - `bim_yn = 0`은 추적하는 2차 훅업 배관이다. `bim_yn = 1`은 BIM에서 들어온 노즐과 덕트다. 이 값을 Cap이나 설비 스위치로 쓰지 않는다.
 - 설비는 division, subdivision_1, subdivision_2가 S5D 설비 어휘일 때다. `model_type` 50594049만으로 설비를 만들지 않는다. 건설코드에 delete 글자가 있으면 철거로 보고 제외한다. 당분간 그 행은 없을 것으로 본다.
 - 노즐, Takeoff, 연결 POC 속성은 2절의 시험 도구 규칙이다.
