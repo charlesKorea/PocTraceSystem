@@ -1,3 +1,8 @@
+---
+description: 비-SDK csproj에 새 .cs 추가 시 Compile Include 필수 (CS0246·CS0518 방지)
+alwaysApply: true
+---
+
 # 비-SDK csproj: 새 .cs는 Compile Include 필수
 
 이 솔루션의 `PocTrace.Core` 등은 **구형(non-SDK) .csproj**다. 폴더에 `.cs`만 두고 커밋하면 MSBuild가 컴파일하지 않는다.

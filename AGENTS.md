@@ -12,7 +12,7 @@
  - Web: `PocTrace.Web/README.md`, `docs/Web_Table_Layout_Guide_KO.md`
  - Trace 특수 규칙: `docs/PocTrace_Special_Trace_Rules_KO.md`
 
-`.cursor/rules/*.mdc`는 대화마다 자동 적용된다. 규칙과 문서가 다르면 **문서와 규칙을 함께** 맞춘 뒤 작업한다. 비-SDK `.csproj`에 새 `.cs`를 넣으면 **반드시** `<Compile Include>`를 추가한다(누락 시 CS0246·CS0518).
+`alwaysApply: true`인 `.cursor/rules/*.mdc`는 **새 대화마다** 자동 적용된다(예: main 반영, 기본 컴파일 무오류, Compile Include, CS0136 금지). `globs`만 있는 규칙은 해당 파일 편집 시에만 붙는다. 규칙과 문서가 다르면 **문서와 규칙을 함께** 맞춘 뒤 작업한다. 비-SDK `.csproj`에 새 `.cs`를 넣으면 **반드시** `<Compile Include>`를 추가한다(누락 시 CS0246·CS0518).
 
 ## 이 환경에서 하지 못하는 것
 
@@ -40,7 +40,8 @@
 
 ## 커밋·브랜치
 
-- 절차: `docs/WORKFLOW_KO.md`.
-- Cloud Agent 브랜치 이름: `cursor/<설명>-689a` (소문자).
+- 절차: `docs/WORKFLOW_KO.md` — **별도 요청 없이** 작업 후 `main` 반영(fast-forward만).
+- 커밋·main 전 **기본 컴파일 오류 금지** (`.cursor/rules/compile-no-basic-errors.mdc`).
+- Cloud Agent 브랜치 이름: `cursor/<설명>-…` (소문자, 환경 접미사 포함).
 
 인계 내용을 크게 바꾼 PR에는 `docs/DEVELOPER_HANDOFF_KO.md` 갱신을 포함한다.

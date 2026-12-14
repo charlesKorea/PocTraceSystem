@@ -1,0 +1,20 @@
+---
+description: 커밋·main 반영 전 기본 컴파일 오류가 없어야 한다
+alwaysApply: true
+---
+
+# 기본 컴파일 오류 금지
+
+코드·문서를 고친 뒤 **커밋하고 main에 올리기 전에** 기본적인 컴파일 오류가 없어야 한다. 별도 추가요구 없이 적용한다.
+
+## 반드시 막을 것
+
+- 비-SDK csproj에 새 `.cs`를 넣고 `<Compile Include>`를 빼는 경우 → CS0246·CS0518 연쇄 (`.cursor/rules/csharp-csproj-compile-include.mdc`)
+- 바깥 지역 변수와 같은 이름을 안쪽 블록에 다시 선언 → CS0136 (`.cursor/rules/csharp-same-name.mdc`)
+- 존재하지 않는 형식·멤버·using, 구문 오류 등 명백한 빌드 깨짐
+
+## 절차
+
+1. 변경한 `.cs` / `.csproj`를 위 규칙으로 점검한다.
+2. 이 환경에서 Windows MSBuild를 돌릴 수 있으면 돌린다. **못 돌리면** 위 패턴을 수동 점검하고, 실빌드 미검증을 커밋·PR·답변 요약에 적는다.
+3. 기본 컴파일 오류를 남긴 채로 “완료” 처리하지 않는다.
