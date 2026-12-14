@@ -445,7 +445,7 @@ namespace PocTrace.Core.Engine.Reporting
                     pocName,
                     result.STATUS ?? "",
                     FormatMeters(SumPipeLengthMeters(cache, result)),
-                    result.FailCount > 0 ? result.FailCount : (result.IssueList == null ? 0 : result.IssueList.Count));
+                    StatusIssueCount(result));
                 double lastSizeMm = 0;
                 if (result.Steps != null)
                 {
@@ -533,6 +533,22 @@ namespace PocTrace.Core.Engine.Reporting
             if (extra.Length > 40)
                 extra = extra.Substring(0, 40);
             return status + " " + extra;
+        }
+
+        /// <summary>FailCount는 long. POC STATUS Issues 열은 int로 표시.</summary>
+        private static int StatusIssueCount(TraceResult result)
+        {
+            if (result == null)
+                return 0;
+            if (result.FailCount > 0)
+            {
+                if (result.FailCount >= int.MaxValue)
+                    return int.MaxValue;
+                return (int)result.FailCount;
+            }
+            if (result.IssueList == null)
+                return 0;
+            return result.IssueList.Count;
         }
 
         private static void AddStatusRow(SketchGroup group, string poc, string status, string lengthText, int issueCount)
