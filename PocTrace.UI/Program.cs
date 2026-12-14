@@ -51,8 +51,8 @@ namespace PocTrace
       Application.EnableVisualStyles();
       Application.SetCompatibleTextRenderingDefault(false);
 
-      string logDirectory = PocTraceLocalPaths.LogsDirectory(PocTraceLocalPaths.Viewer);
-      MemoryLoadLog.Initialize(logDirectory);
+      JHookLog.EnsureRoot();
+      MemoryLoadLog.Initialize(JHookLog.EnsureRoot());
 
       Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
       Application.ThreadException += OnUiThreadException;
@@ -62,15 +62,15 @@ namespace PocTrace
       Log.Logger = new LoggerConfiguration()
         .MinimumLevel.Debug()
         .Enrich.WithProperty("ThreadId", "")
-        .WriteTo.File(Path.Combine(logDirectory, "poctrace-.txt"),
+        .WriteTo.File(JHookLog.LogicFilePath,
+          shared: true,
           outputTemplate:
-          "[{Timestamp:HH:mm:ss} {Level:u3}] [Thread-{ThreadId}] {Message:lj}{NewLine}{Exception}",
-          rollingInterval: RollingInterval.Day,
-          retainedFileCountLimit: LogRetention.KeepDays)
+          "[{Timestamp:HH:mm:ss} {Level:u3}] [Thread-{ThreadId}] {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
       try
       {
+        TraceAppVersion.Current = TraceAppVersion.Display();
         var lic = PocTraceLicense.Verify();
         if (!lic.Success)
         {
@@ -78,7 +78,19 @@ namespace PocTrace
           MessageBox.Show(lic.Error, "PocTrace 라이선스", MessageBoxButtons.OK, MessageBoxIcon.Error);
           return 2;
         }
-        Log.Information("License ok user={User} group={Group}", lic.UserName, lic.Group);
+        JHookLog.SetLicenseUser(lic.UserName);
+        Log.CloseAndFlush();
+        Log.Logger = new LoggerConfiguration()
+          .MinimumLevel.Debug()
+          .Enrich.WithProperty("ThreadId", "")
+          .WriteTo.File(JHookLog.LogicFilePath,
+            shared: true,
+            outputTemplate:
+            "[{Timestamp:HH:mm:ss} {Level:u3}] [Thread-{ThreadId}] {Message:lj}{NewLine}{Exception}")
+          .CreateLogger();
+        MemoryLoadLog.Initialize(JHookLog.EnsureRoot(), forcePath: JHookLog.LogicFilePath);
+        Log.Information("License ok user={User} group={Group} version={Ver} log={Log}",
+          lic.UserName, lic.Group, TraceAppVersion.Display(), JHookLog.LogicFilePath);
         if (use != null)
           use.SetLicenseUser(lic.UserName);
         Log.Information(

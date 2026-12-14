@@ -48,12 +48,14 @@ exe.config에 비밀번호가 남아 있으면 실행이 `config\db.secret`에 �
 
 ## 로그
 
-로그는 날짜별 파일로 쓰고, 각 exe가 시작할 때 `LogRetention.CleanOnStartup`이 최근 10일보다 오래된 파일을 지운다. 마지막 수정 시각으로 판단하고, `*.log`, `*.txt`, `*.old`만 본다.
+로직 로그는 **`D:\jHookLog\jHooklog_{라이선스사용자}_yyMMdd.log`** 한 파일에 남긴다(Serilog·메모리 로드·미배치 진단 포함). Web 실행 표시만 exe 폴더 `log\web-yyyyMMdd.log`를 유지하고, `open\` 및 그 외 exe\log 파일은 시작 시 지운다.
+
+각 exe가 시작할 때 `LogRetention.CleanOnStartup`이 **7일**보다 오래된 로그를 지운다(`D:\jHookLog`, exe `\log`, 예전 LocalAppData logs).
 
 | 위치 | 파일 |
 |---|---|
-| exe 폴더 `log` (공유 폴더면 SVDI, Admin은 `D:\PocAdmin\log`) | `{app}-yyyyMMdd.log` 실행 기록, `{app}-startup-yyyyMMdd.log` 시작 실패, `open\` 실행 중 표시, Admin `admin-yyyyMMdd.txt` |
-| `%LocalAppData%\PocTrace\{app}\logs` | Serilog 일별 파일, `memory-load-yyyyMMdd.log` |
-| `%LocalAppData%\PocTrace\App\logs` | 폴더를 받지 못한 `memory-load` |
+| `D:\jHookLog\` | `jHooklog_{user}_yyMMdd.log` (로직) |
+| exe 폴더 `log` | `web-yyyyMMdd.log`만 유지. Admin은 `D:\PocAdmin\log`의 admin 로그 |
+| `%LocalAppData%\PocTrace\...\logs` | 예전 경로. 남아 있으면 7일 지난 파일 정리 |
 
-Serilog 일별 파일은 `retainedFileCountLimit`도 10이다. 캐시, Web 검수 이력(`*.jsonl`), `config`, 결과 Excel은 지우지 않는다. 다른 사용자가 쓰는 중인 파일은 건너뛰고 다음 실행에서 지운다.
+캐시, Web 검수 이력(`*.jsonl`), `config`, 결과 Excel은 지우지 않는다.

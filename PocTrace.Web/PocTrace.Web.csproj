@@ -137,4 +137,7 @@
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <Target Name="StampAppVersion" BeforeTargets="BeforeBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(ProjectDir)..\build\stamp-version.ps1&quot; -RepoRoot &quot;$(ProjectDir)..&quot; -Bump" />
+  </Target>
 </Project>

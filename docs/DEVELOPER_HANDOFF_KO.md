@@ -92,7 +92,7 @@ GraphLoaderRepository → GraphCacheManager
 - Pipe 최좌측 Very First Start Poc InstanceId; 같은 출발 POC 그룹 동일 값.
 - Hookup Number를 Dynamic Property PointID 기준 조회로 보정.
 - Trace 끝점: Num뿐 아니라 Pipe 행 전체 orange font + bold.
-- Summary E1 설비 수량, B7 표 시작, V1 앱 버전; Viewer 빌드 시 0.001 자동 증가 (`stamp-version.ps1 -Bump`).
+- Summary E1 설비 수량, B7 표 시작, V1 앱 버전; **Core/UI/Web 빌드 시** `build/stamp-version.ps1 -Bump`로 0.001 증가 (`build/AppVersion.txt` → `TraceAppVersion.Generated.cs`).
 
 ### Web / HTML
 
@@ -102,7 +102,7 @@ GraphLoaderRepository → GraphCacheManager
 - 상위 2개 오류 추이: 최신 이력일 기준 최근 1개월; 1,000 이상 3.8k 형식.
 - **Spare Nozzle Hitmap / Nozzle Matching** (`x2_m`, GraphCache **v18**): 노즐 분석. Matching UT map·`TB_UTILITY_COMPATIBLE`·헤더 정렬·상태 필터·HTML top view. 콤비 부모+부속 POC 집계. 확정: `docs/SPARE_NOZZLE_KO.md`.
 - **Digital Twin**: Scene BFS가 Outlet뿐 아니라 배관 endpoint 역인덱스도 사용(DDW `connected_poc_id`). Open POC는 진짜 미연결만 warn/info. Journey는 Trace 없으면 자동 Trace 후 재생.
-- **Pipe Web ATM 위저드**: Cache→Tag(batch)→원형 Progress→KPI Summary→이슈표→HTML 3D. 결과저장=`D:\HookupResult_{user}_yyyyMMdd`에 설비별 `jHook_{EQ}_{건설코드}_{user}_yyyyMMdd_HHmmss` + Summary 1개(Name/Division 표 없음). 미배치·미설계는 개별 파일 제외. Export는 `DetailResults`로 설비별 개별 Excel을 다시 쓰며 Summary.xlsx를 개별 원본으로 쓰지 않음. SVDI 미검증.
+- **Pipe Web ATM 위저드**: Cache→Tag(batch)→원형 Progress→**KPI+이슈표 동일 화면**→HTML 3D. ZIP UI 없음. 결과저장=`D:\HookupResult_{user}_yyyyMMdd`에 설비별 `jHook_{EQ}_{건설코드}_{user}_yyyyMMdd_HHmmss` + Summary 1개. 미배치·미설계는 개별 파일 제외·설비/POC 수량 **0**. 미배치 진단은 `D:\jHookLog\jHooklog_{user}_yyMMdd.log`. Export는 `DetailResults`로 설비별 개별 Excel. SVDI 미검증.
 - **HTML 3D 길이**: 선은 삽입점 직선, 선 옆 숫자는 GraphCache `pipe.Length`(화면 거리 아님). 길이는 Pipe 스텝에만 붙임(앞뒤 Pipe 길이 빌려붙이기 금지). POC STATUS에 경로 배관 길이 합(`Length(m)`) 표시. SVDI HTML 재생성 미검증.
 - **Twin UI 1·2단계**: `docs/SCS_POC_TRACE_UI_DESIGN_KO.md`. `#panel-twin` navy/cyan·KPI·속성·하단 Replay·트리 필터·Isolate/Connections. 근사 형상·API 불변. SVDI WebGL **미검증**.
 
@@ -159,6 +159,16 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 | — | 업그레이드 10안 설계 | Claude 아이디어 분석·로드맵: `docs/UPGRADE_IDEAS_10_DESIGN_KO.md`. 구현은 Innovation Upgrade 계획으로 이관. |
 | — | Pipe Web ATM UX | VOC+수정: 라인4버튼·다음·chip·사이즈원복·다크모드·양식테두리·자동저장폴더/파일명·Drawing제외·이슈표/HTML전체화면. SVDI **미검증**. |
 | — | Twin 작업면 UI | **1·2단계 코드 반영** (`docs/SCS_POC_TRACE_UI_DESIGN_KO.md`). 3단계 ATM 미리보기 색·SVDI WebGL 미검증. |
+
+## 로그·버전 (2026-12-14)
+
+| 항목 | 내용 |
+|------|------|
+| 버전 | `build/AppVersion.txt` + `build/stamp-version.ps1`. Core/UI/Web `BeforeBuild`에서 `-Bump`(60초 내 중복 방지). 표시는 `TraceAppVersion.Display()` / Web `lic.version`. |
+| 로직 로그 | `D:\jHookLog\jHooklog_{라이선스User}_yyMMdd.log` |
+| Web 실행 로그 | exe `\log\web-yyyyMMdd.log`만. `open\` 삭제. 7일 지난 로그 시작 시 삭제. |
+| 미배치 0/0 | `EquipmentSummaryBuilder`에서 미배치·미설계는 설비/POC 수량 0. |
+| 미배치 원인 | `TraceEngine.LogPlacementMiss` → jHookLog. 후보: 캐시에 Tag/건설코드 없음(Admin `BimYn=1`/Unknown 제외), `IsRealEquipment` 필터, Tag 공백·건설코드만 존재(건설코드 폴백 추가). DdwTraceBench live DB와 캐시 필터 차이 가능. SVDI 미검증. |
 
 ## 반드시 유지할 개발 규칙
 

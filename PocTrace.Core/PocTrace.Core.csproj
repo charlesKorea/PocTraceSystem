@@ -118,6 +118,8 @@
     <Compile Include="Enums\TraceEnums.cs" />
     <Compile Include="Infrastructure\DdwId.cs" />
     <Compile Include="Infrastructure\TraceAppVersion.cs" />
+    <Compile Include="Infrastructure\TraceAppVersion.Generated.cs" />
+    <Compile Include="Infrastructure\JHookLog.cs" />
     <Compile Include="Infrastructure\CacheConstants.cs" />
     <Compile Include="Infrastructure\CacheGenerationStore.cs" />
     <Compile Include="Infrastructure\PocTraceLocalPaths.cs" />
@@ -230,4 +232,7 @@
     <Reference Include="System.Drawing" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <Target Name="StampAppVersion" BeforeTargets="BeforeBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)..\build\stamp-version.ps1&quot; -RepoRoot &quot;$(MSBuildThisFileDirectory)..&quot; -Bump" />
+  </Target>
 </Project>

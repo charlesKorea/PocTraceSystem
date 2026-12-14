@@ -62,6 +62,14 @@ namespace PocTrace.Core.Engine.Reporting
                     totalLength = totalLength / lengthDivisor;
 
                 string placement = SharedPlacement(group);
+                int pocCount = group.Select(r => r.StartPocId).Distinct().Count();
+                // 미배치/미설계는 Guid.Empty·StartPocId 기본값이 Distinct=1로 잡히지 않게 0으로 둔다.
+                if (placement == BatchPlacement.Unplaced || placement == BatchPlacement.Undesigned)
+                {
+                    equipCount = 0;
+                    pocCount = 0;
+                }
+
                 list.Add(new EquipmentTraceSummary
                 {
                     EquipmentTag = group.Key,
@@ -73,7 +81,7 @@ namespace PocTrace.Core.Engine.Reporting
                     CountERR = totalFailCount,
 
                     DerivedBranchCount = group.Count(),
-                    TotalPocCount = group.Select(r => r.StartPocId).Distinct().Count(),
+                    TotalPocCount = pocCount,
 
                     TotalLength = totalLength,
                     TotalHopCount = group.Sum(r => r.HopCountDisplay),
@@ -88,7 +96,9 @@ namespace PocTrace.Core.Engine.Reporting
                     LatestOpTime = worker.OpTime,
                     LatestUserName = worker.UserName,
                     LatestCompanyName = worker.CompanyName,
-                    Names = BuildNameParts(group, lengthDivisor)
+                    Names = placement == BatchPlacement.Unplaced || placement == BatchPlacement.Undesigned
+                        ? new List<EquipmentNamePart>()
+                        : BuildNameParts(group, lengthDivisor)
                 });
             }
 

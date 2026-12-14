@@ -46,16 +46,15 @@ namespace PocTrace.NozzleTrace
       Application.EnableVisualStyles();
       Application.SetCompatibleTextRenderingDefault(false);
 
-      string logDirectory = PocTraceLocalPaths.LogsDirectory(PocTraceLocalPaths.NozzleTrace);
-      MemoryLoadLog.Initialize(logDirectory);
+      JHookLog.EnsureRoot();
+      MemoryLoadLog.Initialize(JHookLog.EnsureRoot());
 
       Serilog.Log.Logger = new LoggerConfiguration()
         .MinimumLevel.Debug()
         .WriteTo.File(
-          System.IO.Path.Combine(logDirectory, "nozzletrace-.txt"),
-          outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}",
-          rollingInterval: RollingInterval.Day,
-          retainedFileCountLimit: LogRetention.KeepDays)
+          JHookLog.LogicFilePath,
+          shared: true,
+          outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
       try
@@ -67,6 +66,18 @@ namespace PocTrace.NozzleTrace
           MessageBox.Show(lic.Error, "PocTrace 라이선스", MessageBoxButtons.OK, MessageBoxIcon.Error);
           return 2;
         }
+        JHookLog.SetLicenseUser(lic.UserName);
+        Log.CloseAndFlush();
+        Serilog.Log.Logger = new LoggerConfiguration()
+          .MinimumLevel.Debug()
+          .WriteTo.File(
+            JHookLog.LogicFilePath,
+            shared: true,
+            outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+          .CreateLogger();
+        MemoryLoadLog.Initialize(JHookLog.EnsureRoot(), forcePath: JHookLog.LogicFilePath);
+        if (use != null)
+          use.SetLicenseUser(lic.UserName);
         if (!PocTraceLicense.CanUseExtraTools(lic))
         {
           MessageBox.Show("노즐추적은 2차 권한에서 사용할 수 없습니다.", "PocTrace 라이선스",

@@ -28,20 +28,39 @@ namespace PocTrace.Core.Infrastructure.Diagnostics
             get { return _path; }
         }
 
-        public static void Initialize(string logDirectory)
+        public static void Initialize(string logDirectory, string forcePath = null)
         {
             try
             {
                 lock (Gate)
                 {
-                    if (_stream != null)
+                    if (_stream != null && string.IsNullOrEmpty(forcePath))
                         return;
 
-                    if (string.IsNullOrWhiteSpace(logDirectory))
-                        logDirectory = PocTraceLocalPaths.LogsDirectory("App");
+                    if (_stream != null)
+                    {
+                        try { _stream.Dispose(); } catch { }
+                        _stream = null;
+                    }
 
-                    Directory.CreateDirectory(logDirectory);
-                    _path = Path.Combine(logDirectory, "memory-load-" + LogRetention.DayStamp() + ".log");
+                    if (!string.IsNullOrWhiteSpace(forcePath))
+                    {
+                        _path = forcePath;
+                        string parent = Path.GetDirectoryName(_path);
+                        if (!string.IsNullOrEmpty(parent))
+                            Directory.CreateDirectory(parent);
+                    }
+                    else
+                    {
+                        if (string.IsNullOrWhiteSpace(logDirectory))
+                            logDirectory = JHookLog.EnsureRoot();
+
+                        Directory.CreateDirectory(logDirectory);
+                        _path = Path.Combine(
+                            logDirectory,
+                            "jHooklog_" + JHookLog.SafeName(JHookLog.LicenseUser) + "_"
+                            + LogRetention.ShortDayStamp() + ".log");
+                    }
                     RotateIfHuge(_path);
                     _builder = new StringBuilder(4096);
                     _stream = OpenStream(_path);
@@ -145,8 +164,11 @@ namespace PocTrace.Core.Infrastructure.Diagnostics
             if (_stream != null)
                 return;
 
-            string dir = PocTraceLocalPaths.LogsDirectory("App");
-            _path = Path.Combine(dir, "memory-load-" + LogRetention.DayStamp() + ".log");
+            string dir = JHookLog.EnsureRoot();
+            _path = Path.Combine(
+                dir,
+                "jHooklog_" + JHookLog.SafeName(JHookLog.LicenseUser) + "_"
+                + LogRetention.ShortDayStamp() + ".log");
             _builder = _builder ?? new StringBuilder(4096);
             _stream = OpenStream(_path);
         }

@@ -684,13 +684,6 @@ namespace PocTrace.Web
                         job.HtmlPath = Path.ChangeExtension(summaryPath, ".html");
                 }
 
-                string zipPath = null;
-                if (summaryPath != null)
-                {
-                    SetPhase(job, "summary", 98, 99, Msg("ZIP 묶는 중", "正在打包 ZIP"));
-                    zipPath = ZipOutputFolder(outputDir, job.Db);
-                }
-
                 lock (_gate)
                 {
                     job.Summaries = summaries.OrderBy(s => s.EquipmentTag).ToList();
@@ -700,14 +693,14 @@ namespace PocTrace.Web
                     if (truncated)
                         job.Warnings.Add(IssueCapWarning());
                     job.ExcelPath = summaryPath;
-                    job.ZipPath = zipPath;
+                    job.ZipPath = null;
                     job.OutputDirectory = outputDir;
                     job.ResultCount = summaries.Count;
                     job.Percent = 100;
                     job.State = "done";
                     job.Message = Msg(
-                        "배치 완료. 개별 파일 " + savedFiles + "개 + Summary 1개 (ZIP으로 받기)",
-                        "批量完成。单独文件 " + savedFiles + " 个 + Summary 1 个（可下载 ZIP）");
+                        "배치 완료. 개별 파일 " + savedFiles + "개 + Summary 1개",
+                        "批量完成。单独文件 " + savedFiles + " 个 + Summary 1 个");
                 }
                 foreach (KeyValuePair<string, string> pair in InspectionConstructionCodes(null, job.UploadRows))
                     historyCodes[pair.Key] = pair.Value;

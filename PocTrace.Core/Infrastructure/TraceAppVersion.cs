@@ -3,8 +3,8 @@ using System.Reflection;
 namespace PocTrace.Core.Infrastructure
 {
     /// <summary>
-    /// UI가 컴파일 때 올린 x.xxx 버전. 엑셀 Summary V1과 폼 하단에 같은 문자열을 쓴다.
-    /// MetroForm.ProductVersion(문자열)과 이름이 겹치지 않게 둔다.
+    /// 빌드마다 build/stamp-version.ps1 이 0.001 올린 x.xxx.
+    /// 엑셀 Summary V1, UI 폼, Web 헤더에 같은 문자열을 쓴다.
     /// </summary>
     public static class TraceAppVersion
     {
@@ -14,6 +14,15 @@ namespace PocTrace.Core.Infrastructure
         {
             if (!string.IsNullOrWhiteSpace(Current))
                 return Current.Trim();
+            try
+            {
+                string stamped = TraceAppVersionStamp.Text;
+                if (!string.IsNullOrWhiteSpace(stamped))
+                    return stamped.Trim();
+            }
+            catch
+            {
+            }
             var asm = Assembly.GetEntryAssembly();
             if (asm != null)
             {

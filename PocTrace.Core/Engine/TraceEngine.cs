@@ -7,9 +7,11 @@ using PocTrace.Core.Engine.Cache;
 using PocTrace.Core.Engine.Logic;
 using PocTrace.Core.Engine.Validation;
 using PocTrace.Core.Enums;
+using PocTrace.Core.Infrastructure;
 using PocTrace.Core.Infrastructure.Data;
 using PocTrace.Core.Models;
 using Serilog;
+using System.Text;
 
 namespace PocTrace.Core.Engine
 {
@@ -173,6 +175,7 @@ namespace PocTrace.Core.Engine
       var placed = PlacedNodes(tag, byConstructionCode);
       if (placed.Count == 0)
       {
+        LogPlacementMiss(tag, byConstructionCode);
         return new List<TraceResult>
         {
           new TraceResult
@@ -224,6 +227,20 @@ namespace PocTrace.Core.Engine
       var nodes = byConstructionCode
         ? _cache.FindNodesByConstructionCode(key, true)
         : _cache.FindNodesByTag(key, true);
+      if ((nodes == null || nodes.Count == 0)
+          && !byConstructionCode
+          && DdwLine.IsCacheKey(_cache.DbName))
+      {
+        // DDW: Tag 인덱스에 없고 건설코드만 있는 경우(캐시 Tag 공백·업로드가 건설코드인 경우)
+        nodes = _cache.FindNodesByConstructionCode(key, true);
+        if (nodes != null && nodes.Count > 0)
+        {
+          JHookLog.Write(
+            "Placement",
+            "key='" + key + "' tagMiss constructionHit=" + nodes.Count
+            + " db=" + (_cache.DbName ?? ""));
+        }
+      }
       if (nodes == null)
         return placed;
       foreach (var node in nodes)
@@ -231,7 +248,121 @@ namespace PocTrace.Core.Engine
         if (IsRealEquipment(node))
           placed.Add(node);
       }
+      if (nodes.Count > 0 && placed.Count == 0)
+      {
+        var sb = new StringBuilder();
+        sb.Append("key='").Append(key).Append("' rawHits=").Append(nodes.Count)
+          .Append(" realEquipment=0 (IsRealEquipment 필터) db=").Append(_cache.DbName ?? "");
+        int n = Math.Min(nodes.Count, 12);
+        for (int i = 0; i < n; i++)
+        {
+          var node = nodes[i];
+          if (node == null) continue;
+          sb.AppendLine();
+          sb.Append("  raw[").Append(i).Append("] type=").Append(node.Type)
+            .Append(" sub1=").Append(node.Sub1Name ?? "")
+            .Append(" tag=").Append(node.Tag ?? "")
+            .Append(" code=").Append(node.ConstructionCode ?? "")
+            .Append(" name=").Append(node.Name ?? "")
+            .Append(" id=").Append(node.InstanceId);
+        }
+        JHookLog.WriteBlock("Placement.FilteredOut", sb.ToString());
+        _logger.Warning("{Msg}", sb.ToString());
+      }
       return placed;
+    }
+
+    private void LogPlacementMiss(string key, bool byConstructionCode)
+    {
+      try
+      {
+        var sb = new StringBuilder();
+        sb.AppendLine("UNPLACED key='" + key + "' byConstructionCode=" + byConstructionCode
+          + " db=" + (_cache.DbName ?? "")
+          + " cacheInit=" + (_cache != null && _cache.IsInitialized));
+        int nodeCount = 0;
+        int tagExact = 0;
+        int codeExact = 0;
+        int tagEq = 0;
+        int codeEq = 0;
+        if (_cache != null && _cache.IsInitialized)
+        {
+          foreach (var n in _cache.EnumerateNodes())
+          {
+            if (n == null) continue;
+            nodeCount++;
+          }
+          var byTag = _cache.FindNodesByTag(key, true) ?? Array.Empty<NodeInfo>();
+          var byCode = _cache.FindNodesByConstructionCode(key, true) ?? Array.Empty<NodeInfo>();
+          tagExact = byTag.Count;
+          codeExact = byCode.Count;
+          foreach (var n in byTag)
+            if (IsRealEquipment(n)) tagEq++;
+          foreach (var n in byCode)
+            if (IsRealEquipment(n)) codeEq++;
+          sb.AppendLine("cache.nodes=" + nodeCount
+            + " FindNodesByTag.raw=" + tagExact + " .realEq=" + tagEq
+            + " FindNodesByConstructionCode.raw=" + codeExact + " .realEq=" + codeEq);
+          AppendHitSamples(sb, "tag", byTag);
+          AppendHitSamples(sb, "code", byCode);
+          if (tagExact == 0 && codeExact == 0)
+          {
+            sb.AppendLine("hint: 캐시 인덱스에 Tag/건설코드 키가 없음.");
+            sb.AppendLine("hint: Admin 캐시 생성 시 BimYn=1 제외·Classify=Unknown 제외·Architecture 제외 가능.");
+            sb.AppendLine("hint: DdwTraceBench(live DB)는 캐시 필터 없이 배치로 보일 수 있음.");
+            // Name 부분 일치 샘플(최대 8)
+            int nameHits = 0;
+            foreach (var n in _cache.EnumerateNodes())
+            {
+              if (n == null || string.IsNullOrEmpty(n.Name)) continue;
+              if (n.Name.IndexOf(key, StringComparison.OrdinalIgnoreCase) < 0
+                  && (n.Tag == null || n.Tag.IndexOf(key, StringComparison.OrdinalIgnoreCase) < 0)
+                  && (n.ConstructionCode == null
+                      || n.ConstructionCode.IndexOf(key, StringComparison.OrdinalIgnoreCase) < 0))
+                continue;
+              sb.Append("  nameScan type=").Append(n.Type)
+                .Append(" tag=").Append(n.Tag ?? "")
+                .Append(" code=").Append(n.ConstructionCode ?? "")
+                .Append(" name=").Append(n.Name ?? "")
+                .Append(" sub1=").Append(n.Sub1Name ?? "")
+                .AppendLine();
+              nameHits++;
+              if (nameHits >= 8) break;
+            }
+            sb.AppendLine("nameScan.hits=" + nameHits + " (캐시에 유사 문자열 존재 여부)");
+          }
+        }
+        else
+        {
+          sb.AppendLine("hint: GraphCache 미초기화 — Web/UI에서 Cache 불러오기 후 Trace.");
+        }
+        string text = sb.ToString();
+        JHookLog.WriteBlock("Placement.Unplaced", text);
+        _logger.Warning("{Msg}", text);
+      }
+      catch (Exception ex)
+      {
+        _logger.Warning(ex, "LogPlacementMiss failed for {Key}", key);
+      }
+    }
+
+    private static void AppendHitSamples(StringBuilder sb, string label, IReadOnlyList<NodeInfo> nodes)
+    {
+      if (nodes == null || nodes.Count == 0)
+        return;
+      int n = Math.Min(nodes.Count, 8);
+      for (int i = 0; i < n; i++)
+      {
+        var node = nodes[i];
+        if (node == null) continue;
+        sb.Append("  ").Append(label).Append("[").Append(i).Append("] type=").Append(node.Type)
+          .Append(" sub1=").Append(node.Sub1Name ?? "")
+          .Append(" tag=").Append(node.Tag ?? "")
+          .Append(" code=").Append(node.ConstructionCode ?? "")
+          .Append(" name=").Append(node.Name ?? "")
+          .Append(" id=").Append(node.InstanceId)
+          .AppendLine();
+      }
     }
 
     private Dictionary<string, Dictionary<string, string>> ResolveUtilityMap()

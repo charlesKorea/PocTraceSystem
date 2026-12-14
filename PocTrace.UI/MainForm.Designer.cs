@@ -294,7 +294,7 @@
             this.lblVersion.Name = "lblVersion";
             this.lblVersion.Size = new System.Drawing.Size(37, 15);
             this.lblVersion.TabIndex = 2;
-            this.lblVersion.Text = "1.001";
+            this.lblVersion.Text = "1.003";
             // 
             // MainForm
             // 

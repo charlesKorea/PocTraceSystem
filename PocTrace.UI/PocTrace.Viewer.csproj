@@ -163,10 +163,7 @@
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
-  <Target Name="StampAppVersion" BeforeTargets="BeforeBuild" Condition="'$(DesignTimeBuild)' != 'true' AND '$(AppVersionStamped)' != 'true'">
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(ProjectDir)Properties\stamp-version.ps1&quot; -Dir &quot;$(ProjectDir)Properties&quot; -Bump" />
-    <PropertyGroup>
-      <AppVersionStamped>true</AppVersionStamped>
-    </PropertyGroup>
+  <Target Name="StampAppVersion" BeforeTargets="BeforeBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(ProjectDir)..\build\stamp-version.ps1&quot; -RepoRoot &quot;$(ProjectDir)..&quot; -Bump" />
   </Target>
 </Project>

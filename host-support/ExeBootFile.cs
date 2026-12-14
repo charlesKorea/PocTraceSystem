@@ -49,14 +49,14 @@ namespace PocTrace.Startup
             }
         }
 
-        /// <summary>날짜별 파일로 남긴다. 10일이 지난 파일은 Core의 LogRetention이 실행 시 지운다.</summary>
+        /// <summary>Web은 log\web-yyyyMMdd.log, 그 외는 시작 실패용 startup 파일(실행 후 LogRetention이 정리).</summary>
         public static string PathFor(string appName)
         {
             string name = string.IsNullOrWhiteSpace(appName) ? "startup" : appName.Trim();
-            return Path.Combine(
-                AppDomain.CurrentDomain.BaseDirectory,
-                "log",
-                name + "-startup-" + DateTime.Now.ToString("yyyyMMdd") + ".log");
+            string file = string.Equals(name, "Web", StringComparison.OrdinalIgnoreCase)
+                ? "web-" + DateTime.Now.ToString("yyyyMMdd") + ".log"
+                : name + "-startup-" + DateTime.Now.ToString("yyyyMMdd") + ".log";
+            return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "log", file);
         }
 
         private static string Line(string stage)

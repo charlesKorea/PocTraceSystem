@@ -49,21 +49,20 @@ namespace PocTrace.Web
             try { use = ExeUseLog.Open(PocTraceLocalPaths.Web); }
             catch { }
 
-            string logDirectory = Path.Combine(PortalService.WorkRoot, "logs");
-            Directory.CreateDirectory(logDirectory);
-            MemoryLoadLog.Initialize(logDirectory);
+            JHookLog.EnsureRoot();
+            MemoryLoadLog.Initialize(JHookLog.EnsureRoot());
 
             Log.Logger = new LoggerConfiguration()
                 .MinimumLevel.Information()
                 .WriteTo.File(
-                    Path.Combine(logDirectory, "poctrace-web-.txt"),
-                    rollingInterval: RollingInterval.Day,
-                    retainedFileCountLimit: LogRetention.KeepDays,
+                    JHookLog.LogicFilePath,
+                    shared: true,
                     outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
                 .CreateLogger();
 
             try
             {
+                TraceAppVersion.Current = TraceAppVersion.Display();
                 var lic = PocTraceLicense.Verify();
                 if (!lic.Success)
                 {
@@ -72,8 +71,20 @@ namespace PocTrace.Web
                     Console.Error.WriteLine("앱 폴더에 Lic\\jlab.lic 를 두고 AccessApps에 PT 또는 AL 을 넣으세요.");
                     return 2;
                 }
-                Log.Information("License ok user={User} group={Group} extra={Extra}",
-                    lic.UserName, lic.Group, PocTraceLicense.CanUseExtraTools(lic));
+                JHookLog.SetLicenseUser(lic.UserName);
+                // 라이선스 사용자명이 정해진 뒤 같은 날 파일로 다시 연다.
+                Log.CloseAndFlush();
+                Log.Logger = new LoggerConfiguration()
+                    .MinimumLevel.Information()
+                    .WriteTo.File(
+                        JHookLog.LogicFilePath,
+                        shared: true,
+                        outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+                    .CreateLogger();
+                MemoryLoadLog.Initialize(JHookLog.EnsureRoot(), forcePath: JHookLog.LogicFilePath);
+                Log.Information("License ok user={User} group={Group} extra={Extra} version={Ver} log={Log}",
+                    lic.UserName, lic.Group, PocTraceLicense.CanUseExtraTools(lic),
+                    TraceAppVersion.Display(), JHookLog.LogicFilePath);
                 if (use != null)
                     use.SetLicenseUser(lic.UserName);
 

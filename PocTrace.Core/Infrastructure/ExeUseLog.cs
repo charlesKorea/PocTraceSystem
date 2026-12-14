@@ -7,7 +7,7 @@ using System.Threading;
 namespace PocTrace.Core.Infrastructure
 {
     /// <summary>
-    /// SVDI에서 exe를 누가 열어 두었는지 본다. LocalAppData가 아니라 exe 폴더의 log에 남긴다.
+    /// Web만 exe\log\web-yyyyMMdd.log 에 OPEN/CLOSE를 남긴다. open\ 마커는 쓰지 않는다.
     /// </summary>
     public static class ExeUseLog
     {
@@ -21,7 +21,6 @@ namespace PocTrace.Core.Infrastructure
     {
         private readonly string _appName;
         private readonly string _logPath;
-        private readonly string _markerPath;
         private readonly string _winUser;
         private readonly string _machine;
         private readonly int _pid;
@@ -29,10 +28,12 @@ namespace PocTrace.Core.Infrastructure
         private readonly string _exePath;
         private string _licenseUser = "";
         private int _closed;
+        private readonly bool _writeWebDayLog;
 
         internal ExeUseSession(string appName)
         {
             _appName = string.IsNullOrWhiteSpace(appName) ? "App" : appName.Trim();
+            _writeWebDayLog = string.Equals(_appName, PocTraceLocalPaths.Web, StringComparison.OrdinalIgnoreCase);
             _winUser = WindowsUser();
             _machine = Environment.MachineName ?? "";
             _pid = Process.GetCurrentProcess().Id;
@@ -48,22 +49,18 @@ namespace PocTrace.Core.Infrastructure
             {
             }
 
-            string root = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "log");
-            Directory.CreateDirectory(root);
-            _logPath = Path.Combine(root, Safe(_appName) + "-" + LogRetention.DayStamp() + ".log");
-            string openDir = Path.Combine(root, "open");
-            Directory.CreateDirectory(openDir);
-            _markerPath = Path.Combine(openDir, Safe(_appName) + "-" + Safe(_machine) + "-p" + _pid + ".txt");
-            WriteMarker();
-            Append("OPEN");
+            _logPath = _writeWebDayLog ? JHookLog.WebDayLogPath() : null;
+            if (_writeWebDayLog)
+                Append("OPEN");
             AppDomain.CurrentDomain.ProcessExit += delegate { Dispose(); };
         }
 
         public void SetLicenseUser(string licenseUser)
         {
             _licenseUser = licenseUser ?? "";
-            WriteMarker();
-            Append("LICENSE");
+            JHookLog.SetLicenseUser(_licenseUser);
+            if (_writeWebDayLog)
+                Append("LICENSE");
         }
 
         public void Dispose()
@@ -72,37 +69,18 @@ namespace PocTrace.Core.Infrastructure
                 return;
             try
             {
-                Append("CLOSE");
+                if (_writeWebDayLog)
+                    Append("CLOSE");
             }
             catch
             {
             }
-            try
-            {
-                if (File.Exists(_markerPath))
-                    File.Delete(_markerPath);
-            }
-            catch
-            {
-            }
-        }
-
-        private void WriteMarker()
-        {
-            var text = new StringBuilder();
-            text.Append("app=").AppendLine(_appName);
-            text.Append("licUser=").AppendLine(_licenseUser);
-            text.Append("winUser=").AppendLine(_winUser);
-            text.Append("machine=").AppendLine(_machine);
-            text.Append("pid=").AppendLine(_pid.ToString());
-            text.Append("session=").AppendLine(_sessionId.ToString());
-            text.Append("exe=").AppendLine(_exePath);
-            text.Append("started=").AppendLine(Stamp());
-            File.WriteAllText(_markerPath, text.ToString(), new UTF8Encoding(false));
         }
 
         private void Append(string action)
         {
+            if (string.IsNullOrEmpty(_logPath))
+                return;
             string line = Stamp()
                 + " " + action
                 + " app=" + _appName
@@ -138,6 +116,7 @@ namespace PocTrace.Core.Infrastructure
 
             try
             {
+                Directory.CreateDirectory(Path.GetDirectoryName(path) ?? ".");
                 using (var stream = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite))
                 using (var writer = new StreamWriter(stream, new UTF8Encoding(false)))
                 {
@@ -173,15 +152,6 @@ namespace PocTrace.Core.Infrastructure
         private static string Stamp()
         {
             return DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss zzz");
-        }
-
-        private static string Safe(string value)
-        {
-            if (string.IsNullOrEmpty(value))
-                return "x";
-            foreach (char c in Path.GetInvalidFileNameChars())
-                value = value.Replace(c, '_');
-            return value.Replace(' ', '_');
         }
     }
 }
