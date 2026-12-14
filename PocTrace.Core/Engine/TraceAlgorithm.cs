@@ -82,7 +82,7 @@ namespace PocTrace.Core.Engine.Logic
 
                     if (TryResolveTakeoff(currentOutlet.Value, out var takeoff))
                     {
-                        // Water·MainLine은 S5D 전용. DDW takeoff는 POC여도 여기서 TOF로 끝낸다.
+                        // Water·MainLine은 S5D 전용. DDW takeoff는 기본 TOF.
                         if (!IsDdwLine())
                         {
                             if (TryContinueFromMainLineTakeoff(
@@ -98,6 +98,11 @@ namespace PocTrace.Core.Engine.Logic
                             {
                                 continue;
                             }
+                        }
+                        else if (TryContinuePastDdwTakeoffStub(
+                            takeoff, state, queue, currentSteps, lastProcessedStep, currentLen))
+                        {
+                            continue;
                         }
 
                         LogDetailed("  🎯 [Priority 1] Takeoff 매칭: {Tag}", takeoff.Tag);

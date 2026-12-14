@@ -231,7 +231,8 @@ namespace PocTrace.Core.Infrastructure.Data
                     var takeoff = new TakeoffData
                     {
                         TakeoffId = row.InstanceId,
-                        PipeId = ContinuationPipeId(holder.Endpoints, pipeIds)
+                        PipeId = ContinuationPipeId(holder.Endpoints, pipeIds),
+                        OrdinaryPipeIds = OrdinaryPipeTargets(holder.Endpoints, pipeIds, row.InstanceId)
                     };
                     BindTakeoffPoc(takeoff, holder.Endpoints, pipes, tags, connectionTags);
                     takeoffs.Add(takeoff);
@@ -438,8 +439,10 @@ namespace PocTrace.Core.Infrastructure.Data
                 }
             }
 
+            // 설계: Takeoff는 damper(또는 duct) 쪽 connected POC.
+            // 일반 훅업 배관(사이즈 변경 접점) 쪽 POC를 PocId로 두면 ByPoc 오탐 TOF가 난다.
             PipeEndpoint chosen = null;
-            bool chosenDuct = false;
+            int chosenRank = -1;
             if (endpoints != null)
             {
                 for (int i = 0; i < endpoints.Count; i++)
@@ -449,37 +452,38 @@ namespace PocTrace.Core.Infrastructure.Data
                         continue;
                     if (ep.NormalizedTarget.Value == Guid.Empty)
                         continue;
-                    int type;
-                    bool duct = typeById.TryGetValue(ep.NormalizedTarget.Value, out type)
-                        && DdwTypeCodes.PipeFamily(type) == "duct";
-                    if (chosen == null || (duct && !chosenDuct))
+                    int rank = RankTakeoffPocSide(ep.NormalizedTarget.Value, typeById, takeoff.TakeoffId);
+                    if (rank < 0)
+                        continue;
+                    if (chosen == null || rank > chosenRank)
                     {
                         chosen = ep;
-                        chosenDuct = duct;
+                        chosenRank = rank;
                     }
                 }
             }
 
-            if (chosen != null)
+            if (chosen != null && chosenRank > 0)
             {
                 takeoff.PocId = chosen.PocInstanceId;
-                takeoff.DuctPipeId = chosen.NormalizedTarget.Value;
+                if (chosenRank >= 2)
+                    takeoff.DuctPipeId = chosen.NormalizedTarget.Value;
             }
-            else if (endpoints != null)
+            // rank 0(훅업 배관 쪽)만 있으면 PocId를 비운다. ByPoc 오탐 TOF 방지.
+
+            Guid preferredPoc = takeoff.PocId;
+            if (preferredPoc == Guid.Empty && endpoints != null)
             {
-                // Connected duct가 없어도 takeoff POC tag는 채운다.
                 for (int i = 0; i < endpoints.Count; i++)
                 {
                     var ep = endpoints[i];
                     if (ep != null && ep.PocInstanceId != Guid.Empty)
                     {
-                        takeoff.PocId = ep.PocInstanceId;
+                        preferredPoc = ep.PocInstanceId;
                         break;
                     }
                 }
             }
-
-            Guid preferredPoc = takeoff.PocId;
             Guid tagPoc = PocWithValue(endpoints, tags, preferredPoc);
             Guid connectionPoc = PocWithValue(endpoints, connectionTags, preferredPoc);
             takeoff.Tag = FirstFilled(
@@ -519,17 +523,54 @@ namespace PocTrace.Core.Infrastructure.Data
 
         public static Guid ContinuationPipeId(IList<PipeEndpoint> endpoints, ISet<Guid> ordinaryPipeIds)
         {
+            Guid[] all = OrdinaryPipeTargets(endpoints, ordinaryPipeIds, Guid.Empty);
+            return all != null && all.Length > 0 ? all[0] : Guid.Empty;
+        }
+
+        /// <summary>Takeoff 끝점이 가리키는 일반(훅업) 배관 id 목록. takeoff 자신은 제외.</summary>
+        public static Guid[] OrdinaryPipeTargets(IList<PipeEndpoint> endpoints, ISet<Guid> ordinaryPipeIds, Guid takeoffId)
+        {
             if (endpoints == null || ordinaryPipeIds == null)
-                return Guid.Empty;
+                return Array.Empty<Guid>();
+            var list = new List<Guid>();
             for (int i = 0; i < endpoints.Count; i++)
             {
                 var ep = endpoints[i];
                 if (ep == null || ep.Resolution != PipeEndpointResolution.Connected || !ep.NormalizedTarget.HasValue)
                     continue;
-                if (ordinaryPipeIds.Contains(ep.NormalizedTarget.Value))
-                    return ep.NormalizedTarget.Value;
+                Guid target = ep.NormalizedTarget.Value;
+                if (target == Guid.Empty || target == takeoffId)
+                    continue;
+                if (!ordinaryPipeIds.Contains(target))
+                    continue;
+                if (!list.Contains(target))
+                    list.Add(target);
             }
-            return Guid.Empty;
+            return list.ToArray();
+        }
+
+        /// <summary>
+        /// 3=duct, 2=damper/model류, 1=기타, 0=일반 훅업 배관(PocId 후보에서 제외).
+        /// </summary>
+        private static int RankTakeoffPocSide(Guid targetId, Dictionary<Guid, int> typeById, Guid takeoffId)
+        {
+            if (targetId == Guid.Empty || targetId == takeoffId)
+                return -1;
+            int type;
+            if (typeById != null && typeById.TryGetValue(targetId, out type))
+            {
+                if (type == TakeoffPipeType)
+                    return -1;
+                string family = DdwTypeCodes.PipeFamily(type);
+                if (family == "duct")
+                    return 3;
+                // standard/bending 등 훅업 배관 — 사이즈 변경 접점 쪽. PocId로 쓰지 않는다.
+                if (family == "pipe")
+                    return 0;
+                return 1;
+            }
+            // type map에 없음 → damper 등 model 쪽으로 본다.
+            return 2;
         }
 
         private static void AbsorbAttributes(

@@ -16,7 +16,11 @@ namespace PocTrace.Core.Models
         public Guid PipeId { get; set; }
         /// <summary>Takeoff POC의 connected poc를 한 번만 따라간 뒤 그 owner인 duct pipe id.</summary>
         public Guid DuctPipeId { get; set; }
-        //public string ConnectorTag { get; set; }
+        /// <summary>
+        /// Takeoff(17301768) 양끝 중 일반 훅업 배관 id들.
+        /// DDW에서 날배관 쪽 진입 시 스텁 TOF로 끝내지 않고 이어서 걸을 때 쓴다.
+        /// </summary>
+        public Guid[] OrdinaryPipeIds { get; set; }
 
         public TakeoffData() { }
     }

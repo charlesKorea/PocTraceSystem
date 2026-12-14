@@ -33,7 +33,7 @@ namespace PocTrace.Core.Engine.Logic
         }
 
         /// <summary>
-        /// S5D는 TakeoffId만 본다. DDW는 그 배관 id 또는 takeoff POC id를 본다.
+        /// S5D는 TakeoffId만 본다. DDW는 takeoff 배관 id 또는 damper/duct 쪽 POC id를 본다.
         /// POC 사전과 id가 겹쳐도 takeoff가 먼저다.
         /// </summary>
         private bool TryResolveTakeoff(Guid id, out TakeoffData takeoff)
@@ -44,6 +44,69 @@ namespace PocTrace.Core.Engine.Logic
                 return true;
             takeoff = null;
             return false;
+        }
+
+        /// <summary>
+        /// DDW: 날배관이 takeoff(17301768) 스텁 id로 들어오면 TOF로 끝내지 않고
+        /// 반대쪽 일반 배관으로 이어 간다. damper/duct POC(ByPoc) 도착은 TOF 유지.
+        /// </summary>
+        private bool TryContinuePastDdwTakeoffStub(
+            TakeoffData takeoff,
+            TraceState state,
+            Queue<TraceState> queue,
+            List<TraceStep> currentSteps,
+            TraceStep lastStep,
+            int currentLen)
+        {
+            if (!IsDdwLine() || takeoff == null || state == null || queue == null)
+                return false;
+            if (lastStep == null
+                || string.IsNullOrEmpty(lastStep.NodeType)
+                || lastStep.NodeType.IndexOf("Pipe", StringComparison.OrdinalIgnoreCase) < 0)
+                return false;
+            // ByPoc(시맨틱 damper POC)로 온 경우는 스텁 통과가 아니다.
+            if (takeoff.PocId != Guid.Empty
+                && state.CurrentOutlet.HasValue
+                && state.CurrentOutlet.Value == takeoff.PocId)
+                return false;
+            if (!state.CurrentOutlet.HasValue || state.CurrentOutlet.Value != takeoff.TakeoffId)
+                return false;
+
+            var nextPipes = takeoff.OrdinaryPipeIds;
+            if (nextPipes == null || nextPipes.Length == 0)
+            {
+                if (takeoff.PipeId == Guid.Empty)
+                    return false;
+                nextPipes = new[] { takeoff.PipeId };
+            }
+
+            bool enqueued = false;
+            var visited = state.VisitedNodes ?? new HashSet<Guid>();
+            if (!visited.Contains(takeoff.TakeoffId))
+                visited.Add(takeoff.TakeoffId);
+
+            for (int i = 0; i < nextPipes.Length; i++)
+            {
+                Guid pipeId = nextPipes[i];
+                if (pipeId == Guid.Empty || visited.Contains(pipeId))
+                    continue;
+                PipeData ignore;
+                if (!_cache.TryGetPipe(pipeId, out ignore))
+                    continue;
+                queue.Enqueue(new TraceState
+                {
+                    CurrentOutlet = pipeId,
+                    Steps = CloneSteps(currentSteps),
+                    VisitedNodes = new HashSet<Guid>(visited),
+                    AccumulatedLength = currentLen
+                });
+                enqueued = true;
+                LogDetailed(
+                    "  🛤️ [DDW Takeoff stub] 날배관→Takeoff({Id}) 통과, 이어지는 배관 {Pipe} 큐 등록.",
+                    takeoff.TakeoffId, pipeId);
+            }
+
+            return enqueued;
         }
 
         private bool IsCapName(string targetNodeName, string targetDiv, string targetSubDiv1, string targetSubDiv2)

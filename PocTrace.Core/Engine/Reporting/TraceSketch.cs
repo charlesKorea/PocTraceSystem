@@ -211,7 +211,7 @@ namespace PocTrace.Core.Engine.Reporting
                 sb.Append("<button type=\"button\" data-view=\"front\">Front</button><button type=\"button\" data-view=\"back\">Back</button>");
                 sb.Append("<button type=\"button\" data-view=\"left\">Left</button><button type=\"button\" data-view=\"right\">Right</button>");
                 sb.Append("</div></div></div>");
-                sb.Append("<div class=\"draw-side\"><h2>POC STATUS</h2><table><thead><tr><th>POC</th><th>Status</th><th>Length(m)</th></tr></thead><tbody id=\"drawStatusBody\"></tbody></table></div></div>");
+                sb.Append("<div class=\"draw-side\"><h2>POC STATUS</h2><table><thead><tr><th>POC</th><th>Status</th><th>Issues</th><th>Length(m)</th></tr></thead><tbody id=\"drawStatusBody\"></tbody></table></div></div>");
                 sb.Append("<script>");
                 sb.Append("var DRAW=");
                 AppendScene(sb, groups);
@@ -440,7 +440,12 @@ namespace PocTrace.Core.Engine.Reporting
                 string pocName = PocName(result);
                 if (prev.HasValue)
                     AddNameOnce(group, prev.Value, StartCaption(result));
-                AddStatusRow(group, pocName, result.STATUS ?? "", FormatMeters(SumPipeLengthMeters(cache, result)));
+                AddStatusRow(
+                    group,
+                    pocName,
+                    result.STATUS ?? "",
+                    FormatMeters(SumPipeLengthMeters(cache, result)),
+                    result.FailCount > 0 ? result.FailCount : (result.IssueList == null ? 0 : result.IssueList.Count));
                 double lastSizeMm = 0;
                 if (result.Steps != null)
                 {
@@ -530,8 +535,10 @@ namespace PocTrace.Core.Engine.Reporting
             return status + " " + extra;
         }
 
-        private static void AddStatusRow(SketchGroup group, string poc, string status, string lengthText)
+        private static void AddStatusRow(SketchGroup group, string poc, string status, string lengthText, int issueCount)
         {
+            if (issueCount < 0)
+                issueCount = 0;
             for (int i = 0; i < group.Rows.Count; i++)
             {
                 if (string.Equals(group.Rows[i].Poc, poc, StringComparison.Ordinal)
@@ -539,10 +546,17 @@ namespace PocTrace.Core.Engine.Reporting
                 {
                     if (string.IsNullOrEmpty(group.Rows[i].Len) && !string.IsNullOrEmpty(lengthText))
                         group.Rows[i].Len = lengthText;
+                    group.Rows[i].IssueCount += issueCount;
                     return;
                 }
             }
-            group.Rows.Add(new SketchRow { Poc = poc, Status = status, Len = lengthText ?? "" });
+            group.Rows.Add(new SketchRow
+            {
+                Poc = poc,
+                Status = status,
+                Len = lengthText ?? "",
+                IssueCount = issueCount
+            });
         }
 
         private static void FinishSketch(SketchGroup group)
@@ -959,6 +973,7 @@ namespace PocTrace.Core.Engine.Reporting
                     var row = group.Rows[i];
                     sb.Append("{\"poc\":").Append(Json(row.Poc));
                     sb.Append(",\"st\":").Append(Json(row.Status));
+                    sb.Append(",\"iss\":").Append(row.IssueCount.ToString(CultureInfo.InvariantCulture));
                     sb.Append(",\"len\":").Append(Json(row.Len)).Append('}');
                 }
                 sb.Append("],\"marks\":[");
@@ -1052,7 +1067,7 @@ namespace PocTrace.Core.Engine.Reporting
             "    left:{yaw:Math.PI/2,pitch:-Math.PI/2}," +
             "    right:{yaw:-Math.PI/2,pitch:-Math.PI/2}" +
             "  };" +
-            "  var yaw=0.9,pitch=0.55,zoom=1,drag=null;" +
+            "  var yaw=views.front.yaw,pitch=views.front.pitch,zoom=1,drag=null;" +
             "  function btn(parent,text,on,click){" +
             "    var b=document.createElement('button');" +
             "    b.type='button';" +
@@ -1257,10 +1272,16 @@ namespace PocTrace.Core.Engine.Reporting
             "        var c=document.createElement('td');" +
             "        c.className=statusClass(r.st||'');" +
             "        c.textContent=r.st||'';" +
+            "        var iss=document.createElement('td');" +
+            "        var n=Number(r.iss)||0;" +
+            "        iss.textContent=String(n);" +
+            "        iss.style.fontWeight='700';" +
+            "        iss.style.color=n>0?'#d92d20':'#128a3e';" +
             "        var d=document.createElement('td');" +
             "        d.textContent=fmtLen(r.len||'');" +
             "        tr.appendChild(a);" +
             "        tr.appendChild(c);" +
+            "        tr.appendChild(iss);" +
             "        tr.appendChild(d);" +
             "        body.appendChild(tr);" +
             "      });" +
@@ -1491,6 +1512,7 @@ namespace PocTrace.Core.Engine.Reporting
             public string Poc;
             public string Status;
             public string Len;
+            public int IssueCount;
         }
 
         private sealed class SketchSeg

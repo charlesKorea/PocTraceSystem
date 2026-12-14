@@ -172,8 +172,9 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 | jHook 업무 로그 | `D:\jHookLog\jHooklog_{user}_yyMMdd.log` — `stage=` MemoryLoad 진단은 `memory-load_*.log`로 분리. |
 | Excel 저장 | 설비 1대면 Summary.xlsx 생략(개별만). Pipe 날배관 `S: Model Name`=`pipe`. |
 | DDW Hookup | vac/exhaust Main·Sub → Poc `Issue Type=훅업넘버 미입력`(또는 불일치), Feedback=표준 양식. |
-| HTML 3D 층선 | Z=`300/5400/12950/23450` → 1F~4F. 기본 시점은 oblique. 배관 길이 라벨 없음. |
+| HTML 3D 층선 | Z=`300/5400/12950/23450` → 1F~4F. 기본 Front. POC Status에 Issues(적/녹). 배관 길이 라벨 없음. |
 | DDW TOF Tag | Takeoff POC의 `TB_POCINSTANCES.tag` 열을 캐시 tags map에 보강. 속성만 보면 Damper[] 공백·연결정보누락. |
+| DDW TOF 판정 | PocId=damper/duct 쪽만. 훅업 배관 쪽 ByPoc 금지. 날배관→17301768 스텁은 반대쪽 일반 배관으로 통과. |
 | assets | three/leaflet 바이너리 Git 생략. `docs/ASSETS_OFFLINE_KO.md`. |
 | 미배치 0/0 | `EquipmentSummaryBuilder`에서 미배치·미설계는 설비/POC 수량 0. |
 | 미배치 원인 | `TraceEngine.LogPlacementMiss` → jHookLog. `model_type=50594049`+`sub1=environment`는 Fitting으로 잘못 분류되던 문제 → Classify 순서 수정 + `IsRealEquipment`가 ModelType 설비 코드 인정(구캐시). |
