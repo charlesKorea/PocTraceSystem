@@ -724,10 +724,11 @@ namespace PocTrace.Core.Infrastructure.Data
                 return NodeType.Equipment;
             if (IsEquipment(row))
                 return NodeType.Equipment;
-            if (IsFitting(row))
-                return NodeType.Fitting;
+            // model_type 50594049 등 설비 코드는 Fitting(sub1=environment 등)보다 먼저 본다.
             if (IsFamilyEquipment(row) || IsModelTypeEquipment(row))
                 return NodeType.Equipment;
+            if (IsFitting(row))
+                return NodeType.Fitting;
             if (DdwTypeCodes.IsHookupComponent(row.ModelType))
                 return NodeType.Fitting;
             unresolved = sub1 + "|" + sub2 + "|" + (row.ModelType.HasValue ? row.ModelType.Value.ToString() : "");

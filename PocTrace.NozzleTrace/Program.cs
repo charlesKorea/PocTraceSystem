@@ -14,6 +14,7 @@ namespace PocTrace.NozzleTrace
     [STAThread]
     static int Main()
     {
+      AppConfigBootstrap.PreferConfigFolder();
       string boot = null;
       try
       {
@@ -78,6 +79,19 @@ namespace PocTrace.NozzleTrace
         MemoryLoadLog.Initialize(JHookLog.EnsureRoot(), forcePath: JHookLog.LogicFilePath);
         if (use != null)
           use.SetLicenseUser(lic.UserName);
+        string maintKo;
+        string maintZh;
+        string lockPath;
+        if (MaintenanceGate.ShouldBlockNonAdmin(
+              lic.HasGroup("Admin"), out maintKo, out maintZh, out lockPath))
+        {
+          MessageBox.Show(
+            MaintenanceGate.CombinedMessage(maintKo, maintZh),
+            "PocTrace",
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Information);
+          return 4;
+        }
         if (!PocTraceLicense.CanUseExtraTools(lic))
         {
           MessageBox.Show("노즐추적은 2차 권한에서 사용할 수 없습니다.", "PocTrace 라이선스",

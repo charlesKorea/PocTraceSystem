@@ -9,6 +9,7 @@
 | `DEVELOPER_HANDOFF_KO.md` | **개발 인계서** — 아키텍처, 캐시, 미검증, 우선순위 |
 | `SVDI-SHARED-RUN.md` | Admin `D:\PocAdmin` / 공유 폴더·동일 Core.dll |
 | `WORKFLOW_KO.md` | main 반영·브랜치 |
+| `ASSETS_OFFLINE_KO.md` | Git 생략 vendor(three/leaflet) · SVDI 반입 목록 |
 | `DDW_OVERVIEW_KO.md` | DDW `x2_m`·캐시 요약 |
 | `SPARE_NOZZLE_KO.md` | Spare Hitmap / Nozzle Matching 확정 규칙 |
 | `DIGITAL_TWIN_FEASIBILITY_KO.md` | Digital Twin 설계서 ↔ 현재 코드 난이도·가능·오프라인 반입 |

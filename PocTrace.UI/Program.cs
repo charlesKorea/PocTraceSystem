@@ -19,6 +19,7 @@ namespace PocTrace
     [STAThread]
     static int Main()
     {
+      AppConfigBootstrap.PreferConfigFolder();
       string boot = null;
       try
       {
@@ -93,6 +94,21 @@ namespace PocTrace
           lic.UserName, lic.Group, TraceAppVersion.Display(), JHookLog.LogicFilePath);
         if (use != null)
           use.SetLicenseUser(lic.UserName);
+
+        string maintKo;
+        string maintZh;
+        string lockPath;
+        if (MaintenanceGate.ShouldBlockNonAdmin(
+              lic.HasGroup("Admin"), out maintKo, out maintZh, out lockPath))
+        {
+          Log.Warning("Maintenance lock {Path}: exit non-admin", lockPath);
+          MessageBox.Show(
+            MaintenanceGate.CombinedMessage(maintKo, maintZh),
+            "PocTrace",
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Information);
+          return 4;
+        }
         Log.Information(
           "Memory load log: {Path} procBits={Bits} AllowDatabaseFallback={Fallback}",
           MemoryLoadLog.FilePath,

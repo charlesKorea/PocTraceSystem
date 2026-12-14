@@ -14,7 +14,7 @@ alwaysApply: true
 - **3D:** Pipe = POC↔POC **직선 근사**, 직경은 **내경**. 장비 = **박스**. 중심선·Elbow 실형상·GLB/BIM **비필수**.
 - **UI:** 기존 `jcs-glass` HTML. Vue 3는 MVP에 넣지 않음(이득 대비 빌드·반입 비용). Twin 작업면 시각 설계는 `docs/SCS_POC_TRACE_UI_DESIGN_KO.md` (셸 유지, 금속색만, 화면은 단계 구현).
 - **색상 KPI / Drawing·P&ID:** 하지 않음.
-- **Three.js:** CDN 금지. `PocTrace.Web.exe` 옆 `wwwroot\assets\jcs-ui\vendor\three\<ver>\`에 `three.module.js`+`OrbitControls.js` 반입 (`PocTraceData`·DailyReport 금지). PortalServer는 `/assets/jcs-ui/`만 서빙.
+- **Three.js:** CDN 금지. 런타임은 `wwwroot\assets\jcs-ui\vendor\three\<ver>\`에 `three.module.js`+`OrbitControls.js` (SVDI에 이미 있으면 Git 생략·덮어쓰기만). `PocTraceData`·DailyReport 금지. PortalServer는 `/assets/jcs-ui/`만 서빙. 목록: `docs/ASSETS_OFFLINE_KO.md`.
 
 ## 금지
 

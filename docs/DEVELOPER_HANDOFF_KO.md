@@ -160,15 +160,18 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 | — | Pipe Web ATM UX | VOC+수정: 라인4버튼·다음·chip·사이즈원복·다크모드·양식테두리·자동저장폴더/파일명·Drawing제외·이슈표/HTML전체화면. SVDI **미검증**. |
 | — | Twin 작업면 UI | **1·2단계 코드 반영** (`docs/SCS_POC_TRACE_UI_DESIGN_KO.md`). 3단계 ATM 미리보기 색·SVDI WebGL 미검증. |
 
-## 로그·버전 (2026-12-14)
+## 로그·버전·배포 (2026-12-14)
 
 | 항목 | 내용 |
 |------|------|
 | 버전 | `build/AppVersion.txt` + `build/stamp-version.ps1`. Core/UI/Web `BeforeBuild`에서 `-Bump`(60초 내 중복 방지). 표시는 `TraceAppVersion.Display()` / Web `lic.version`. |
 | 로직 로그 | `D:\jHookLog\jHooklog_{라이선스User}_yyMMdd.log` |
 | Web 실행 로그 | exe `\log\web-yyyyMMdd.log`만. `open\` 삭제. 7일 지난 로그 시작 시 삭제. |
+| config | `AppConfigBootstrap`: `config\{exe}.config` 우선. `db.secret`·`memory-load.path.txt`는 `config\`. `user_settings.json`은 LocalAppData. |
+| 업데이트 중 | 공용 앱 폴더 `MAINTENANCE.lock` → 비Admin Web/UI/철거/노즐 팝업 후 종료. Admin 통과. |
+| assets | three/leaflet 바이너리 Git 생략. `docs/ASSETS_OFFLINE_KO.md`. |
 | 미배치 0/0 | `EquipmentSummaryBuilder`에서 미배치·미설계는 설비/POC 수량 0. |
-| 미배치 원인 | `TraceEngine.LogPlacementMiss` → jHookLog. 후보: 캐시에 Tag/건설코드 없음(Admin `BimYn=1`/Unknown 제외), `IsRealEquipment` 필터, Tag 공백·건설코드만 존재(건설코드 폴백 추가). DdwTraceBench live DB와 캐시 필터 차이 가능. SVDI 미검증. |
+| 미배치 원인 | `TraceEngine.LogPlacementMiss` → jHookLog. `model_type=50594049`+`sub1=environment`는 Fitting으로 잘못 분류되던 문제 → Classify 순서 수정 + `IsRealEquipment`가 ModelType 설비 코드 인정(구캐시). |
 
 ## 반드시 유지할 개발 규칙
 

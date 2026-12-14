@@ -3,6 +3,7 @@ using System.Configuration;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Windows.Forms;
 using PocTrace.Core.Composition;
 using PocTrace.Core.Infrastructure;
 using PocTrace.Core.Infrastructure.Diagnostics;
@@ -17,6 +18,7 @@ namespace PocTrace.Web
         [STAThread]
         private static int Main(string[] args)
         {
+            AppConfigBootstrap.PreferConfigFolder();
             string boot = null;
             try
             {
@@ -87,6 +89,25 @@ namespace PocTrace.Web
                     TraceAppVersion.Display(), JHookLog.LogicFilePath);
                 if (use != null)
                     use.SetLicenseUser(lic.UserName);
+
+                string maintKo;
+                string maintZh;
+                string lockPath;
+                if (MaintenanceGate.ShouldBlockNonAdmin(
+                        lic.HasGroup("Admin"), out maintKo, out maintZh, out lockPath))
+                {
+                    string msg = MaintenanceGate.CombinedMessage(maintKo, maintZh);
+                    Log.Warning("Maintenance lock {Path}: exit non-admin", lockPath);
+                    try
+                    {
+                        MessageBox.Show(msg, "PocTrace", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                    catch
+                    {
+                        Console.Error.WriteLine(msg);
+                    }
+                    return 4;
+                }
 
                 if (GlobalConfig.AllowDatabaseFallback)
                     Log.Warning("AllowDatabaseFallback=true 입니다. 웹 포털은 공유 캐시만 읽는 구성이 맞습니다.");

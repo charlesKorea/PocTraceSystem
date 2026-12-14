@@ -203,9 +203,9 @@ namespace PocTrace.Core.Infrastructure.Diagnostics
         {
             try
             {
-                string dir = AppDomain.CurrentDomain.BaseDirectory;
-                if (string.IsNullOrEmpty(dir) || string.IsNullOrEmpty(_path))
+                if (string.IsNullOrEmpty(_path))
                     return;
+                string dir = AppConfigBootstrap.ConfigDirectory();
                 File.WriteAllText(Path.Combine(dir, "memory-load.path.txt"), _path);
             }
             catch

@@ -120,6 +120,8 @@
     <Compile Include="Infrastructure\TraceAppVersion.cs" />
     <Compile Include="Infrastructure\TraceAppVersion.Generated.cs" />
     <Compile Include="Infrastructure\JHookLog.cs" />
+    <Compile Include="Infrastructure\AppConfigBootstrap.cs" />
+    <Compile Include="Infrastructure\MaintenanceGate.cs" />
     <Compile Include="Infrastructure\CacheConstants.cs" />
     <Compile Include="Infrastructure\CacheGenerationStore.cs" />
     <Compile Include="Infrastructure\PocTraceLocalPaths.cs" />

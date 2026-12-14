@@ -125,6 +125,20 @@ namespace PocTrace.Core.Infrastructure.Data
                 || value == Accessory;
         }
 
+        /// <summary>TB_MODELINSTANCES.model_type 설비 계열 (50594049 등).</summary>
+        public static bool IsEquipmentModelTypeCode(int modelType)
+        {
+            long value = modelType;
+            return value == Equipment
+                || value == Equipments
+                || value == EtcEquipment;
+        }
+
+        public static bool IsEquipmentModelTypeCode(int? modelType)
+        {
+            return modelType.HasValue && IsEquipmentModelTypeCode(modelType.Value);
+        }
+
         public static string ModelMeaning(long code)
         {
             if (code == Equipments) return "equipments";

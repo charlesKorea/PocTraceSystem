@@ -46,6 +46,38 @@ exe.config에 비밀번호가 남아 있으면 실행이 `config\db.secret`에 �
 
 `C:\ProgramData\PocTrace\config\secrets.config`가 남아 있으면 암호 파일에 없는 항목만 한 번 가져온 뒤 그 ProgramData 파일은 지운다. 비밀번호를 바꿀 때는 ProgramData가 아니라 exe.config에 새 값을 넣고 한 번 실행한다.
 
+## 설정 파일 위치 (`config\`)
+
+다음 배포부터 exe 옆이 아니라 **`{실행폴더}\config\`** 를 쓴다.
+
+| 파일 | 위치 |
+|------|------|
+| `{ExeName}.exe.config` | `config\{ExeName}.exe.config` 우선. 없으면 exe 옆(구배포 호환) |
+| `db.secret` | `config\db.secret` (기존과 동일) |
+| `memory-load.path.txt` | `config\memory-load.path.txt` (진단 포인터) |
+
+`user_settings.json`은 **사용자별**이라 `%LocalAppData%\PocTrace\Viewer\`에 둔다. 공용 exe 폴더에 두면 여러 사람이 설정을 덮어쓴다.
+
+코드는 시작 시 `AppConfigBootstrap.PreferConfigFolder()`로 `APP_CONFIG_FILE`을 맞춘다.
+
+## 공용 폴더 업데이트 중 (`MAINTENANCE.lock`)
+
+사람들이 Web을 켠 채로 파일을 바꾸기 어려우면:
+
+1. **업데이트 시작:** 공용 앱 폴더(또는 그 상위, Web/Viewer가 같이 있는 곳)에 `MAINTENANCE.lock` 생성  
+   예: `X:\jHOOK\Apps\PocTrace\MAINTENANCE.lock`
+2. 내용(선택):
+   ```
+   ko=시스템 업데이트 중입니다. 완료 후 사용 바랍니다.
+   zh=系统正在更新中，请完成后再使用。
+   ```
+3. 파일 교체.
+4. **업데이트 끝:** `MAINTENANCE.lock` 삭제.
+
+동작: Web/UI/철거/노즐은 라이선스 확인 후 lock이 있으면 **Admin 제외** 한글+중문 팝업 후 종료(exit 4). Admin은 계속 사용 가능.
+
+권장 이유: DB/캐시와 무관하고, 배포 스크립트가 만들고 지우기만 하면 되며, 상위 폴더 한 파일로 Web·Viewer를 같이 막을 수 있다. 공유 캐시 폴더에 두지 말 것(캐시 만료와 혼동).
+
 ## 로그
 
 로직 로그는 **`D:\jHookLog\jHooklog_{라이선스사용자}_yyMMdd.log`** 한 파일에 남긴다(Serilog·메모리 로드·미배치 진단 포함). Web 실행 표시만 exe 폴더 `log\web-yyyyMMdd.log`를 유지하고, `open\` 및 그 외 exe\log 파일은 시작 시 지운다.

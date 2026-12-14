@@ -2,6 +2,7 @@
 using System.IO;
 using System.Windows.Forms;
 
+using PocTrace.Core.Infrastructure;
 using PocTrace.Core.Infrastructure.Diagnostics;
 using PocTrace.Core.Licensing;
 using Serilog;
@@ -17,6 +18,7 @@ namespace PocTrace.Admin
         [STAThread]
         static int Main()
         {
+            AppConfigBootstrap.PreferConfigFolder();
             try
             {
                 return RunCore();
