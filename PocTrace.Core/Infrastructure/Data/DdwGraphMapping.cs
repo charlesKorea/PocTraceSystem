@@ -185,6 +185,10 @@ namespace PocTrace.Core.Infrastructure.Data
                         endpointsByPipe[row.OwnerInstanceId] = list;
                     }
                     list.Add(ToEndpoint(row, pipeIds, diag));
+                    // WebDdw: TB_POCINSTANCES.[tag]/[connectionTag] 열. 속성 map에만 있으면
+                    // takeoff Bind가 공백이 되어 Damper[]·연결정보누락이 난다. 열 값을 보강한다.
+                    SeedMapIfEmpty(tags, row.InstanceId, row.Tag);
+                    SeedMapIfEmpty(connectionTags, row.InstanceId, row.ConnectionTag);
                 }
             }
 
@@ -456,14 +460,44 @@ namespace PocTrace.Core.Infrastructure.Data
                 }
             }
 
-            if (chosen == null)
+            if (chosen != null)
+            {
+                takeoff.PocId = chosen.PocInstanceId;
+                takeoff.DuctPipeId = chosen.NormalizedTarget.Value;
+            }
+            else if (endpoints != null)
+            {
+                // Connected duct가 없어도 takeoff POC tag는 채운다.
+                for (int i = 0; i < endpoints.Count; i++)
+                {
+                    var ep = endpoints[i];
+                    if (ep != null && ep.PocInstanceId != Guid.Empty)
+                    {
+                        takeoff.PocId = ep.PocInstanceId;
+                        break;
+                    }
+                }
+            }
+
+            Guid preferredPoc = takeoff.PocId;
+            Guid tagPoc = PocWithValue(endpoints, tags, preferredPoc);
+            Guid connectionPoc = PocWithValue(endpoints, connectionTags, preferredPoc);
+            takeoff.Tag = FirstFilled(
+                Lookup(tags, tagPoc),
+                FirstFilled(Lookup(tags, takeoff.TakeoffId), Lookup(tags, preferredPoc)));
+            takeoff.ConnectionTag = FirstFilled(
+                Lookup(connectionTags, connectionPoc),
+                FirstFilled(Lookup(connectionTags, takeoff.TakeoffId), Lookup(connectionTags, preferredPoc)));
+        }
+
+        private static void SeedMapIfEmpty(Dictionary<Guid, string> map, Guid id, string value)
+        {
+            if (map == null || id == Guid.Empty || string.IsNullOrWhiteSpace(value))
                 return;
-            takeoff.PocId = chosen.PocInstanceId;
-            takeoff.DuctPipeId = chosen.NormalizedTarget.Value;
-            Guid tagPoc = PocWithValue(endpoints, tags, chosen.PocInstanceId);
-            Guid connectionPoc = PocWithValue(endpoints, connectionTags, chosen.PocInstanceId);
-            takeoff.Tag = Lookup(tags, tagPoc) ?? "";
-            takeoff.ConnectionTag = Lookup(connectionTags, connectionPoc) ?? "";
+            string existing;
+            if (map.TryGetValue(id, out existing) && !string.IsNullOrWhiteSpace(existing))
+                return;
+            map[id] = value.Trim();
         }
 
         private static Guid PocWithValue(IList<PipeEndpoint> endpoints, Dictionary<Guid, string> values, Guid preferred)

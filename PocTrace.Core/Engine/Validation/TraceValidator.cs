@@ -567,17 +567,35 @@ namespace PocTrace.Core.Engine.Validation
             return $"{poc.UtilityName}";
         }
 
-        /// <summary>Details T:Tag. takeoff POC의 tag 속성을 Damper[tag]로 붙인다.</summary>
+        /// <summary>Details T:Tag. takeoff POC의 tag를 Damper[tag]로 붙인다.</summary>
         private static string DamperTagLabel(IGraphCache cache, TraceResult r)
         {
             string tag = "";
-            TakeoffData tof;
+            TakeoffData tof = null;
             Guid endId = r.EndPocId ?? Guid.Empty;
-            if (endId != Guid.Empty && cache.TryGetTakeoff(endId, out tof) && tof != null && !string.IsNullOrEmpty(tof.Tag))
+            if (endId != Guid.Empty)
+            {
+                if (!cache.TryGetTakeoff(endId, out tof) || tof == null)
+                    cache.TryGetTakeoffByPoc(endId, out tof);
+            }
+            if ((tof == null || string.IsNullOrEmpty(tof.Tag))
+                && r.TargetNodeGUID != Guid.Empty)
+            {
+                TakeoffData byTarget;
+                if (cache.TryGetTakeoff(r.TargetNodeGUID, out byTarget) && byTarget != null)
+                    tof = byTarget;
+                else if (cache.TryGetTakeoffByPoc(r.TargetNodeGUID, out byTarget) && byTarget != null)
+                    tof = byTarget;
+            }
+            if (tof != null && !string.IsNullOrEmpty(tof.Tag))
                 tag = tof.Tag;
-            else if (r.TargetNodeGUID != Guid.Empty && cache.TryGetTakeoff(r.TargetNodeGUID, out tof) && tof != null && !string.IsNullOrEmpty(tof.Tag))
-                tag = tof.Tag;
-            else
+            else if (tof != null && tof.PocId != Guid.Empty)
+            {
+                PocData poc;
+                if (cache.TryGetPoc(tof.PocId, out poc) && poc != null && !string.IsNullOrEmpty(poc.Tag))
+                    tag = poc.Tag;
+            }
+            if (string.IsNullOrEmpty(tag))
                 tag = UnwrapDamper(r.EndName);
             return "Damper[" + (tag ?? "") + "]";
         }

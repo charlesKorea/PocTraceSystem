@@ -1033,7 +1033,8 @@ namespace PocTrace.Core.Engine.Reporting
             "  var utPick='';" +
             "  var pocPick='';" +
             "  var maxEquip=3;" +
-            "  var FLOOR_Z=[300,5400,12950,21300];" +
+            "  var FLOOR_Z=[300,5400,12950,23450];" +
+            "  var FLOOR_LABEL=['1F','2F','3F','4F'];" +
             "  var UI={emptyPipe:" + JsUi(chineseUi, "표시할 배관이 없습니다.", "没有可显示的配管。") +
             ",limit3:" + JsUi(chineseUi, "한 번에 3대까지 고를 수 있습니다.", "一次最多可选 3 台。") +
             ",noEquip:" + JsUi(chineseUi, "설비 선택이 없습니다.", "未选择设备。") +
@@ -1051,7 +1052,7 @@ namespace PocTrace.Core.Engine.Reporting
             "    left:{yaw:Math.PI/2,pitch:-Math.PI/2}," +
             "    right:{yaw:-Math.PI/2,pitch:-Math.PI/2}" +
             "  };" +
-            "  var yaw=views.front.yaw,pitch=views.front.pitch,zoom=1,drag=null;" +
+            "  var yaw=0.9,pitch=0.55,zoom=1,drag=null;" +
             "  function btn(parent,text,on,click){" +
             "    var b=document.createElement('button');" +
             "    b.type='button';" +
@@ -1274,7 +1275,7 @@ namespace PocTrace.Core.Engine.Reporting
             "    var scale=Math.min(w,h)*0.72*zoom;" +
             "    var taken=[];" +
             "    function scr(p){var r=rot(p,b);return {x:w/2+r.x*scale,y:h/2-r.y*scale,z:r.z};}" +
-            "    function floorBand(z){ if(z<5400)return 0; if(z<12950)return 1; return 2; }" +
+            "    function floorBand(z){ if(z<5400)return 0; if(z<12950)return 1; if(z<23450)return 2; return 3; }" +
             "    function drawFloorPlanes(){" +
             "      var pad=Math.max(200,b.span*0.08);" +
             "      var x0=b.x0-pad,x1=b.x1+pad,y0=b.y0-pad,y1=b.y1+pad;" +
@@ -1292,8 +1293,8 @@ namespace PocTrace.Core.Engine.Reporting
             "        ctx.closePath();ctx.fill();ctx.stroke();" +
             "        ctx.fillStyle='rgba(120,120,128,0.75)';" +
             "        ctx.font='600 11px sans-serif';" +
-            "        var fl=idx>=3?3:(idx+1);" +
-            "        ctx.fillText(fl+'F Z='+z,q[0].x+6,q[0].y-4);" +
+            "        var fl=FLOOR_LABEL[idx]||((idx+1)+'F');" +
+            "        ctx.fillText(fl+' Z='+z,q[0].x+6,q[0].y-4);" +
             "        ctx.fillStyle='rgba(190,190,196,0.10)';" +
             "      }" +
             "      ctx.restore();" +
@@ -1391,16 +1392,6 @@ namespace PocTrace.Core.Engine.Reporting
             "          ctx.fillStyle='#083e3b';" +
             "          ctx.fillText(s.ut,tx,ty+size);" +
             "        }" +
-            "      }" +
-            "      var lenText=fmtLen(s.len);" +
-            "      if(lenText){" +
-            "        ctx.font='700 12px sans-serif';" +
-            "        var lw=ctx.measureText(lenText).width;" +
-            "        var lx=(a.x+c.x)/2-lw/2, ly=(a.y+c.y)/2+4;" +
-            "        ctx.fillStyle='rgba(255,255,255,0.88)';" +
-            "        ctx.fillRect(lx-3,ly,lw+6,14);" +
-            "        ctx.fillStyle='#3a3a3c';" +
-            "        ctx.fillText(lenText,lx,ly+11);" +
             "      }" +
             "    });" +
             "    ctx.font='600 12px sans-serif';" +
