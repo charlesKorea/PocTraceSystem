@@ -32,7 +32,7 @@
 
 ## SQL (SSMS)
 
-`docs/queries/` — `EquipmentCoordDuplicates.sql`, `MiddleForeline*.sql`, `DDW_UserVersionAudit.sql`, `TbSpace_Select.sql`, `ModelInstancePocList.sql`
+`docs/queries/` — `AllPlacedEquipment.sql`(기 배치 설비·최초 배치시각), `EquipmentCoordDuplicates.sql`, `MiddleForeline*.sql`, `DDW_UserVersionAudit.sql`, `TbSpace_Select.sql`, `ModelInstancePocList.sql`. 설명: `AllPlacedEquipment_KO.md`, `DDW_UserVersionAudit_KO.md`.
 
 ## 참고·초안 (현재 기준과 다를 수 있음)
 
