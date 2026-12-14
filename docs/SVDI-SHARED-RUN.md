@@ -60,23 +60,18 @@ exe.config에 비밀번호가 남아 있으면 실행이 `config\db.secret`에 �
 
 코드는 시작 시 `AppConfigBootstrap.PreferConfigFolder()`로 `APP_CONFIG_FILE`을 맞춘다.
 
-## 공용 폴더 업데이트 중 (`MAINTENANCE.lock`)
+## 공용 폴더 업데이트 중 (`Y:\jHook\Maintenance.lock`)
 
-사람들이 Web을 켠 채로 파일을 바꾸기 어려우면:
-
-1. **업데이트 시작:** 공용 앱 폴더(또는 그 상위, Web/Viewer가 같이 있는 곳)에 `MAINTENANCE.lock` 생성  
-   예: `X:\jHOOK\Apps\PocTrace\MAINTENANCE.lock`
+1. **업데이트 시작:** `Y:\jHook\Maintenance.lock` 생성 (예: `docs/examples/MAINTENANCE.lock.example`)
 2. 내용(선택):
    ```
    ko=시스템 업데이트 중입니다. 완료 후 사용 바랍니다.
    zh=系统正在更新中，请完成后再使用。
    ```
-3. 파일 교체.
-4. **업데이트 끝:** `MAINTENANCE.lock` 삭제.
+3. 공용 앱 파일 교체.
+4. **업데이트 끝:** `Y:\jHook\Maintenance.lock` 삭제.
 
-동작: Web/UI/철거/노즐은 라이선스 확인 후 lock이 있으면 **Admin 제외** 한글+중문 팝업 후 종료(exit 4). Admin은 계속 사용 가능.
-
-권장 이유: DB/캐시와 무관하고, 배포 스크립트가 만들고 지우기만 하면 되며, 상위 폴더 한 파일로 Web·Viewer를 같이 막을 수 있다. 공유 캐시 폴더에 두지 말 것(캐시 만료와 혼동).
+동작: Web/UI/철거/노즐은 라이선스 확인 후 lock이 있으면 **Admin 제외** 한글+중문 팝업 후 종료(exit 4). Admin은 계속 사용 가능. 보조로 exe 옆·상위 `Maintenance.lock`/`MAINTENANCE.lock`도 인식한다.
 
 ## 로그
 

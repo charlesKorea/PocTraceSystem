@@ -168,7 +168,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 | 로직 로그 | `D:\jHookLog\jHooklog_{라이선스User}_yyMMdd.log` |
 | Web 실행 로그 | exe `\log\web-yyyyMMdd.log`만. `open\` 삭제. 7일 지난 로그 시작 시 삭제. |
 | config | `AppConfigBootstrap`: `config\{exe}.config` 우선. `db.secret`·`memory-load.path.txt`는 `config\`. `user_settings.json`은 LocalAppData. |
-| 업데이트 중 | 공용 앱 폴더 `MAINTENANCE.lock` → 비Admin Web/UI/철거/노즐 팝업 후 종료. Admin 통과. |
+| 업데이트 중 | `Y:\jHook\Maintenance.lock` → 비Admin Web/UI/철거/노즐 팝업 후 종료. Admin 통과. |
 | assets | three/leaflet 바이너리 Git 생략. `docs/ASSETS_OFFLINE_KO.md`. |
 | 미배치 0/0 | `EquipmentSummaryBuilder`에서 미배치·미설계는 설비/POC 수량 0. |
 | 미배치 원인 | `TraceEngine.LogPlacementMiss` → jHookLog. `model_type=50594049`+`sub1=environment`는 Fitting으로 잘못 분류되던 문제 → Classify 순서 수정 + `IsRealEquipment`가 ModelType 설비 코드 인정(구캐시). |

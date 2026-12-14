@@ -862,7 +862,7 @@ namespace PocTrace.Core.Engine.Reporting
                 if (!IsEndCode(group.Markers[i].Status))
                     return;
             }
-            AddMark(group, point, name);
+            AddMark(group, point, "EQP", name);
         }
 
         private static void AddMark(SketchGroup group, Point3 point, string text)
@@ -1011,7 +1011,6 @@ namespace PocTrace.Core.Engine.Reporting
             "  var cv=document.getElementById('draw3d');" +
             "  if(!cv)return;" +
             "  var ctx=cv.getContext('2d');" +
-            "  var yaw=0.9,pitch=0.6,zoom=1,drag=null;" +
             "  var groups=(DRAW&&DRAW.groups)||[];" +
             "  var focusEquip='';" +
             "  try{" +
@@ -1021,6 +1020,7 @@ namespace PocTrace.Core.Engine.Reporting
             "  var utPick='';" +
             "  var pocPick='';" +
             "  var maxEquip=3;" +
+            "  var FLOOR_Z=[300,5400,12950,21300];" +
             "  var UI={emptyPipe:" + JsUi(chineseUi, "표시할 배관이 없습니다.", "没有可显示的配管。") +
             ",limit3:" + JsUi(chineseUi, "한 번에 3대까지 고를 수 있습니다.", "一次最多可选 3 台。") +
             ",noEquip:" + JsUi(chineseUi, "설비 선택이 없습니다.", "未选择设备。") +
@@ -1038,6 +1038,7 @@ namespace PocTrace.Core.Engine.Reporting
             "    left:{yaw:Math.PI/2,pitch:-Math.PI/2}," +
             "    right:{yaw:-Math.PI/2,pitch:-Math.PI/2}" +
             "  };" +
+            "  var yaw=views.front.yaw,pitch=views.front.pitch,zoom=1,drag=null;" +
             "  function btn(parent,text,on,click){" +
             "    var b=document.createElement('button');" +
             "    b.type='button';" +
@@ -1139,7 +1140,7 @@ namespace PocTrace.Core.Engine.Reporting
             "    var segs=[],marks=[],rows=[];" +
             "    groupsOn().forEach(function(g){" +
             "      (g.segs||[]).forEach(function(s){segs.push(s);});" +
-            "      (g.marks||[]).forEach(function(m){marks.push(m);});" +
+            "      (g.marks||[]).forEach(function(m){ if(m&&m.s!=='EMP') marks.push(m); });" +
             "      (g.rows||[]).forEach(function(r){rows.push(r);});" +
             "    });" +
             "    var shown=segs.filter(function(s){" +
@@ -1157,6 +1158,14 @@ namespace PocTrace.Core.Engine.Reporting
             "      });" +
             "    }" +
             "    return {segs:shown,marks:shownMarks,rows:rows};" +
+            "  }" +
+            "  function fmtLen(v){" +
+            "    if(v==null||v==='')return '';" +
+            "    if(typeof v==='number'&&isFinite(v)) return v.toFixed(1)+' m';" +
+            "    var t=String(v);" +
+            "    var n=parseFloat(t);" +
+            "    if(isFinite(n)&&/^[\\d.+\\-eE]+\\s*m?$/.test(t.trim())) return n.toFixed(1)+' m';" +
+            "    return t;" +
             "  }" +
             "  function bounds(items){" +
             "    var b=null;" +
@@ -1181,6 +1190,7 @@ namespace PocTrace.Core.Engine.Reporting
             "    return {x:x1,y:y1*cp-z*sp,z:y1*sp+z*cp};" +
             "  }" +
             "  function endCode(s){return s==='NOZ'||s==='TOF'||s==='CAP'||s==='EMP'||s==='ING'||s==='EQP'||s==='ERR';}" +
+            "  function isEquipMark(m){ return !!m&&(m.s==='EQP'||(!endCode(m.s)&&m.s!=='FIT')); }" +
             "  function statusColor(s){if(s==='NOZ'||s==='TOF'||s==='CAP'||s==='EQP')return '#128a3e';if(s==='ING'||s==='ERR')return '#d92d20';if(s==='EMP')return '#1c1c1e';return '';}" +
             "  function statusClass(s){if(s==='NOZ'||s==='TOF'||s==='CAP'||s==='EQP')return 'st-ok';if(s==='ING'||s==='ERR')return 'st-bad';if(s==='EMP')return 'st-emp';return '';}" +
             "  function strokeWidth(s){" +
@@ -1234,7 +1244,7 @@ namespace PocTrace.Core.Engine.Reporting
             "        c.className=statusClass(r.st||'');" +
             "        c.textContent=r.st||'';" +
             "        var d=document.createElement('td');" +
-            "        d.textContent=r.len||'';" +
+            "        d.textContent=fmtLen(r.len||'');" +
             "        tr.appendChild(a);" +
             "        tr.appendChild(c);" +
             "        tr.appendChild(d);" +
@@ -1251,6 +1261,54 @@ namespace PocTrace.Core.Engine.Reporting
             "    var scale=Math.min(w,h)*0.72*zoom;" +
             "    var taken=[];" +
             "    function scr(p){var r=rot(p,b);return {x:w/2+r.x*scale,y:h/2-r.y*scale,z:r.z};}" +
+            "    function drawFloorPlanes(){" +
+            "      var pad=Math.max(200,b.span*0.08);" +
+            "      var x0=b.x0-pad,x1=b.x1+pad,y0=b.y0-pad,y1=b.y1+pad;" +
+            "      ctx.save();" +
+            "      ctx.strokeStyle='rgba(160,160,168,0.55)';" +
+            "      ctx.fillStyle='rgba(190,190,196,0.10)';" +
+            "      ctx.lineWidth=1;" +
+            "      FLOOR_Z.forEach(function(z,idx){" +
+            "        if(z<b.z0-pad*2||z>b.z1+pad*2) return;" +
+            "        var q=[scr([x0,y0,z]),scr([x1,y0,z]),scr([x1,y1,z]),scr([x0,y1,z])];" +
+            "        ctx.beginPath();ctx.moveTo(q[0].x,q[0].y);" +
+            "        for(var i=1;i<q.length;i++) ctx.lineTo(q[i].x,q[i].y);" +
+            "        ctx.closePath();ctx.fill();ctx.stroke();" +
+            "        ctx.fillStyle='rgba(120,120,128,0.75)';" +
+            "        ctx.font='600 11px sans-serif';" +
+            "        ctx.fillText((idx+1)+'F Z='+z,q[0].x+6,q[0].y-4);" +
+            "        ctx.fillStyle='rgba(190,190,196,0.10)';" +
+            "      });" +
+            "      ctx.restore();" +
+            "    }" +
+            "    function drawEquipCube(center){" +
+            "      var half=Math.max(180,Math.min(520,b.span*0.028));" +
+            "      var c=center;" +
+            "      var corners=[];" +
+            "      var dxs=[-1,1],dys=[-1,1],dzs=[-1,1];" +
+            "      for(var iz=0;iz<2;iz++) for(var iy=0;iy<2;iy++) for(var ix=0;ix<2;ix++)" +
+            "        corners.push(scr([c[0]+dxs[ix]*half,c[1]+dys[iy]*half,c[2]+dzs[iz]*half]));" +
+            "      var faces=[[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]];" +
+            "      var edges=[[0,1],[1,3],[3,2],[2,0],[4,5],[5,7],[7,6],[6,4],[0,4],[1,5],[2,6],[3,7]];" +
+            "      faces.forEach(function(f){" +
+            "        var depth=(corners[f[0]].z+corners[f[1]].z+corners[f[2]].z+corners[f[3]].z)/4;" +
+            "        ctx.beginPath();" +
+            "        ctx.moveTo(corners[f[0]].x,corners[f[0]].y);" +
+            "        for(var i=1;i<4;i++) ctx.lineTo(corners[f[i]].x,corners[f[i]].y);" +
+            "        ctx.closePath();" +
+            "        ctx.fillStyle=depth>0?'rgba(18,138,62,0.22)':'rgba(18,138,62,0.38)';" +
+            "        ctx.fill();" +
+            "      });" +
+            "      ctx.strokeStyle='#0c6e68';" +
+            "      ctx.lineWidth=1.8;" +
+            "      edges.forEach(function(e){" +
+            "        ctx.beginPath();" +
+            "        ctx.moveTo(corners[e[0]].x,corners[e[0]].y);" +
+            "        ctx.lineTo(corners[e[1]].x,corners[e[1]].y);" +
+            "        ctx.stroke();" +
+            "      });" +
+            "    }" +
+            "    drawFloorPlanes();" +
             "    items.segs.forEach(function(s){" +
             "      var a=scr(s.a),c=scr(s.b);" +
             "      ctx.strokeStyle=s.c||'#0c6e68';" +
@@ -1281,16 +1339,18 @@ namespace PocTrace.Core.Engine.Reporting
             "          ctx.fillText(s.ut,tx,ty+size);" +
             "        }" +
             "      }" +
-            "      if(pix>=18&&s.len){" +
+            "      var lenText=fmtLen(s.len);" +
+            "      if(pix>=18&&lenText){" +
             "        ctx.font='600 11px sans-serif';" +
-            "        var lw=ctx.measureText(s.len).width;" +
+            "        var lw=ctx.measureText(lenText).width;" +
             "        var lx=(a.x+c.x)/2-lw/2, ly=(a.y+c.y)/2+6;" +
             "        ctx.fillStyle='#6e6e73';" +
-            "        ctx.fillText(s.len,lx,ly+11);" +
+            "        ctx.fillText(lenText,lx,ly+11);" +
             "      }" +
             "    });" +
             "    ctx.font='600 12px sans-serif';" +
             "    items.marks.forEach(function(m){" +
+            "      if(m.s==='EMP') return;" +
             "      var p=scr(m.p);" +
             "      if(m.s==='FIT'){" +
             "        ctx.fillStyle='#fff';" +
@@ -1302,21 +1362,22 @@ namespace PocTrace.Core.Engine.Reporting
             "        ctx.fillText(m.l,p.x+8,p.y+4);" +
             "        return;" +
             "      }" +
+            "      if(isEquipMark(m)){" +
+            "        drawEquipCube(m.p);" +
+            "        var elabel=m.l||m.s;" +
+            "        if(elabel&&elabel!=='EQP'){" +
+            "          ctx.fillStyle='#083e3b';" +
+            "          ctx.fillText(elabel,p.x+10,p.y-8);" +
+            "        }" +
+            "        return;" +
+            "      }" +
             "      var sc=statusColor(m.s);" +
             "      ctx.fillStyle=sc||'#1c1c1e';" +
             "      ctx.beginPath();ctx.arc(p.x,p.y,4,0,6.3);ctx.fill();" +
             "      var label=m.l||m.s;" +
             "      if(!label)return;" +
-            "      var dy=0;" +
-            "      if(m.s==='EMP'){" +
-            "        for(var i=0;i<items.marks.length;i++){" +
-            "          var o=items.marks[i];" +
-            "          if(!o.s||endCode(o.s)||o.s==='FIT')continue;" +
-            "          if(Math.abs(o.p[0]-m.p[0])<0.05&&Math.abs(o.p[1]-m.p[1])<0.05&&Math.abs(o.p[2]-m.p[2])<0.05){dy=18;break;}" +
-            "        }" +
-            "      }" +
             "      ctx.fillStyle=sc||'#1c1c1e';" +
-            "      ctx.fillText(label,p.x+8,p.y-4+dy);" +
+            "      ctx.fillText(label,p.x+8,p.y-4);" +
             "    });" +
             "  }" +
             "  renderLegend();" +
