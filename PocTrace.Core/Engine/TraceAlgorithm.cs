@@ -549,6 +549,12 @@ namespace PocTrace.Core.Engine.Logic
                         r.EndType = EndPointType.Cap;
                         changedValveCount++;
                     }
+                    else if (IsBlindFlangeCapName(targetName))
+                    {
+                        LogDetailed($"  🔧 [보정] 이름 내 blind+flange 조건으로 ING 데이터를 CAP으로 변경했습니다. 부합조건:{targetName}");
+                        r.EndType = EndPointType.Cap;
+                        changedValveCount++;
+                    }
                     else if (targetSub1.Equals("기타", StringComparison.OrdinalIgnoreCase) 
                         && targetName.IndexOf("TEE_BOX", StringComparison.OrdinalIgnoreCase) >= 0)
                     {

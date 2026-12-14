@@ -69,7 +69,7 @@ id 열은 `varbinary(16)`이다. 조회 결과는 `TRY_CONVERT(uniqueidentifier,
 
 `S5dRules`에만 두는 것.
 
-- Cap은 `IsCapName` 이름 목록이다. 기타, Valve Box, vac, bulk, nw25 pot, flange END, 미사용이 여기 있다.
+- Cap은 `IsCapName` 이름 목록이다. 기타, Valve Box, vac, nw25 pot, flange END, 미사용, 그리고 이름에 **blind와 flange가 함께** 있는 피팅(구 bulk-057)이 여기 있다.
 - live는 `OperationType`.
 - Water, MainLine continuation은 지금 엔진 그대로다.
 - 설비 목록은 Sub1 `1-%`, `6-%`, Tag 있음, 건설코드 Delete 제외다.

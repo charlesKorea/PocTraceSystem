@@ -83,6 +83,11 @@ GraphLoaderRepository → GraphCacheManager
 
 ## 최근 반영된 기능 (인계 시점)
 
+### Trace Cap (S5D)
+
+- `IsCapName`: 기존 기타/Valve Box/cap/vac-*/nw25 pot 등에 더해, 이름에 **blind와 flange가 함께** 있으면 Cap 마감 (`IsBlindFlangeCapName`). 구 `bulk-057` 하드코딩을 일반화. DDW는 `DdwCapRule`(이름·division에 `cap`) 유지.
+- ING 사후보정에도 blind+flange → Cap. SVDI 실기동 **미검증**.
+
 ### Excel / 결과서
 
 - Summary B7 이후 설비 Name 왼쪽 정렬, Error POC 0건 green·오류 red.

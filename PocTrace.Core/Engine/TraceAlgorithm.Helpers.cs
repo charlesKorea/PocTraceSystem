@@ -120,6 +120,8 @@ namespace PocTrace.Core.Engine.Logic
 
             if (targetDiv.IndexOf("equipment", StringComparison.OrdinalIgnoreCase) >= 0) return false;            
 
+            // Blind Flange 피팅(예: blind-kf-flange_sus_nw50 / 구 bulk-057)은 Cap 마감.
+            // 이름에 blind 와 flange 가 같이 있으면 Cap으로 본다.
             var isCap = string.Equals(targetNodeName, "기타", StringComparison.OrdinalIgnoreCase) 
                    || targetNodeName.IndexOf("Valve Box 80A_B_Valve Box", StringComparison.OrdinalIgnoreCase) >= 0 //26.04.16 WENM03 case
                    || targetNodeName.IndexOf("cap", StringComparison.OrdinalIgnoreCase) >= 0
@@ -127,7 +129,7 @@ namespace PocTrace.Core.Engine.Logic
                    || targetNodeName.IndexOf("vac-030", StringComparison.OrdinalIgnoreCase) >= 0
                    || targetNodeName.IndexOf("vac-012", StringComparison.OrdinalIgnoreCase) >= 0 //x1 taam03 kf-flange cap마감 처리
                    || targetNodeName.IndexOf("vac-013", StringComparison.OrdinalIgnoreCase) >= 0 //x1 slbm01 kf-flange cap마감 처리
-                   || targetNodeName.IndexOf("bulk-057", StringComparison.OrdinalIgnoreCase) >= 0 //x1 dkam19 blind-kf-flange_sus_nw50 cap마감 처리
+                   || IsBlindFlangeCapName(targetNodeName)
                    || (targetNodeName.IndexOf("nw25", StringComparison.OrdinalIgnoreCase) >= 0 && targetNodeName.IndexOf("pot", StringComparison.OrdinalIgnoreCase) >= 0)
                    ;
 
@@ -138,6 +140,17 @@ namespace PocTrace.Core.Engine.Logic
             }
 
             return isCap;
+        }
+
+        /// <summary>
+        /// 피팅 이름에 blind 와 flange 가 함께 있으면 Cap 종단으로 본다.
+        /// 예: blind-kf-flange_sus_nw50 (구 bulk-057 하드코딩 대체).
+        /// </summary>
+        private static bool IsBlindFlangeCapName(string nodeName)
+        {
+            if (string.IsNullOrEmpty(nodeName)) return false;
+            return nodeName.IndexOf("blind", StringComparison.OrdinalIgnoreCase) >= 0
+                && nodeName.IndexOf("flange", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
                 private List<TraceStep> CloneSteps(List<TraceStep> source)

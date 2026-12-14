@@ -41,6 +41,7 @@ POC → Pipe → … → Takeoff?
 | 9 | SP-POCUT | 检核 | POCUT 不符 · NOZ | PZ&lt;5400：GO2→O2；PZ≥5400：PO2→O2 | 分层 O2 | `PocUtMismatchRule` | 同左 |
 | 10 | SP-FIXRESOLVE | 检核 | FixResolve · EQP | Division 非 Equipment，或单分支且 S.GUID=T.GUID | 自回归/非设备 | `FixResolveRule` | 同左 |
 | 11 | SP-HOOKUP | Hookup | Main/Sub + Exhaust/Vac | Expected Hookup vs DynProps | MISSING/MISMATCH 等 | `HookupValidationService` | 同左 |
+| 12 | SP-BLIND-FLANGE-CAP | Trace 引擎 (S5D) | 配件名称同时含 **blind** 与 **flange**（忽略大小写）。例：`blind-kf-flange_sus_nw50` | `IsCapName` → STATUS=**CAP**。ING 事后校正同样条件 | 取代旧 `bulk-057` 硬编码 | Cap 终结 | `TraceAlgorithm.Helpers.IsCapName` / `IsBlindFlangeCapName` |
 
 ---
 
