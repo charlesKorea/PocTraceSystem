@@ -158,7 +158,7 @@ namespace PocTrace.Core.Infrastructure.Data
                         diag.SkippedOutsidePipes++;
                         continue;
                     }
-                    if (row.PipeType == TakeoffPipeType || row.PipeType == DdwTypeCodes.TakeoffDuct)
+                    if (row.PipeType == TakeoffPipeType || row.PipeType == (int)DdwTypeCodes.TakeoffDuct)
                         continue;
                     pipeRows.Add(row);
                     pipeIds.Add(row.InstanceId);
@@ -429,7 +429,7 @@ namespace PocTrace.Core.Infrastructure.Data
             Dictionary<Guid, string> tags,
             Dictionary<Guid, string> connectionTags)
         {
-            var typeById = new Dictionary<Guid, int>();
+            var typeById = new Dictionary<Guid, long>();
             if (pipes != null)
             {
                 foreach (var row in pipes)
@@ -552,14 +552,14 @@ namespace PocTrace.Core.Infrastructure.Data
         /// <summary>
         /// 3=duct, 2=damper/model류, 1=기타, 0=일반 훅업 배관(PocId 후보에서 제외).
         /// </summary>
-        private static int RankTakeoffPocSide(Guid targetId, Dictionary<Guid, int> typeById, Guid takeoffId)
+        private static int RankTakeoffPocSide(Guid targetId, Dictionary<Guid, long> typeById, Guid takeoffId)
         {
             if (targetId == Guid.Empty || targetId == takeoffId)
                 return -1;
-            int type;
+            long type;
             if (typeById != null && typeById.TryGetValue(targetId, out type))
             {
-                if (type == TakeoffPipeType)
+                if (type == DdwTypeCodes.TakeoffPipe || type == TakeoffPipeType)
                     return -1;
                 string family = DdwTypeCodes.PipeFamily(type);
                 if (family == "duct")
