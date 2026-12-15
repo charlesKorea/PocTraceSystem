@@ -1088,6 +1088,35 @@ namespace PocTrace.Web
             return SpareReportView(report);
         }
 
+        /// <summary>Utility Intelligence Workbench — Matching 엔진 재사용 분석 레이어.</summary>
+        public object RunUtilityWorkbench(
+            string db,
+            string lookupKind,
+            string key,
+            double offsetX,
+            double offsetY,
+            double offsetZ,
+            double radiusMm)
+        {
+            db = RequireMatchingDb(db);
+            if (string.IsNullOrWhiteSpace(key))
+                throw new PortalInputException(Msg("설비 Tag 또는 건설코드를 입력하세요.", "请输入设备 Tag 或建设代码。"));
+
+            EnsureCacheReady(db);
+            var request = new UtilityWorkbenchRequest
+            {
+                LookupKind = ParseSpareLookup(lookupKind),
+                Key = key.Trim(),
+                OffsetX = offsetX,
+                OffsetY = offsetY,
+                OffsetZ = offsetZ,
+                RadiusMm = SpareNozzleRules.ClampRadiusMm(radiusMm),
+                IncludePartialTagMatch = true
+            };
+            var report = new UtilityWorkbenchAnalyzer(_services.CacheManager).Analyze(request);
+            return WorkbenchView(report);
+        }
+
         public object RunSpareHeatmap(string db, string utility, string utilityGroup, double tileMm)
         {
             db = RequireHitmapDb(db);
@@ -1319,6 +1348,107 @@ namespace PocTrace.Web
                 || string.Equals(kind, "code", StringComparison.OrdinalIgnoreCase))
                 return SpareLookupKind.ConstructionCode;
             return SpareLookupKind.Tag;
+        }
+
+        private static object WorkbenchView(UtilityWorkbenchReport report)
+        {
+            if (report == null)
+                return new { error = "null" };
+            return new
+            {
+                db = report.DbName,
+                key = report.InputKey,
+                lookupKind = report.LookupKind,
+                analyzedUtc = report.AnalyzedUtc,
+                floorSource = report.FloorSource,
+                floorConfidence = report.FloorConfidence,
+                supplyModelScope = report.SupplyModelScope,
+                supplyModelNote = report.SupplyModelNote,
+                equipmentCount = report.EquipmentCount,
+                totalDemandSlpm = report.TotalDemandSlpm,
+                localSpareSlpm = report.LocalSpareSlpm,
+                localConnectedSlpm = report.LocalConnectedSlpm,
+                supplyMarginSlpm = report.SupplyMarginSlpm,
+                deficitUtilityCount = report.DeficitUtilityCount,
+                overallStatus = report.OverallStatusText,
+                warnings = report.Warnings,
+                equipment = report.Equipment.Select(e => new
+                {
+                    equipmentId = e.EquipmentId.ToString("D"),
+                    tag = e.Tag,
+                    name = e.Name,
+                    constructionCode = e.ConstructionCode,
+                    floorId = e.FloorId,
+                    floorUncertain = e.FloorUncertain,
+                    posZ = e.PosZ,
+                    pocCount = e.PocCount,
+                    demandSlpm = e.DemandSlpm
+                }).ToList(),
+                floors = report.Floors.Select(f => new
+                {
+                    floorId = f.FloorId,
+                    equipmentCount = f.EquipmentCount,
+                    demandSlpm = f.DemandSlpm,
+                    localSpareSlpm = f.LocalSpareSlpm,
+                    localConnectedSlpm = f.LocalConnectedSlpm,
+                    marginSlpm = f.MarginSlpm,
+                    utilizationRatio = f.UtilizationRatio,
+                    affectedUtilityCount = f.AffectedUtilityCount,
+                    status = f.StatusText,
+                    hasUncertainFloorPoints = f.HasUncertainFloorPoints
+                }).ToList(),
+                utilities = report.Utilities.Select(u => new
+                {
+                    utility = u.Utility,
+                    floorId = u.FloorId,
+                    equipmentCount = u.EquipmentCount,
+                    demandSlpm = u.DemandSlpm,
+                    localConnectedSlpm = u.LocalConnectedSlpm,
+                    localSpareSlpm = u.LocalSpareSlpm,
+                    remainingSpareSlpm = u.RemainingSpareSlpm,
+                    deficitSlpm = u.DeficitSlpm,
+                    marginSlpm = u.MarginSlpm,
+                    status = u.StatusText,
+                    spareCandidateCount = u.SpareCandidateCount,
+                    recommendations = u.Recommendations.Select(MapRec).ToList()
+                }).ToList(),
+                deficits = report.Deficits.Select(d => new
+                {
+                    floorId = d.FloorId,
+                    utility = d.Utility,
+                    demandSlpm = d.DemandSlpm,
+                    availableSpareSlpm = d.AvailableSpareSlpm,
+                    deficitSlpm = d.DeficitSlpm,
+                    affectedEquipmentCount = d.AffectedEquipmentCount,
+                    potentialSpareCount = d.PotentialSpareCount,
+                    recommendationStatus = d.RecommendationStatus,
+                    recommendations = d.Recommendations.Select(MapRec).ToList()
+                }).ToList()
+            };
+        }
+
+        private static object MapRec(WorkbenchRecommendation r)
+        {
+            return new
+            {
+                rank = r.Rank,
+                nozzleTag = r.NozzleTag,
+                nozzleName = r.NozzleName,
+                nozzlePocId = r.NozzlePocId == Guid.Empty ? null : r.NozzlePocId.ToString("D"),
+                utility = r.Utility,
+                floorId = r.FloorId,
+                floorUncertain = r.FloorUncertain,
+                distanceM = r.DistanceM,
+                floorDeltaM = r.FloorDeltaM,
+                capacitySlpm = r.CapacitySlpm,
+                remainingAfterAllocSlpm = r.RemainingAfterAllocSlpm,
+                capacityVerified = r.CapacityVerified,
+                capacityNote = r.CapacityNote,
+                status = r.Status,
+                score = r.Score,
+                why = r.Why,
+                distanceKind = r.DistanceKind
+            };
         }
 
         private static object SpareReportView(SpareNozzleMatchReport report)

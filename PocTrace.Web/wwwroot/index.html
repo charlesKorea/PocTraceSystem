@@ -539,7 +539,54 @@
             <p id="spareMatchJobMsg" data-i18n="requestSent">요청을 보냈습니다.</p>
           </div>
         </section>
-        <article class="card atm-hero atm-hero-wide">
+        <article class="card wb-shell" id="wbShell">
+          <header class="wb-header">
+            <div class="wb-header-text">
+              <p class="wb-eyebrow">Workbench</p>
+              <h2 class="wb-title" data-i18n="wbTitle">UTILITY INTELLIGENCE</h2>
+              <p class="wb-lead" data-i18n="wbLead">Equipment Utility Demand &amp; Supply Analysis</p>
+            </div>
+            <span class="wb-note" id="wbModelNote" data-i18n="wbModelNote">floor = Z-band estimated; supply = local spare SLPM not system</span>
+          </header>
+          <div class="wb-actions row gap">
+            <button type="button" class="primary atm-primary" id="wbAnalyzeBtn" data-i18n="wbAnalyze">ANALYZE EQUIPMENT</button>
+            <p class="hint" id="wbStatus" aria-live="polite"></p>
+          </div>
+          <div class="wb-dashboard" id="wbDashboard" hidden>
+            <div class="wb-kpis" id="wbKpis" role="group" aria-label="KPI"></div>
+            <div class="wb-floors" id="wbFloorCards"></div>
+            <div class="wb-split">
+              <section class="wb-panel">
+                <h3 class="wb-panel-title" data-i18n="wbDeficitTitle">Deficit</h3>
+                <div class="wb-deficit-list" id="wbDeficitList"></div>
+              </section>
+              <section class="wb-panel">
+                <h3 class="wb-panel-title" data-i18n="wbRecTitle">Top candidates</h3>
+                <div class="wb-rec-panel" id="wbRecPanel"></div>
+              </section>
+            </div>
+            <section class="wb-panel wb-util-panel">
+              <h3 class="wb-panel-title" data-i18n="wbUtilTitle">Utilities</h3>
+              <div class="table-wrap wb-util-wrap">
+                <table id="wbUtilTable" class="wb-util-table spare-center-table">
+                  <thead>
+                    <tr>
+                      <th data-i18n="wbColUtility">Utility</th>
+                      <th data-i18n="wbColFloor">Floor</th>
+                      <th data-i18n="wbColDemand">Demand</th>
+                      <th data-i18n="wbColSpare">Spare</th>
+                      <th data-i18n="wbColMargin">Margin</th>
+                      <th data-i18n="wbColStatus">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="wbUtilRows"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </article>
+        <article class="card atm-hero atm-hero-wide" id="spareMatchDetail">
+          <h2 class="wb-detail-title" data-i18n="wbDetailTitle">상세 엔지니어링 데이터</h2>
           <p class="spare-line-guide" id="spareMatchLineGuide" hidden data-i18n="spareNeedCache">먼저 Line Cache를 불러오세요.</p>
           <p class="hint" data-i18n="whatIfBody">설비 Tag/건설코드로 빈 nozzle을 매칭합니다. exhaust/foreline/electric/5d-vac·template·0,0,0 제외. BDI 일치 시 거리 제한 없음.</p>
           <div class="row gap">
@@ -1081,6 +1128,44 @@
         spareColNozBdi: "노즐BDI",
         spareX2mOnly: "Spare Nozzle Hitmap은 X2-M(x2_m)만 지원합니다. 다른 Line은 사용할 수 없습니다.",
         spareNeedX2m: "X2-M(x2_m) Line을 선택하세요.",
+        wbTitle: "UTILITY INTELLIGENCE",
+        wbLead: "Equipment Utility Demand & Supply Analysis",
+        wbModelNote: "floor = Z-band estimated; supply = local spare SLPM not system",
+        wbAnalyze: "설비 분석",
+        wbDetailTitle: "상세 엔지니어링 데이터",
+        wbDeficitTitle: "Deficit",
+        wbRecTitle: "Top candidates",
+        wbUtilTitle: "Utilities",
+        wbColUtility: "Utility",
+        wbColFloor: "Floor",
+        wbColDemand: "Demand",
+        wbColSpare: "Spare",
+        wbColMargin: "Margin",
+        wbColStatus: "Status",
+        wbKpiEquipment: "Equipment",
+        wbKpiDemand: "Demand SLPM",
+        wbKpiSpare: "Local Spare SLPM",
+        wbKpiMargin: "Supply Margin",
+        wbKpiDeficit: "Deficit UT",
+        wbKpiStatus: "Status",
+        wbFloorDemand: "Demand",
+        wbFloorSpare: "Spare",
+        wbFloorMargin: "Margin",
+        wbFindAlt: "FIND ALTERNATIVE",
+        wbAllFloors: "All floors",
+        wbNoDeficit: "Deficit 없음",
+        wbSelectDeficit: "Deficit를 선택하거나 FIND ALTERNATIVE를 누르세요.",
+        wbNoRec: "추천 후보 없음",
+        wbAnalyzeDone: "분석 완료 · 설비 {eq} · Deficit UT {def}",
+        wbStatusSufficient: "SUFFICIENT",
+        wbStatusWarning: "WARNING",
+        wbStatusDeficit: "DEFICIT",
+        wbStatusInsufficient: "DATA INSUFFICIENT",
+        wbRecRank: "Rank",
+        wbRecNozzle: "Nozzle",
+        wbRecDist: "Distance(m)",
+        wbRecCap: "Capacity SLPM",
+        wbRecScore: "Score",
         stepDemo: "2 · 목록 · 검증",
         stepNozzle: "2 · 키 · 추적",
         stepSpareHeatmap: "2 · UT · Hitmap",
@@ -1462,6 +1547,44 @@
         spareColNozBdi: "管嘴BDI",
         spareX2mOnly: "Spare Nozzle Hitmap 仅支持 X2-M(x2_m)。其他 Line 不可用。",
         spareNeedX2m: "请选择 X2-M(x2_m) Line。",
+        wbTitle: "UTILITY INTELLIGENCE",
+        wbLead: "Equipment Utility Demand & Supply Analysis",
+        wbModelNote: "floor = Z-band estimated; supply = local spare SLPM not system",
+        wbAnalyze: "设备分析",
+        wbDetailTitle: "详细工程数据",
+        wbDeficitTitle: "Deficit",
+        wbRecTitle: "Top candidates",
+        wbUtilTitle: "Utilities",
+        wbColUtility: "Utility",
+        wbColFloor: "Floor",
+        wbColDemand: "Demand",
+        wbColSpare: "Spare",
+        wbColMargin: "Margin",
+        wbColStatus: "Status",
+        wbKpiEquipment: "Equipment",
+        wbKpiDemand: "Demand SLPM",
+        wbKpiSpare: "Local Spare SLPM",
+        wbKpiMargin: "Supply Margin",
+        wbKpiDeficit: "Deficit UT",
+        wbKpiStatus: "Status",
+        wbFloorDemand: "Demand",
+        wbFloorSpare: "Spare",
+        wbFloorMargin: "Margin",
+        wbFindAlt: "FIND ALTERNATIVE",
+        wbAllFloors: "All floors",
+        wbNoDeficit: "无 Deficit",
+        wbSelectDeficit: "请选择 Deficit 或点击 FIND ALTERNATIVE。",
+        wbNoRec: "无推荐候选",
+        wbAnalyzeDone: "分析完成 · 设备 {eq} · Deficit UT {def}",
+        wbStatusSufficient: "SUFFICIENT",
+        wbStatusWarning: "WARNING",
+        wbStatusDeficit: "DEFICIT",
+        wbStatusInsufficient: "DATA INSUFFICIENT",
+        wbRecRank: "Rank",
+        wbRecNozzle: "Nozzle",
+        wbRecDist: "Distance(m)",
+        wbRecCap: "Capacity SLPM",
+        wbRecScore: "Score",
         stepDemo: "2 · 列表 · 校验",
         stepNozzle: "2 · Key · 追踪",
         stepSpareHeatmap: "2 · UT · Hitmap",
@@ -3745,6 +3868,9 @@
     var spareMatchFilter = "all";
     var spareMatchSort = { key: "", dir: 1 };
     var spareTilePopupRows = [];
+    var wbReport = null;
+    var wbFloorFilter = "";
+    var wbSelectedDeficitKey = "";
 
     function isSpareLineSupported() {
       var db = selectedDbName();
@@ -3764,7 +3890,7 @@
       ];
       var matchIds = [
         "sparePreviewBtn", "spareMatchBtn", "spareExcelBtn", "spareHtmlBtn", "spareKey", "spareLookupKind",
-        "spareDx", "spareDy", "spareDz", "spareRadiusMm", "spareMatchSearch"
+        "spareDx", "spareDy", "spareDz", "spareRadiusMm", "spareMatchSearch", "wbAnalyzeBtn"
       ];
       heatIds.forEach(function (id) {
         var el = $(id);
@@ -4266,6 +4392,257 @@
       return Math.round(n * 1000) / 1000;
     }
 
+    function wbStatusClass(status) {
+      var s = String(status || "").toUpperCase();
+      if (s === "SUFFICIENT" || s === "SUITABLE") return "wb-st-ok";
+      if (s === "WARNING" || s.indexOf("WARNING") >= 0) return "wb-st-warn";
+      if (s === "DEFICIT") return "wb-st-deficit";
+      if (s.indexOf("INSUFFICIENT") >= 0 || s.indexOf("NOT VERIFIED") >= 0) return "wb-st-na";
+      return "wb-st-na";
+    }
+    function wbStatusLabel(status) {
+      var s = String(status || "").toUpperCase();
+      if (s === "SUFFICIENT") return t("wbStatusSufficient");
+      if (s === "WARNING") return t("wbStatusWarning");
+      if (s === "DEFICIT") return t("wbStatusDeficit");
+      if (s === "DATA INSUFFICIENT" || s === "DATA_INSUFFICIENT") return t("wbStatusInsufficient");
+      return status || t("wbStatusInsufficient");
+    }
+    function wbDeficitKey(d) {
+      return String((d && d.floorId) || "") + "|" + String((d && d.utility) || "");
+    }
+    function wbEnsureDashboard() {
+      var dash = $("wbDashboard");
+      if (dash) return dash;
+      var shell = $("wbShell");
+      if (!shell) return null;
+      dash = document.createElement("div");
+      dash.className = "wb-dashboard";
+      dash.id = "wbDashboard";
+      dash.hidden = true;
+      shell.appendChild(dash);
+      return dash;
+    }
+    function wbKpiChip(label, value, statusClass) {
+      return "<span class=\"wb-kpi-chip" + (statusClass ? " " + statusClass : "") + "\">"
+        + "<b>" + esc(value) + "</b><span>" + esc(label) + "</span></span>";
+    }
+    function renderWbKpis(data) {
+      var box = $("wbKpis");
+      if (!box || !data) return;
+      box.innerHTML = ""
+        + wbKpiChip(t("wbKpiEquipment"), data.equipmentCount != null ? data.equipmentCount : "—")
+        + wbKpiChip(t("wbKpiDemand"), fmtNum(data.totalDemandSlpm))
+        + wbKpiChip(t("wbKpiSpare"), fmtNum(data.localSpareSlpm))
+        + wbKpiChip(t("wbKpiMargin"), fmtNum(data.supplyMarginSlpm), wbStatusClass(data.overallStatus))
+        + wbKpiChip(t("wbKpiDeficit"), data.deficitUtilityCount != null ? data.deficitUtilityCount : "—")
+        + wbKpiChip(t("wbKpiStatus"), wbStatusLabel(data.overallStatus), wbStatusClass(data.overallStatus));
+    }
+    function renderWbFloors(data) {
+      var box = $("wbFloorCards");
+      if (!box) return;
+      var floors = (data && data.floors) || [];
+      var html = "<button type=\"button\" class=\"wb-floor-card" + (!wbFloorFilter ? " on" : "")
+        + "\" data-floor=\"\"><span class=\"wb-floor-id\">" + esc(t("wbAllFloors"))
+        + "</span></button>";
+      floors.forEach(function (f) {
+        var fid = f.floorId || "UNKNOWN";
+        var on = wbFloorFilter && String(wbFloorFilter) === String(fid);
+        html += "<button type=\"button\" class=\"wb-floor-card " + wbStatusClass(f.status)
+          + (on ? " on" : "") + "\" data-floor=\"" + esc(fid) + "\">"
+          + "<span class=\"wb-floor-id\">" + esc(fid) + "</span>"
+          + "<span class=\"wb-floor-meta\"><span>" + esc(t("wbFloorDemand")) + " "
+          + esc(fmtNum(f.demandSlpm)) + "</span><span>" + esc(t("wbFloorSpare")) + " "
+          + esc(fmtNum(f.localSpareSlpm)) + "</span><span>" + esc(t("wbFloorMargin")) + " "
+          + esc(fmtNum(f.marginSlpm)) + "</span></span>"
+          + "<span class=\"wb-status-pill " + wbStatusClass(f.status) + "\">"
+          + esc(wbStatusLabel(f.status)) + "</span></button>";
+      });
+      box.innerHTML = html;
+      box.querySelectorAll(".wb-floor-card").forEach(function (btn) {
+        btn.onclick = function () {
+          var next = btn.getAttribute("data-floor") || "";
+          wbFloorFilter = (wbFloorFilter === next) ? "" : next;
+          renderWbFiltered();
+        };
+      });
+    }
+    function wbFilteredDeficits(data) {
+      var list = (data && data.deficits) || [];
+      if (!wbFloorFilter) return list;
+      return list.filter(function (d) { return String(d.floorId || "") === String(wbFloorFilter); });
+    }
+    function wbFilteredUtilities(data) {
+      var list = (data && data.utilities) || [];
+      if (!wbFloorFilter) return list;
+      return list.filter(function (u) { return String(u.floorId || "") === String(wbFloorFilter); });
+    }
+    function renderWbDeficits(data) {
+      var box = $("wbDeficitList");
+      if (!box) return;
+      var list = wbFilteredDeficits(data);
+      if (!list.length) {
+        box.innerHTML = "<p class=\"hint\">" + esc(t("wbNoDeficit")) + "</p>";
+        return;
+      }
+      var html = "";
+      list.forEach(function (d) {
+        var key = wbDeficitKey(d);
+        var on = wbSelectedDeficitKey === key;
+        html += "<div class=\"wb-deficit-item" + (on ? " on" : "") + "\" data-def=\"" + esc(key) + "\">"
+          + "<div class=\"wb-deficit-head\">"
+          + "<strong>" + esc(d.utility || "") + "</strong>"
+          + "<span class=\"wb-status-pill " + wbStatusClass("DEFICIT") + "\">"
+          + esc(wbStatusLabel("DEFICIT")) + "</span></div>"
+          + "<div class=\"wb-deficit-meta\">"
+          + "<span>" + esc(d.floorId || "") + "</span>"
+          + "<span>Δ " + esc(fmtNum(d.deficitSlpm)) + " SLPM</span>"
+          + "<span>" + esc(t("wbKpiDemand")) + " " + esc(fmtNum(d.demandSlpm)) + "</span>"
+          + "<span>" + esc(t("wbColSpare")) + " " + esc(fmtNum(d.availableSpareSlpm)) + "</span>"
+          + "</div>"
+          + "<button type=\"button\" class=\"ghost wb-find-alt\" data-def=\"" + esc(key) + "\">"
+          + esc(t("wbFindAlt")) + "</button></div>";
+      });
+      box.innerHTML = html;
+      box.querySelectorAll(".wb-deficit-item").forEach(function (el) {
+        el.addEventListener("click", function (e) {
+          if (e.target && e.target.classList && e.target.classList.contains("wb-find-alt")) return;
+          wbSelectedDeficitKey = el.getAttribute("data-def") || "";
+          renderWbFiltered();
+        });
+      });
+      box.querySelectorAll(".wb-find-alt").forEach(function (btn) {
+        btn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          wbSelectedDeficitKey = btn.getAttribute("data-def") || "";
+          renderWbFiltered();
+        });
+      });
+    }
+    function renderWbRecs(data) {
+      var box = $("wbRecPanel");
+      if (!box) return;
+      var list = wbFilteredDeficits(data);
+      var selected = null;
+      for (var i = 0; i < list.length; i++) {
+        if (wbDeficitKey(list[i]) === wbSelectedDeficitKey) { selected = list[i]; break; }
+      }
+      if (!selected && list.length === 1) selected = list[0];
+      if (!selected) {
+        box.innerHTML = "<p class=\"hint\">" + esc(t("wbSelectDeficit")) + "</p>";
+        return;
+      }
+      var recs = selected.recommendations || [];
+      if (!recs.length) {
+        box.innerHTML = "<p class=\"hint\">" + esc(t("wbNoRec")) + "</p>";
+        return;
+      }
+      var html = "<p class=\"wb-rec-focus\">" + esc(selected.utility || "") + " · "
+        + esc(selected.floorId || "") + "</p><ol class=\"wb-rec-list\">";
+      recs.forEach(function (r) {
+        html += "<li class=\"wb-rec-item\">"
+          + "<div class=\"wb-rec-top\"><span class=\"wb-rec-rank\">#" + esc(r.rank != null ? r.rank : "")
+          + "</span><strong>" + esc(r.nozzleName || r.nozzleTag || "") + "</strong>"
+          + "<span class=\"wb-status-pill " + wbStatusClass(r.status) + "\">"
+          + esc(wbStatusLabel(r.status)) + "</span></div>"
+          + "<div class=\"wb-rec-meta\">"
+          + "<span>" + esc(t("wbRecDist")) + " " + esc(fmtNum(r.distanceM)) + "</span>"
+          + "<span>" + esc(t("wbRecCap")) + " " + esc(fmtNum(r.capacitySlpm)) + "</span>"
+          + "<span>" + esc(t("wbRecScore")) + " " + esc(r.score != null ? r.score : "") + "</span>"
+          + "</div>";
+        if (r.why && r.why.length) {
+          html += "<ul class=\"wb-rec-why\">";
+          r.why.forEach(function (w) { html += "<li>" + esc(w) + "</li>"; });
+          html += "</ul>";
+        }
+        html += "</li>";
+      });
+      html += "</ol>";
+      box.innerHTML = html;
+    }
+    function renderWbUtils(data) {
+      var tbody = $("wbUtilRows");
+      if (!tbody) return;
+      tbody.innerHTML = "";
+      wbFilteredUtilities(data).forEach(function (u) {
+        var tr = document.createElement("tr");
+        tr.className = wbStatusClass(u.status);
+        tr.innerHTML = "<td>" + esc(u.utility || "") + "</td>"
+          + "<td>" + esc(u.floorId || "") + "</td>"
+          + "<td>" + esc(fmtNum(u.demandSlpm)) + "</td>"
+          + "<td>" + esc(fmtNum(u.localSpareSlpm)) + "</td>"
+          + "<td>" + esc(fmtNum(u.marginSlpm)) + "</td>"
+          + "<td><span class=\"wb-status-pill " + wbStatusClass(u.status) + "\">"
+          + esc(wbStatusLabel(u.status)) + "</span></td>";
+        tbody.appendChild(tr);
+      });
+    }
+    function renderWbFiltered() {
+      if (!wbReport) return;
+      renderWbFloors(wbReport);
+      renderWbDeficits(wbReport);
+      renderWbRecs(wbReport);
+      renderWbUtils(wbReport);
+    }
+    function renderWbDashboard(data) {
+      wbEnsureDashboard();
+      wbReport = data || null;
+      wbFloorFilter = "";
+      wbSelectedDeficitKey = "";
+      var dash = $("wbDashboard");
+      if (!dash) return;
+      if (!data) {
+        dash.hidden = true;
+        return;
+      }
+      dash.hidden = false;
+      renderWbKpis(data);
+      renderWbFiltered();
+      if ($("wbStatus")) {
+        $("wbStatus").textContent = fill(t("wbAnalyzeDone"), {
+          eq: data.equipmentCount != null ? data.equipmentCount : 0,
+          def: data.deficitUtilityCount != null ? data.deficitUtilityCount : 0
+        });
+      }
+    }
+    function runWbAnalyze() {
+      if (!isMatchLineSupported()) {
+        if ($("wbStatus")) $("wbStatus").textContent = t("spareNeedCache");
+        refreshSpareLineGate();
+        return;
+      }
+      var body = spareBody();
+      if (!String(body.key || "").trim()) {
+        if ($("wbStatus")) $("wbStatus").textContent = t("spareNeedKey");
+        return;
+      }
+      rememberSpareKey(body.key);
+      if ($("wbStatus")) $("wbStatus").textContent = "...";
+      if ($("spareMatchJobTitle")) $("spareMatchJobTitle").textContent = t("wbAnalyze");
+      showSpareMatchProgress();
+      if ($("wbAnalyzeBtn")) $("wbAnalyzeBtn").disabled = true;
+      fetch("/api/spare/workbench", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      }).then(function (res) { return res.json().then(function (data) { return { res: res, data: data }; }); })
+        .then(function (result) {
+          if (!result.res.ok) {
+            if ($("wbStatus")) $("wbStatus").textContent = (result.data && result.data.error) || t("requestFail");
+            return;
+          }
+          renderWbDashboard(result.data);
+        })
+        .catch(function () {
+          if ($("wbStatus")) $("wbStatus").textContent = t("requestFail");
+        })
+        .then(function () {
+          hideSpareMatchProgress();
+          if ($("spareMatchJobTitle")) $("spareMatchJobTitle").textContent = t("spareMatchRun");
+          refreshSpareLineGate();
+        });
+    }
+
     function applySparePreview(data) {
       var eq = data && data.defaultEquip;
       if (!eq) {
@@ -4423,6 +4800,7 @@
       }
       rememberSpareKey(body.key);
       $("spareMatchStatus").textContent = "...";
+      if ($("spareMatchJobTitle")) $("spareMatchJobTitle").textContent = t("spareMatchRun");
       showSpareMatchProgress();
       if ($("spareMatchBtn")) $("spareMatchBtn").disabled = true;
       fetch("/api/spare/what-if", {
@@ -4602,6 +4980,7 @@
         if (cacheReady && isMatchLineSupported() && String(($("spareKey").value || "")).trim()) runSparePreview();
       });
     }
+    if ($("wbAnalyzeBtn")) $("wbAnalyzeBtn").onclick = runWbAnalyze;
     if ($("spareMatchBtn")) $("spareMatchBtn").onclick = runSpareMatch;
     if ($("spareMatchSearch")) $("spareMatchSearch").addEventListener("input", function () {
       renderSpareMatchRows(spareMatchRowsCache);

@@ -482,6 +482,20 @@ namespace PocTrace.Web
                     return;
                 }
 
+                if (method == "POST" && path == "/api/spare/workbench")
+                {
+                    var body = ReadJson(context.Request);
+                    WriteJson(context, 200, _portal.RunUtilityWorkbench(
+                        Value(body, "db"),
+                        Value(body, "lookupKind"),
+                        Value(body, "key"),
+                        Num(body, "offsetX"),
+                        Num(body, "offsetY"),
+                        Num(body, "offsetZ"),
+                        Num(body, "radiusMm")));
+                    return;
+                }
+
                 if (method == "POST" && path == "/api/spare/preview")
                 {
                     var body = ReadJson(context.Request);
