@@ -583,6 +583,56 @@
                 </table>
               </div>
             </section>
+            <section class="wb-panel wb-compare" id="wbCompareSection">
+              <div class="wb-panel-head">
+                <h3 class="wb-panel-title" data-i18n="wbCompareTitle">Compare</h3>
+                <button type="button" class="ghost" id="wbCompareClear" data-i18n="wbCompareClear">Clear</button>
+              </div>
+              <div class="wb-compare-matrix" id="wbCompareMatrix"></div>
+            </section>
+            <section class="wb-panel wb-map" id="wbMapSection">
+              <div class="wb-panel-head">
+                <h3 class="wb-panel-title" data-i18n="wbMapTitle">Floor map (2D)</h3>
+                <button type="button" class="ghost wb-twin-link" id="wbTwinLink" data-nav="twin" data-i18n="wbOpenTwin">Open Twin</button>
+              </div>
+              <p class="hint wb-map-hint" data-i18n="wbMapHint">XY projection · click a point to highlight · Twin optional</p>
+              <div class="wb-map-canvas-wrap">
+                <canvas id="wbFloorMap" width="720" height="360" aria-label="Floor map"></canvas>
+              </div>
+              <div class="wb-map-legend" id="wbMapLegend"></div>
+            </section>
+            <section class="wb-panel wb-sim" id="wbSimPanel">
+              <div class="wb-panel-head">
+                <h3 class="wb-panel-title" data-i18n="wbSimTitle">What-if Before / After</h3>
+                <button type="button" class="primary" id="wbSimRun" data-i18n="wbSimRun">RUN SIMULATION</button>
+              </div>
+              <p class="hint" data-i18n="wbSimNote">Uses current ΔX/ΔY/ΔZ · client re-analyze · no DB write · SIMULATED only</p>
+              <div class="wb-sim-grid" id="wbSimResults"></div>
+            </section>
+          </div>
+          <div class="wb-expandables" id="wbExpandables" hidden>
+            <details class="wb-details" id="wbEqDetails">
+              <summary data-i18n="wbEqTitle">Equipment list</summary>
+              <div class="table-wrap wb-eq-wrap">
+                <table class="wb-util-table spare-center-table" id="wbEqTable">
+                  <thead>
+                    <tr>
+                      <th data-i18n="spareColEqpTag">Tag</th>
+                      <th data-i18n="spareColEqpName">Object Name</th>
+                      <th data-i18n="spareColCode">건설코드</th>
+                      <th data-i18n="wbColFloor">Floor</th>
+                      <th data-i18n="wbColDemand">Demand</th>
+                      <th data-i18n="spareColEqpPoc">POC</th>
+                    </tr>
+                  </thead>
+                  <tbody id="wbEqRows"></tbody>
+                </table>
+              </div>
+            </details>
+            <details class="wb-details" id="wbQualityDetails">
+              <summary data-i18n="wbQualityTitle">Data quality &amp; warnings</summary>
+              <div class="wb-dq" id="wbQualityBody"></div>
+            </details>
           </div>
         </article>
         <article class="card atm-hero atm-hero-wide" id="spareMatchDetail">
@@ -636,57 +686,60 @@
             <button type="button" class="spare-kpi-chip warn spare-flt-btn" data-flt="sla" id="spareFltSla"><b id="spareKpiSla">0</b> <span data-i18n="spareKpiSla">SLA초과</span></button>
             <button type="button" class="spare-kpi-chip fail spare-flt-btn" data-flt="flowNg" id="spareFltFlowNg"><b id="spareKpiFlowNg">0</b> <span data-i18n="spareKpiFlowNg">유량NG</span></button>
           </div>
-          <details class="spare-help">
-            <summary data-i18n="spareMatchHelpTitle">열 의미 도움말</summary>
-            <ul class="hint" data-i18n-html="spareMatchHelpBody">
-              <li><b>상태</b> — 매칭/제외/미매칭.</li>
-              <li><b>BDI</b> — 노즐 Construction-code가 설비 건설코드와 일치하면 Y(거리 제한 없음).</li>
-              <li><b>노즐BDI</b> — 매칭 노즐의 건설코드(BDI).</li>
-              <li><b>더나은조건</b> — BDI 매칭보다 가까운 동일 UT spare 후보가 있으면 Y.</li>
-              <li><b>대안노즐 / 대안거리(m)</b> — 더 가까운 spare 후보 Name과 거리.</li>
-              <li><b>설비SLPM / 노즐SLPM / 유량NG</b> — UT·Size 기준 유량과 여유율 초과 여부.</li>
-              <li><b>거리·점수</b> — 직선거리(m)와 연결 가능성 스코어.</li>
-              <li><b>SLA</b> — 설정 반경 초과 여부(BDI 제외 시).</li>
-            </ul>
+          <details class="spare-help wb-match-eng" id="spareMatchEngDetails" open>
+            <summary data-i18n="wbMatchEngTitle">Matching engineering table</summary>
+            <details class="spare-help">
+              <summary data-i18n="spareMatchHelpTitle">열 의미 도움말</summary>
+              <ul class="hint" data-i18n-html="spareMatchHelpBody">
+                <li><b>상태</b> — 매칭/제외/미매칭.</li>
+                <li><b>BDI</b> — 노즐 Construction-code가 설비 건설코드와 일치하면 Y(거리 제한 없음).</li>
+                <li><b>노즐BDI</b> — 매칭 노즐의 건설코드(BDI).</li>
+                <li><b>더나은조건</b> — BDI 매칭보다 가까운 동일 UT spare 후보가 있으면 Y.</li>
+                <li><b>대안노즐 / 대안거리(m)</b> — 더 가까운 spare 후보 Name과 거리.</li>
+                <li><b>설비SLPM / 노즐SLPM / 유량NG</b> — UT·Size 기준 유량과 여유율 초과 여부.</li>
+                <li><b>거리·점수</b> — 직선거리(m)와 연결 가능성 스코어.</li>
+                <li><b>SLA</b> — 설정 반경 초과 여부(BDI 제외 시).</li>
+              </ul>
+            </details>
+            <div class="table-wrap spare-match-table-wrap spare-sticky-table">
+              <table id="spareMatchTable" class="spare-center-table spare-sortable">
+                <thead>
+                  <tr>
+                    <th data-sort="status" data-i18n="spareColStatus">상태</th>
+                    <th data-sort="reason" data-i18n="spareColReason">사유</th>
+                    <th data-sort="eqpName" data-i18n="spareColEqpName">Object Name</th>
+                    <th data-sort="eqpTag" data-i18n="spareColEqpTag">Tag</th>
+                    <th data-sort="constructionCode" data-i18n="spareColCode">건설코드</th>
+                    <th data-sort="sub1" data-i18n="spareColSub1">Subdivision1</th>
+                    <th data-sort="sub2" data-i18n="spareColSub2">Subdivision2</th>
+                    <th data-sort="equipPocName" data-i18n="spareColEqpPoc">설비POC</th>
+                    <th data-sort="ut">UT</th>
+                    <th data-sort="utId" data-i18n="spareColUtId">UT Id</th>
+                    <th data-sort="mappedUt" data-i18n="spareColMappedUt">매핑 UT</th>
+                    <th data-sort="utGroup" data-i18n="spareColUtGroup">UT Group</th>
+                    <th data-sort="equipSize" data-i18n="spareColEqpSize">설비Size</th>
+                    <th data-i18n="spareColEqpXyz">POC XYZ</th>
+                    <th data-sort="nozzleName" data-i18n="spareColNozName">노즐Name</th>
+                    <th data-sort="nozzlePocId" data-i18n="spareColNozPocId">노즐Poc InstanceId</th>
+                    <th data-sort="nozzleNumericId" data-i18n="spareColNozNum">노즐Numeric</th>
+                    <th data-sort="nozzleSize" data-i18n="spareColNozSize">노즐Size</th>
+                    <th data-sort="distanceM" data-i18n="spareColDist">거리(m)</th>
+                    <th data-sort="score" data-i18n="spareColScore">점수</th>
+                    <th data-sort="slaExceeded" data-i18n="spareColSla">SLA</th>
+                    <th data-sort="bdiMatched" data-i18n="spareColBdi">BDI</th>
+                    <th data-sort="nozzleBdi" data-i18n="spareColNozBdi">노즐BDI</th>
+                    <th data-sort="betterAlt" data-i18n="spareColBetterAlt">더나은조건</th>
+                    <th data-sort="betterAltName" data-i18n="spareColAltNoz">대안노즐</th>
+                    <th data-sort="betterAltDistanceM" data-i18n="spareColAltDist">대안거리(m)</th>
+                    <th data-sort="equipSlpm" data-i18n="spareColEquipSlpm">설비SLPM</th>
+                    <th data-sort="nozzleSlpm" data-i18n="spareColNozSlpm">노즐SLPM</th>
+                    <th data-sort="flowNg" data-i18n="spareColFlowNg">유량NG</th>
+                  </tr>
+                </thead>
+                <tbody id="spareMatchRows"></tbody>
+              </table>
+            </div>
           </details>
-          <div class="table-wrap spare-match-table-wrap spare-sticky-table">
-            <table id="spareMatchTable" class="spare-center-table spare-sortable">
-              <thead>
-                <tr>
-                  <th data-sort="status" data-i18n="spareColStatus">상태</th>
-                  <th data-sort="reason" data-i18n="spareColReason">사유</th>
-                  <th data-sort="eqpName" data-i18n="spareColEqpName">Object Name</th>
-                  <th data-sort="eqpTag" data-i18n="spareColEqpTag">Tag</th>
-                  <th data-sort="constructionCode" data-i18n="spareColCode">건설코드</th>
-                  <th data-sort="sub1" data-i18n="spareColSub1">Subdivision1</th>
-                  <th data-sort="sub2" data-i18n="spareColSub2">Subdivision2</th>
-                  <th data-sort="equipPocName" data-i18n="spareColEqpPoc">설비POC</th>
-                  <th data-sort="ut">UT</th>
-                  <th data-sort="utId" data-i18n="spareColUtId">UT Id</th>
-                  <th data-sort="mappedUt" data-i18n="spareColMappedUt">매핑 UT</th>
-                  <th data-sort="utGroup" data-i18n="spareColUtGroup">UT Group</th>
-                  <th data-sort="equipSize" data-i18n="spareColEqpSize">설비Size</th>
-                  <th data-i18n="spareColEqpXyz">POC XYZ</th>
-                  <th data-sort="nozzleName" data-i18n="spareColNozName">노즐Name</th>
-                  <th data-sort="nozzlePocId" data-i18n="spareColNozPocId">노즐Poc InstanceId</th>
-                  <th data-sort="nozzleNumericId" data-i18n="spareColNozNum">노즐Numeric</th>
-                  <th data-sort="nozzleSize" data-i18n="spareColNozSize">노즐Size</th>
-                  <th data-sort="distanceM" data-i18n="spareColDist">거리(m)</th>
-                  <th data-sort="score" data-i18n="spareColScore">점수</th>
-                  <th data-sort="slaExceeded" data-i18n="spareColSla">SLA</th>
-                  <th data-sort="bdiMatched" data-i18n="spareColBdi">BDI</th>
-                  <th data-sort="nozzleBdi" data-i18n="spareColNozBdi">노즐BDI</th>
-                  <th data-sort="betterAlt" data-i18n="spareColBetterAlt">더나은조건</th>
-                  <th data-sort="betterAltName" data-i18n="spareColAltNoz">대안노즐</th>
-                  <th data-sort="betterAltDistanceM" data-i18n="spareColAltDist">대안거리(m)</th>
-                  <th data-sort="equipSlpm" data-i18n="spareColEquipSlpm">설비SLPM</th>
-                  <th data-sort="nozzleSlpm" data-i18n="spareColNozSlpm">노즐SLPM</th>
-                  <th data-sort="flowNg" data-i18n="spareColFlowNg">유량NG</th>
-                </tr>
-              </thead>
-              <tbody id="spareMatchRows"></tbody>
-            </table>
-          </div>
           <div class="actions atm-actions">
             <button id="spareMatchBackBtn" class="ghost" type="button" data-i18n="atmBack">이전</button>
           </div>
@@ -1164,8 +1217,54 @@
         wbRecRank: "Rank",
         wbRecNozzle: "Nozzle",
         wbRecDist: "Distance(m)",
-        wbRecCap: "Capacity SLPM",
+        wbRecCap: "Available capacity",
+        wbRecRequired: "Required capacity",
+        wbRecRemain: "Remaining after alloc",
         wbRecScore: "Score",
+        wbRecElig: "Eligibility",
+        wbViewLoc: "VIEW LOCATION",
+        wbCompare: "COMPARE",
+        wbSimConnect: "SIMULATE CONNECTION",
+        wbCompareTitle: "Compare matrix",
+        wbCompareClear: "Clear",
+        wbCompareEmpty: "후보를 최대 3개까지 COMPARE로 추가하세요.",
+        wbCompareMax: "비교는 최대 3개입니다.",
+        wbMapTitle: "Floor map (2D)",
+        wbMapHint: "XY 투영 · 점 클릭 하이라이트 · Twin 선택",
+        wbOpenTwin: "Open Twin",
+        wbMapLegendEq: "Equipment",
+        wbMapLegendDeficit: "Equipment (deficit floor)",
+        wbMapLegendSpare: "Spare",
+        wbMapLegendConn: "Connected",
+        wbMapLegendSel: "Selected / simulated",
+        wbSimTitle: "What-if Before / After",
+        wbSimRun: "RUN SIMULATION",
+        wbSimNote: "현재 ΔX/ΔY/ΔZ로 재분석 · DB 미기록 · SIMULATED 전용",
+        wbBefore: "Before",
+        wbAfter: "After",
+        wbSimDeficit: "Deficit UT",
+        wbSimMargin: "Supply margin",
+        wbSimUnresolved: "Unresolved UT",
+        wbSimAffected: "Affected equipment",
+        wbSimBadge: "SIMULATED",
+        wbSimConfirmed: "CONFIRMED (baseline)",
+        wbSimNoBaseline: "먼저 ANALYZE EQUIPMENT를 실행하세요.",
+        wbSimDone: "시뮬레이션 완료 · DB 미기록",
+        wbEqTitle: "Equipment list",
+        wbQualityTitle: "Data quality & warnings",
+        wbDqFloor: "Floor assignment",
+        wbDqDemand: "Demand conversion",
+        wbDqSpare: "Spare capacity",
+        wbDqSystem: "System supply",
+        wbDqDistance: "Distance kind",
+        wbDqUnit: "Unit",
+        wbDqSource: "Size→SLPM source",
+        wbDqNotes: "Notes",
+        wbDqWarnings: "Warnings",
+        wbBadgeConfirmed: "CONFIRMED",
+        wbBadgeEstimated: "ESTIMATED",
+        wbBadgeUnavailable: "UNAVAILABLE",
+        wbMatchEngTitle: "Matching engineering table",
         stepDemo: "2 · 목록 · 검증",
         stepNozzle: "2 · 키 · 추적",
         stepSpareHeatmap: "2 · UT · Hitmap",
@@ -1583,8 +1682,54 @@
         wbRecRank: "Rank",
         wbRecNozzle: "Nozzle",
         wbRecDist: "Distance(m)",
-        wbRecCap: "Capacity SLPM",
+        wbRecCap: "Available capacity",
+        wbRecRequired: "Required capacity",
+        wbRecRemain: "Remaining after alloc",
         wbRecScore: "Score",
+        wbRecElig: "Eligibility",
+        wbViewLoc: "VIEW LOCATION",
+        wbCompare: "COMPARE",
+        wbSimConnect: "SIMULATE CONNECTION",
+        wbCompareTitle: "Compare matrix",
+        wbCompareClear: "Clear",
+        wbCompareEmpty: "用 COMPARE 最多添加 3 个候选。",
+        wbCompareMax: "比较最多 3 个。",
+        wbMapTitle: "Floor map (2D)",
+        wbMapHint: "XY 投影 · 点击高亮 · Twin 可选",
+        wbOpenTwin: "Open Twin",
+        wbMapLegendEq: "Equipment",
+        wbMapLegendDeficit: "Equipment (deficit floor)",
+        wbMapLegendSpare: "Spare",
+        wbMapLegendConn: "Connected",
+        wbMapLegendSel: "Selected / simulated",
+        wbSimTitle: "What-if Before / After",
+        wbSimRun: "RUN SIMULATION",
+        wbSimNote: "用当前 ΔX/ΔY/ΔZ 重分析 · 不写 DB · 仅 SIMULATED",
+        wbBefore: "Before",
+        wbAfter: "After",
+        wbSimDeficit: "Deficit UT",
+        wbSimMargin: "Supply margin",
+        wbSimUnresolved: "Unresolved UT",
+        wbSimAffected: "Affected equipment",
+        wbSimBadge: "SIMULATED",
+        wbSimConfirmed: "CONFIRMED (baseline)",
+        wbSimNoBaseline: "请先运行 ANALYZE EQUIPMENT。",
+        wbSimDone: "模拟完成 · 未写入 DB",
+        wbEqTitle: "Equipment list",
+        wbQualityTitle: "Data quality & warnings",
+        wbDqFloor: "Floor assignment",
+        wbDqDemand: "Demand conversion",
+        wbDqSpare: "Spare capacity",
+        wbDqSystem: "System supply",
+        wbDqDistance: "Distance kind",
+        wbDqUnit: "Unit",
+        wbDqSource: "Size→SLPM source",
+        wbDqNotes: "Notes",
+        wbDqWarnings: "Warnings",
+        wbBadgeConfirmed: "CONFIRMED",
+        wbBadgeEstimated: "ESTIMATED",
+        wbBadgeUnavailable: "UNAVAILABLE",
+        wbMatchEngTitle: "Matching engineering table",
         stepDemo: "2 · 列表 · 校验",
         stepNozzle: "2 · Key · 追踪",
         stepSpareHeatmap: "2 · UT · Hitmap",
@@ -3869,8 +4014,14 @@
     var spareMatchSort = { key: "", dir: 1 };
     var spareTilePopupRows = [];
     var wbReport = null;
+    var wbBaselineReport = null;
     var wbFloorFilter = "";
     var wbSelectedDeficitKey = "";
+    var wbCompareSet = [];
+    var wbSelectedRecKey = "";
+    var wbSimConnectRec = null;
+    var wbMapHits = [];
+    var wbMapNeedsDraw = false;
 
     function isSpareLineSupported() {
       var db = selectedDbName();
@@ -3890,7 +4041,7 @@
       ];
       var matchIds = [
         "sparePreviewBtn", "spareMatchBtn", "spareExcelBtn", "spareHtmlBtn", "spareKey", "spareLookupKind",
-        "spareDx", "spareDy", "spareDz", "spareRadiusMm", "spareMatchSearch", "wbAnalyzeBtn"
+        "spareDx", "spareDy", "spareDz", "spareRadiusMm", "spareMatchSearch", "wbAnalyzeBtn", "wbSimRun"
       ];
       heatIds.forEach(function (id) {
         var el = $(id);
@@ -4519,15 +4670,52 @@
         });
       });
     }
-    function renderWbRecs(data) {
-      var box = $("wbRecPanel");
-      if (!box) return;
+    function wbRecKey(r) {
+      return String((r && r.nozzlePocId) || "") + "|" + String((r && r.nozzleTag) || "") + "|"
+        + String((r && r.utility) || "") + "|" + String((r && r.floorId) || "");
+    }
+    function wbEligClass(status) {
+      var s = String(status || "").toUpperCase();
+      if (s.indexOf("SUITABLE") >= 0) return "wb-st-ok";
+      if (s.indexOf("WARNING") >= 0) return "wb-st-warn";
+      if (s.indexOf("NOT VERIFIED") >= 0 || s.indexOf("CAPACITY") >= 0) return "wb-st-na";
+      return "wb-st-na";
+    }
+    function wbDqBadge(val) {
+      var s = String(val || "").toUpperCase();
+      var cls = "wb-dq-est";
+      var label = t("wbBadgeEstimated");
+      if (s.indexOf("CONFIRMED") >= 0) { cls = "wb-dq-ok"; label = t("wbBadgeConfirmed"); }
+      else if (s.indexOf("UNAVAILABLE") >= 0 || s.indexOf("INSUFFICIENT") >= 0) {
+        cls = "wb-dq-na"; label = t("wbBadgeUnavailable");
+      }
+      return "<span class=\"wb-dq-badge " + cls + "\">" + esc(label) + "</span>"
+        + "<span class=\"wb-dq-val\">" + esc(val || "—") + "</span>";
+    }
+    function wbSelectedDeficit(data) {
       var list = wbFilteredDeficits(data);
       var selected = null;
       for (var i = 0; i < list.length; i++) {
         if (wbDeficitKey(list[i]) === wbSelectedDeficitKey) { selected = list[i]; break; }
       }
       if (!selected && list.length === 1) selected = list[0];
+      return selected;
+    }
+    function wbFindRecByKey(key) {
+      if (!wbReport || !key) return null;
+      var defs = wbReport.deficits || [];
+      for (var i = 0; i < defs.length; i++) {
+        var recs = defs[i].recommendations || [];
+        for (var j = 0; j < recs.length; j++) {
+          if (wbRecKey(recs[j]) === key) return recs[j];
+        }
+      }
+      return null;
+    }
+    function renderWbRecs(data) {
+      var box = $("wbRecPanel");
+      if (!box) return;
+      var selected = wbSelectedDeficit(data);
       if (!selected) {
         box.innerHTML = "<p class=\"hint\">" + esc(t("wbSelectDeficit")) + "</p>";
         return;
@@ -4538,26 +4726,346 @@
         return;
       }
       var html = "<p class=\"wb-rec-focus\">" + esc(selected.utility || "") + " · "
-        + esc(selected.floorId || "") + "</p><ol class=\"wb-rec-list\">";
+        + esc(selected.floorId || "") + "</p><div class=\"wb-rec-cards\">";
       recs.forEach(function (r) {
-        html += "<li class=\"wb-rec-item\">"
-          + "<div class=\"wb-rec-top\"><span class=\"wb-rec-rank\">#" + esc(r.rank != null ? r.rank : "")
-          + "</span><strong>" + esc(r.nozzleName || r.nozzleTag || "") + "</strong>"
-          + "<span class=\"wb-status-pill " + wbStatusClass(r.status) + "\">"
-          + esc(wbStatusLabel(r.status)) + "</span></div>"
-          + "<div class=\"wb-rec-meta\">"
-          + "<span>" + esc(t("wbRecDist")) + " " + esc(fmtNum(r.distanceM)) + "</span>"
-          + "<span>" + esc(t("wbRecCap")) + " " + esc(fmtNum(r.capacitySlpm)) + "</span>"
-          + "<span>" + esc(t("wbRecScore")) + " " + esc(r.score != null ? r.score : "") + "</span>"
+        var key = wbRecKey(r);
+        var inCompare = wbCompareSet.indexOf(key) >= 0;
+        var on = wbSelectedRecKey === key || (wbSimConnectRec && wbRecKey(wbSimConnectRec) === key);
+        html += "<article class=\"wb-rec-card" + (on ? " on" : "") + "\" data-rec=\"" + esc(key) + "\">"
+          + "<div class=\"wb-rec-top\">"
+          + "<span class=\"wb-rec-rank\">#" + esc(r.rank != null ? r.rank : "") + "</span>"
+          + "<strong class=\"wb-rec-id\">" + esc(r.nozzleTag || r.nozzleName || r.nozzlePocId || "") + "</strong>"
+          + "<span class=\"wb-status-pill " + wbEligClass(r.status) + "\">" + esc(r.status || "—") + "</span>"
+          + "</div>"
+          + "<div class=\"wb-rec-grid\">"
+          + "<span><em>" + esc(t("wbColUtility")) + "</em>" + esc(r.utility || "") + "</span>"
+          + "<span><em>" + esc(t("wbColFloor")) + "</em>" + esc(r.floorId || "") + "</span>"
+          + "<span><em>" + esc(t("wbRecDist")) + "</em>" + esc(fmtNum(r.distanceM)) + "</span>"
+          + "<span><em>" + esc(t("wbRecCap")) + "</em>" + esc(fmtNum(r.capacitySlpm)) + "</span>"
+          + "<span><em>" + esc(t("wbRecRequired")) + "</em>" + esc(fmtNum(r.requiredSlpm)) + "</span>"
+          + "<span><em>" + esc(t("wbRecRemain")) + "</em>" + esc(fmtNum(r.remainingAfterAllocSlpm)) + "</span>"
+          + "<span><em>" + esc(t("wbRecScore")) + "</em>" + esc(r.score != null ? r.score : "") + "</span>"
+          + "<span><em>" + esc(t("wbRecElig")) + "</em>" + esc(r.status || "") + "</span>"
           + "</div>";
         if (r.why && r.why.length) {
           html += "<ul class=\"wb-rec-why\">";
           r.why.forEach(function (w) { html += "<li>" + esc(w) + "</li>"; });
           html += "</ul>";
         }
-        html += "</li>";
+        html += "<div class=\"wb-rec-actions\">"
+          + "<button type=\"button\" class=\"ghost wb-act\" data-act=\"view\" data-rec=\"" + esc(key) + "\">"
+          + esc(t("wbViewLoc")) + "</button>"
+          + "<label class=\"wb-compare-toggle\">"
+          + "<input type=\"checkbox\" class=\"wb-act-compare\" data-rec=\"" + esc(key) + "\""
+          + (inCompare ? " checked" : "") + " /> "
+          + esc(t("wbCompare")) + "</label>"
+          + "<button type=\"button\" class=\"ghost wb-act\" data-act=\"sim\" data-rec=\"" + esc(key) + "\">"
+          + esc(t("wbSimConnect")) + "</button>"
+          + "</div></article>";
       });
-      html += "</ol>";
+      html += "</div>";
+      box.innerHTML = html;
+      box.querySelectorAll(".wb-act").forEach(function (btn) {
+        btn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          var k = btn.getAttribute("data-rec") || "";
+          var act = btn.getAttribute("data-act");
+          var rec = wbFindRecByKey(k);
+          if (!rec) return;
+          if (act === "view") {
+            wbSelectedRecKey = k;
+            wbMapNeedsDraw = true;
+            renderWbCompareMatrix();
+            drawWbFloorMap(true);
+            var mapSec = $("wbMapSection");
+            if (mapSec && mapSec.scrollIntoView) mapSec.scrollIntoView({ block: "nearest", behavior: "smooth" });
+            renderWbRecs(wbReport);
+          } else if (act === "sim") {
+            wbSimConnectRec = rec;
+            wbSelectedRecKey = k;
+            wbMapNeedsDraw = true;
+            drawWbFloorMap(true);
+            renderWbRecs(wbReport);
+          }
+        });
+      });
+      box.querySelectorAll(".wb-act-compare").forEach(function (cb) {
+        cb.addEventListener("change", function (e) {
+          e.stopPropagation();
+          var k = cb.getAttribute("data-rec") || "";
+          var idx = wbCompareSet.indexOf(k);
+          if (cb.checked) {
+            if (idx < 0) {
+              if (wbCompareSet.length >= 3) {
+                cb.checked = false;
+                if ($("wbStatus")) $("wbStatus").textContent = t("wbCompareMax");
+                return;
+              }
+              wbCompareSet.push(k);
+            }
+          } else if (idx >= 0) {
+            wbCompareSet.splice(idx, 1);
+          }
+          renderWbCompareMatrix();
+        });
+      });
+    }
+    function renderWbCompareMatrix() {
+      var box = $("wbCompareMatrix");
+      if (!box) return;
+      if (!wbCompareSet.length) {
+        box.innerHTML = "<p class=\"hint\">" + esc(t("wbCompareEmpty")) + "</p>";
+        return;
+      }
+      var cols = wbCompareSet.map(function (k) { return wbFindRecByKey(k); }).filter(Boolean);
+      if (!cols.length) {
+        box.innerHTML = "<p class=\"hint\">" + esc(t("wbCompareEmpty")) + "</p>";
+        return;
+      }
+      function cell(v) { return "<td>" + esc(v == null || v === "" ? "—" : v) + "</td>"; }
+      var rows = [
+        { label: t("wbColUtility"), get: function (r) { return r.utility || ""; } },
+        { label: t("wbRecDist"), get: function (r) { return fmtNum(r.distanceM); } },
+        { label: t("wbRecCap"), get: function (r) { return fmtNum(r.capacitySlpm); } },
+        { label: t("wbColFloor"), get: function (r) { return r.floorId || ""; } },
+        { label: t("wbColStatus"), get: function (r) { return r.status || ""; } }
+      ];
+      var html = "<table class=\"wb-compare-table\"><thead><tr><th></th>";
+      cols.forEach(function (r) {
+        html += "<th>#" + esc(r.rank != null ? r.rank : "") + " "
+          + esc(r.nozzleTag || r.nozzleName || "") + "</th>";
+      });
+      html += "</tr></thead><tbody>";
+      rows.forEach(function (row) {
+        html += "<tr><th scope=\"row\">" + esc(row.label) + "</th>";
+        cols.forEach(function (r) { html += cell(row.get(r)); });
+        html += "</tr>";
+      });
+      html += "</tbody></table>";
+      box.innerHTML = html;
+    }
+    function wbCssColor(name, fallback) {
+      try {
+        var v = getComputedStyle(document.documentElement).getPropertyValue(name);
+        if (v && String(v).trim()) return String(v).trim();
+      } catch (e) { /* ignore */ }
+      return fallback;
+    }
+    function drawWbFloorMap(force) {
+      var canvas = $("wbFloorMap");
+      var dash = $("wbDashboard");
+      if (!canvas || !dash || dash.hidden) return;
+      if (!force && !wbMapNeedsDraw) return;
+      wbMapNeedsDraw = false;
+      var ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      var dpr = window.devicePixelRatio || 1;
+      var cssW = canvas.clientWidth || 720;
+      var cssH = Math.max(220, Math.round(cssW * 0.45));
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var bg = wbCssColor("--card-solid", "#f4f6f8");
+      var line = wbCssColor("--line", "#c9d2dc");
+      var muted = wbCssColor("--muted", "#6b7a8a");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, cssW, cssH);
+      ctx.strokeStyle = line;
+      ctx.strokeRect(0.5, 0.5, cssW - 1, cssH - 1);
+      var pts = ((wbReport && wbReport.mapPoints) || []).slice();
+      if (wbFloorFilter) {
+        pts = pts.filter(function (p) { return String(p.floorId || "") === String(wbFloorFilter); });
+      }
+      wbMapHits = [];
+      if (!pts.length) {
+        ctx.fillStyle = muted;
+        ctx.font = "12px sans-serif";
+        ctx.fillText("—", 12, 24);
+        renderWbMapLegend();
+        return;
+      }
+      var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      pts.forEach(function (p) {
+        var x = Number(p.x), y = Number(p.y);
+        if (!isFinite(x) || !isFinite(y)) return;
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+      });
+      if (!isFinite(minX)) { renderWbMapLegend(); return; }
+      var pad = 18;
+      var spanX = Math.max(1, maxX - minX);
+      var spanY = Math.max(1, maxY - minY);
+      function sx(x) { return pad + ((x - minX) / spanX) * (cssW - pad * 2); }
+      function sy(y) { return cssH - pad - ((y - minY) / spanY) * (cssH - pad * 2); }
+      var colors = {
+        equipmentOk: wbCssColor("--ok", "#16a34a"),
+        equipmentDef: wbCssColor("--danger", "#dc2626"),
+        spare: wbCssColor("--primary", "#0a84ff"),
+        connected: "#9aa4b2",
+        selected: "#d97706"
+      };
+      function drawDot(p, color, r) {
+        var x = Number(p.x), y = Number(p.y);
+        if (!isFinite(x) || !isFinite(y)) return;
+        var px = sx(x), py = sy(y);
+        ctx.beginPath();
+        ctx.fillStyle = color;
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
+        wbMapHits.push({ x: px, y: py, r: r + 3, point: p });
+      }
+      pts.forEach(function (p) {
+        var kind = String(p.kind || "").toLowerCase();
+        if (kind === "connected") drawDot(p, colors.connected, 2.5);
+      });
+      pts.forEach(function (p) {
+        var kind = String(p.kind || "").toLowerCase();
+        if (kind === "spare") drawDot(p, colors.spare, 3);
+      });
+      pts.forEach(function (p) {
+        var kind = String(p.kind || "").toLowerCase();
+        if (kind !== "equipment") return;
+        var st = String(p.status || "").toUpperCase();
+        drawDot(p, st === "DEFICIT" ? colors.equipmentDef : colors.equipmentOk, 4.5);
+      });
+      var focus = wbSimConnectRec || wbFindRecByKey(wbSelectedRecKey);
+      if (focus) {
+        var nx = Number(focus.nozzleX), ny = Number(focus.nozzleY);
+        var ex = Number(focus.equipX), ey = Number(focus.equipY);
+        if (isFinite(nx) && isFinite(ny) && isFinite(ex) && isFinite(ey)) {
+          ctx.save();
+          ctx.setLineDash([6, 4]);
+          ctx.strokeStyle = colors.selected;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(sx(ex), sy(ey));
+          ctx.lineTo(sx(nx), sy(ny));
+          ctx.stroke();
+          ctx.restore();
+          drawDot({ x: nx, y: ny, kind: "spare" }, colors.selected, 5.5);
+        }
+      }
+      renderWbMapLegend();
+    }
+    function renderWbMapLegend() {
+      var box = $("wbMapLegend");
+      if (!box) return;
+      box.innerHTML = ""
+        + "<span class=\"wb-map-leg\"><i class=\"wb-dot eq\"></i>" + esc(t("wbMapLegendEq")) + "</span>"
+        + "<span class=\"wb-map-leg\"><i class=\"wb-dot def\"></i>" + esc(t("wbMapLegendDeficit")) + "</span>"
+        + "<span class=\"wb-map-leg\"><i class=\"wb-dot spare\"></i>" + esc(t("wbMapLegendSpare")) + "</span>"
+        + "<span class=\"wb-map-leg\"><i class=\"wb-dot conn\"></i>" + esc(t("wbMapLegendConn")) + "</span>"
+        + "<span class=\"wb-map-leg\"><i class=\"wb-dot sel\"></i>" + esc(t("wbMapLegendSel")) + "</span>";
+    }
+    function wbHitMap(ev) {
+      var canvas = $("wbFloorMap");
+      if (!canvas || !wbMapHits.length) return;
+      var rect = canvas.getBoundingClientRect();
+      var x = ev.clientX - rect.left;
+      var y = ev.clientY - rect.top;
+      var best = null, bestD = 1e9;
+      for (var i = 0; i < wbMapHits.length; i++) {
+        var h = wbMapHits[i];
+        var d = Math.hypot(h.x - x, h.y - y);
+        if (d <= h.r && d < bestD) { best = h; bestD = d; }
+      }
+      if (!best) return;
+      wbSelectedRecKey = "";
+      if (best.point && String(best.point.kind || "").toLowerCase() === "spare") {
+        var defs = (wbReport && wbReport.deficits) || [];
+        for (var di = 0; di < defs.length; di++) {
+          var recs = defs[di].recommendations || [];
+          for (var ri = 0; ri < recs.length; ri++) {
+            if (String(recs[ri].nozzlePocId || "") === String(best.point.id || "")) {
+              wbSelectedRecKey = wbRecKey(recs[ri]);
+              wbSelectedDeficitKey = wbDeficitKey(defs[di]);
+              break;
+            }
+          }
+          if (wbSelectedRecKey) break;
+        }
+      }
+      wbMapNeedsDraw = true;
+      drawWbFloorMap(true);
+      if ($("wbStatus") && best.point) {
+        $("wbStatus").textContent = (best.point.kind || "") + " · "
+          + (best.point.label || best.point.id || "") + " · "
+          + (best.point.utility || "") + " · " + (best.point.floorId || "");
+      }
+    }
+    function renderWbSimPanel() {
+      var box = $("wbSimResults");
+      if (!box) return;
+      var before = wbBaselineReport;
+      var after = wbReport;
+      if (!before || !after) {
+        box.innerHTML = "<p class=\"hint\">" + esc(t("wbSimNoBaseline")) + "</p>";
+        return;
+      }
+      function metric(label, bVal, aVal) {
+        return "<div class=\"wb-sim-metric\">"
+          + "<span class=\"wb-sim-label\">" + esc(label) + "</span>"
+          + "<div class=\"wb-sim-pair\">"
+          + "<div><small>" + esc(t("wbBefore")) + "</small><b>" + esc(bVal) + "</b>"
+          + "<span class=\"wb-dq-badge wb-dq-ok\">" + esc(t("wbSimConfirmed")) + "</span></div>"
+          + "<div><small>" + esc(t("wbAfter")) + "</small><b>" + esc(aVal) + "</b>"
+          + "<span class=\"wb-dq-badge wb-dq-est\">" + esc(t("wbSimBadge")) + "</span></div>"
+          + "</div></div>";
+      }
+      var bAff = 0, aAff = 0;
+      ((before.deficits) || []).forEach(function (d) { bAff += Number(d.affectedEquipmentCount) || 0; });
+      ((after.deficits) || []).forEach(function (d) { aAff += Number(d.affectedEquipmentCount) || 0; });
+      box.innerHTML = ""
+        + metric(t("wbSimDeficit"),
+          before.deficitUtilityCount != null ? before.deficitUtilityCount : "—",
+          after.deficitUtilityCount != null ? after.deficitUtilityCount : "—")
+        + metric(t("wbSimMargin"), fmtNum(before.supplyMarginSlpm), fmtNum(after.supplyMarginSlpm))
+        + metric(t("wbSimUnresolved"),
+          before.deficitUtilityCount != null ? before.deficitUtilityCount : "—",
+          after.deficitUtilityCount != null ? after.deficitUtilityCount : "—")
+        + metric(t("wbSimAffected"), bAff, aAff)
+        + "<p class=\"hint wb-sim-disclaimer\">" + esc(t("wbSimNote")) + "</p>";
+    }
+    function renderWbEquipment(data) {
+      var tbody = $("wbEqRows");
+      if (!tbody) return;
+      tbody.innerHTML = "";
+      ((data && data.equipment) || []).forEach(function (e) {
+        var tr = document.createElement("tr");
+        tr.innerHTML = "<td>" + esc(e.tag || "") + "</td>"
+          + "<td>" + esc(e.name || "") + "</td>"
+          + "<td>" + esc(e.constructionCode || "") + "</td>"
+          + "<td>" + esc(e.floorId || "") + (e.floorUncertain ? " ?" : "") + "</td>"
+          + "<td>" + esc(fmtNum(e.demandSlpm)) + "</td>"
+          + "<td>" + esc(e.pocCount != null ? e.pocCount : "") + "</td>";
+        tbody.appendChild(tr);
+      });
+    }
+    function renderWbQuality(data) {
+      var box = $("wbQualityBody");
+      if (!box) return;
+      var dq = (data && data.dataQuality) || {};
+      var html = "<dl class=\"wb-dq-list\">"
+        + "<div><dt>" + esc(t("wbDqFloor")) + "</dt><dd>" + wbDqBadge(dq.floorAssignment) + "</dd></div>"
+        + "<div><dt>" + esc(t("wbDqDemand")) + "</dt><dd>" + wbDqBadge(dq.demandConversion) + "</dd></div>"
+        + "<div><dt>" + esc(t("wbDqSpare")) + "</dt><dd>" + wbDqBadge(dq.spareCapacity) + "</dd></div>"
+        + "<div><dt>" + esc(t("wbDqSystem")) + "</dt><dd>" + wbDqBadge(dq.systemSupply) + "</dd></div>"
+        + "<div><dt>" + esc(t("wbDqDistance")) + "</dt><dd>" + wbDqBadge(dq.distanceKind) + "</dd></div>"
+        + "<div><dt>" + esc(t("wbDqUnit")) + "</dt><dd>" + esc(dq.unit || "—") + "</dd></div>"
+        + "<div><dt>" + esc(t("wbDqSource")) + "</dt><dd>" + esc(dq.sizeToSlpmSource || "—") + "</dd></div>"
+        + "</dl>";
+      var notes = (dq.notes || []).concat([]);
+      var warns = (data && data.warnings) || [];
+      if (notes.length) {
+        html += "<p class=\"wb-dq-sub\">" + esc(t("wbDqNotes")) + "</p><ul class=\"wb-dq-notes\">";
+        notes.forEach(function (n) { html += "<li>" + esc(n) + "</li>"; });
+        html += "</ul>";
+      }
+      if (warns.length) {
+        html += "<p class=\"wb-dq-sub\">" + esc(t("wbDqWarnings")) + "</p><ul class=\"wb-dq-notes wb-dq-warns\">";
+        warns.forEach(function (n) { html += "<li>" + esc(n) + "</li>"; });
+        html += "</ul>";
+      }
       box.innerHTML = html;
     }
     function renderWbUtils(data) {
@@ -4583,27 +5091,50 @@
       renderWbDeficits(wbReport);
       renderWbRecs(wbReport);
       renderWbUtils(wbReport);
+      renderWbCompareMatrix();
+      renderWbEquipment(wbReport);
+      renderWbQuality(wbReport);
+      renderWbSimPanel();
+      wbMapNeedsDraw = true;
+      drawWbFloorMap(true);
     }
-    function renderWbDashboard(data) {
+    function renderWbDashboard(data, opts) {
+      opts = opts || {};
       wbEnsureDashboard();
       wbReport = data || null;
-      wbFloorFilter = "";
-      wbSelectedDeficitKey = "";
+      if (!opts.keepBaseline) {
+        wbBaselineReport = data || null;
+        wbFloorFilter = "";
+        wbSelectedDeficitKey = "";
+        wbCompareSet = [];
+        wbSelectedRecKey = "";
+        wbSimConnectRec = null;
+      }
       var dash = $("wbDashboard");
+      var expand = $("wbExpandables");
       if (!dash) return;
       if (!data) {
         dash.hidden = true;
+        if (expand) expand.hidden = true;
         return;
       }
       dash.hidden = false;
+      if (expand) expand.hidden = false;
       renderWbKpis(data);
       renderWbFiltered();
-      if ($("wbStatus")) {
+      if ($("wbStatus") && !opts.simStatus) {
         $("wbStatus").textContent = fill(t("wbAnalyzeDone"), {
           eq: data.equipmentCount != null ? data.equipmentCount : 0,
           def: data.deficitUtilityCount != null ? data.deficitUtilityCount : 0
         });
       }
+    }
+    function postWbWorkbench(body) {
+      return fetch("/api/spare/workbench", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      }).then(function (res) { return res.json().then(function (data) { return { res: res, data: data }; }); });
     }
     function runWbAnalyze() {
       if (!isMatchLineSupported()) {
@@ -4621,11 +5152,7 @@
       if ($("spareMatchJobTitle")) $("spareMatchJobTitle").textContent = t("wbAnalyze");
       showSpareMatchProgress();
       if ($("wbAnalyzeBtn")) $("wbAnalyzeBtn").disabled = true;
-      fetch("/api/spare/workbench", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body)
-      }).then(function (res) { return res.json().then(function (data) { return { res: res, data: data }; }); })
+      postWbWorkbench(body)
         .then(function (result) {
           if (!result.res.ok) {
             if ($("wbStatus")) $("wbStatus").textContent = (result.data && result.data.error) || t("requestFail");
@@ -4639,6 +5166,40 @@
         .then(function () {
           hideSpareMatchProgress();
           if ($("spareMatchJobTitle")) $("spareMatchJobTitle").textContent = t("spareMatchRun");
+          refreshSpareLineGate();
+        });
+    }
+    function runWbSimulation() {
+      if (!wbBaselineReport) {
+        if ($("wbStatus")) $("wbStatus").textContent = t("wbSimNoBaseline");
+        return;
+      }
+      if (!isMatchLineSupported()) {
+        if ($("wbStatus")) $("wbStatus").textContent = t("spareNeedCache");
+        refreshSpareLineGate();
+        return;
+      }
+      var body = spareBody();
+      if (!String(body.key || "").trim()) {
+        if ($("wbStatus")) $("wbStatus").textContent = t("spareNeedKey");
+        return;
+      }
+      if ($("wbStatus")) $("wbStatus").textContent = "...";
+      if ($("wbSimRun")) $("wbSimRun").disabled = true;
+      postWbWorkbench(body)
+        .then(function (result) {
+          if (!result.res.ok) {
+            if ($("wbStatus")) $("wbStatus").textContent = (result.data && result.data.error) || t("requestFail");
+            return;
+          }
+          renderWbDashboard(result.data, { keepBaseline: true, simStatus: true });
+          if ($("wbStatus")) $("wbStatus").textContent = t("wbSimDone");
+        })
+        .catch(function () {
+          if ($("wbStatus")) $("wbStatus").textContent = t("requestFail");
+        })
+        .then(function () {
+          if ($("wbSimRun")) $("wbSimRun").disabled = false;
           refreshSpareLineGate();
         });
     }
@@ -4981,6 +5542,27 @@
       });
     }
     if ($("wbAnalyzeBtn")) $("wbAnalyzeBtn").onclick = runWbAnalyze;
+    if ($("wbSimRun")) $("wbSimRun").onclick = runWbSimulation;
+    if ($("wbCompareClear")) $("wbCompareClear").onclick = function () {
+      wbCompareSet = [];
+      renderWbCompareMatrix();
+      if (wbReport) renderWbRecs(wbReport);
+    };
+    if ($("wbFloorMap")) {
+      $("wbFloorMap").addEventListener("click", wbHitMap);
+      window.addEventListener("resize", function () {
+        if (wbReport && $("wbDashboard") && !$("wbDashboard").hidden) {
+          wbMapNeedsDraw = true;
+          drawWbFloorMap(true);
+        }
+      });
+    }
+    if ($("wbTwinLink")) {
+      $("wbTwinLink").addEventListener("click", function (e) {
+        e.preventDefault();
+        if (typeof switchTab === "function") switchTab("twin");
+      });
+    }
     if ($("spareMatchBtn")) $("spareMatchBtn").onclick = runSpareMatch;
     if ($("spareMatchSearch")) $("spareMatchSearch").addEventListener("input", function () {
       renderSpareMatchRows(spareMatchRowsCache);

@@ -82,6 +82,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     ConstructionCode = eq.ConstructionCode,
                     FloorId = eqFloor,
                     FloorUncertain = eqUncertain,
+                    PosX = eq.PosX,
+                    PosY = eq.PosY,
                     PosZ = eq.PosZ
                 };
 
@@ -115,11 +117,26 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     if (pocUncertain) bucket.UncertainFloor = true;
                 }
                 report.Equipment.Add(item);
+                report.MapPoints.Add(new WorkbenchMapPoint
+                {
+                    Kind = "equipment",
+                    Id = eq.InstanceId.ToString("D"),
+                    Label = string.IsNullOrWhiteSpace(eq.Tag) ? eq.Name : eq.Tag,
+                    FloorId = eqFloor,
+                    Utility = "",
+                    X = eq.PosX,
+                    Y = eq.PosY,
+                    Z = eq.PosZ,
+                    Slpm = item.DemandSlpm,
+                    Status = item.DemandSlpm > 0 ? "DEMAND" : "EMPTY"
+                });
             }
 
-            // Local nozzle inventory by floor+UT
+            // Local nozzle inventory by floor+UT (single pass → map points)
             var spareBuckets = new Dictionary<string, List<SpareNozzlePoint>>(StringComparer.OrdinalIgnoreCase);
             var connectedBuckets = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+            int mapSpareCap = 4000;
+            int mapConnCap = 2000;
             foreach (var poc in _cache.EnumeratePocs())
             {
                 if (poc == null || !SpareNozzleRules.HasValidCoords(poc))
@@ -158,12 +175,44 @@ namespace PocTrace.Core.Engine.SpareNozzle
                         FloorUncertain = uncertain,
                         CapacitySlpm = capacity
                     });
+                    if (report.MapPoints.Count(p => p.Kind == "spare") < mapSpareCap)
+                    {
+                        report.MapPoints.Add(new WorkbenchMapPoint
+                        {
+                            Kind = "spare",
+                            Id = poc.InstanceId.ToString("D"),
+                            Label = owner.Tag ?? owner.Name,
+                            FloorId = floor,
+                            Utility = ut,
+                            X = poc.PosX,
+                            Y = poc.PosY,
+                            Z = poc.PosZ,
+                            Slpm = capacity,
+                            Status = capacity > 0 ? "SPARE" : "CAPACITY_UNKNOWN"
+                        });
+                    }
                 }
                 else
                 {
                     double cur;
                     connectedBuckets.TryGetValue(key, out cur);
                     connectedBuckets[key] = cur + capacity;
+                    if (report.MapPoints.Count(p => p.Kind == "connected") < mapConnCap)
+                    {
+                        report.MapPoints.Add(new WorkbenchMapPoint
+                        {
+                            Kind = "connected",
+                            Id = poc.InstanceId.ToString("D"),
+                            Label = ut,
+                            FloorId = floor,
+                            Utility = ut,
+                            X = poc.PosX,
+                            Y = poc.PosY,
+                            Z = poc.PosZ,
+                            Slpm = capacity,
+                            Status = "CONNECTED"
+                        });
+                    }
                 }
             }
 
@@ -297,6 +346,35 @@ namespace PocTrace.Core.Engine.SpareNozzle
             if (string.Equals(floorCfg.Confidence, "estimated", StringComparison.OrdinalIgnoreCase))
                 report.Warnings.Add("FLOOR_CLASSIFICATION_ESTIMATED_Z_BAND");
             report.Warnings.Add("SUPPLY_SCOPE_LOCAL_NOZZLE_NOT_SYSTEM");
+            report.DataQuality = new WorkbenchDataQuality
+            {
+                FloorAssignment = "ESTIMATED",
+                DemandConversion = report.Warnings.Any(w => w.StartsWith("SLPM_TABLE_MISS", StringComparison.Ordinal))
+                    ? "ESTIMATED"
+                    : "CONFIRMED",
+                SpareCapacity = "ESTIMATED",
+                SystemSupply = "UNAVAILABLE",
+                DistanceKind = "ESTIMATED",
+                Unit = "SLPM",
+                SizeToSlpmSource = SlpmFlowConfig.FileName,
+                Notes = new List<string>
+                {
+                    "Floor from configurable Z bands (FloorBands.json), not Floor DB column.",
+                    "Supply margin uses local unconnected spare SLPM only.",
+                    "Distance is 3D straight-line, not pipe route length.",
+                    "Simulation/compare are read-only; DDW is never written."
+                }
+            };
+            // Mark deficit equipment on map
+            var deficitFloors = new HashSet<string>(
+                report.Deficits.Where(d => d.DeficitSlpm > 0).Select(d => d.FloorId ?? ""),
+                StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < report.MapPoints.Count; i++)
+            {
+                var mp = report.MapPoints[i];
+                if (mp.Kind == "equipment" && deficitFloors.Contains(mp.FloorId ?? ""))
+                    mp.Status = "DEFICIT";
+            }
             return report;
         }
 
@@ -397,13 +475,20 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     DistanceM = Math.Round(t.Item3 / 1000.0, 3),
                     FloorDeltaM = Math.Round(Math.Abs(sp.Poc.PosZ - ez) / 1000.0, 3),
                     CapacitySlpm = Round(sp.CapacitySlpm),
+                    RequiredSlpm = Round(need),
                     RemainingAfterAllocSlpm = Round(Math.Max(0, t.Item4 - take)),
                     CapacityVerified = t.Item5,
                     CapacityNote = t.Item5 ? "Size→SLPM local estimate" : "CAPACITY NOT VERIFIED",
                     Status = status,
                     Score = t.Item1,
                     Why = t.Item6,
-                    DistanceKind = "3d-straight-line"
+                    DistanceKind = "3d-straight-line",
+                    NozzleX = sp.Poc.PosX,
+                    NozzleY = sp.Poc.PosY,
+                    NozzleZ = sp.Poc.PosZ,
+                    EquipX = ex,
+                    EquipY = ey,
+                    EquipZ = ez
                 });
             }
             return result;

@@ -1372,6 +1372,30 @@ namespace PocTrace.Web
                 deficitUtilityCount = report.DeficitUtilityCount,
                 overallStatus = report.OverallStatusText,
                 warnings = report.Warnings,
+                dataQuality = report.DataQuality == null ? null : new
+                {
+                    floorAssignment = report.DataQuality.FloorAssignment,
+                    demandConversion = report.DataQuality.DemandConversion,
+                    spareCapacity = report.DataQuality.SpareCapacity,
+                    systemSupply = report.DataQuality.SystemSupply,
+                    distanceKind = report.DataQuality.DistanceKind,
+                    unit = report.DataQuality.Unit,
+                    sizeToSlpmSource = report.DataQuality.SizeToSlpmSource,
+                    notes = report.DataQuality.Notes
+                },
+                mapPoints = (report.MapPoints ?? new List<WorkbenchMapPoint>()).Select(p => new
+                {
+                    kind = p.Kind,
+                    id = p.Id,
+                    label = p.Label,
+                    floorId = p.FloorId,
+                    utility = p.Utility,
+                    x = p.X,
+                    y = p.Y,
+                    z = p.Z,
+                    slpm = p.Slpm,
+                    status = p.Status
+                }).ToList(),
                 equipment = report.Equipment.Select(e => new
                 {
                     equipmentId = e.EquipmentId.ToString("D"),
@@ -1380,6 +1404,8 @@ namespace PocTrace.Web
                     constructionCode = e.ConstructionCode,
                     floorId = e.FloorId,
                     floorUncertain = e.FloorUncertain,
+                    posX = e.PosX,
+                    posY = e.PosY,
                     posZ = e.PosZ,
                     pocCount = e.PocCount,
                     demandSlpm = e.DemandSlpm
@@ -1441,13 +1467,20 @@ namespace PocTrace.Web
                 distanceM = r.DistanceM,
                 floorDeltaM = r.FloorDeltaM,
                 capacitySlpm = r.CapacitySlpm,
+                requiredSlpm = r.RequiredSlpm,
                 remainingAfterAllocSlpm = r.RemainingAfterAllocSlpm,
                 capacityVerified = r.CapacityVerified,
                 capacityNote = r.CapacityNote,
                 status = r.Status,
                 score = r.Score,
                 why = r.Why,
-                distanceKind = r.DistanceKind
+                distanceKind = r.DistanceKind,
+                nozzleX = r.NozzleX,
+                nozzleY = r.NozzleY,
+                nozzleZ = r.NozzleZ,
+                equipX = r.EquipX,
+                equipY = r.EquipY,
+                equipZ = r.EquipZ
             };
         }
 

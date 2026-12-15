@@ -47,7 +47,36 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public List<WorkbenchFloorSummary> Floors { get; set; } = new List<WorkbenchFloorSummary>();
         public List<WorkbenchUtilityRow> Utilities { get; set; } = new List<WorkbenchUtilityRow>();
         public List<WorkbenchDeficitItem> Deficits { get; set; } = new List<WorkbenchDeficitItem>();
+        /// <summary>2D floor map용 포인트 (한 번 스캔 결과 재사용).</summary>
+        public List<WorkbenchMapPoint> MapPoints { get; set; } = new List<WorkbenchMapPoint>();
+        public WorkbenchDataQuality DataQuality { get; set; } = new WorkbenchDataQuality();
         public List<string> Warnings { get; set; } = new List<string>();
+    }
+
+    public sealed class WorkbenchDataQuality
+    {
+        public string FloorAssignment { get; set; } = "ESTIMATED";
+        public string DemandConversion { get; set; } = "CONFIRMED";
+        public string SpareCapacity { get; set; } = "ESTIMATED";
+        public string SystemSupply { get; set; } = "UNAVAILABLE";
+        public string DistanceKind { get; set; } = "ESTIMATED";
+        public string Unit { get; set; } = "SLPM";
+        public string SizeToSlpmSource { get; set; } = "SlpmTables.json";
+        public List<string> Notes { get; set; } = new List<string>();
+    }
+
+    public sealed class WorkbenchMapPoint
+    {
+        public string Kind { get; set; }
+        public string Id { get; set; }
+        public string Label { get; set; }
+        public string FloorId { get; set; }
+        public string Utility { get; set; }
+        public double X { get; set; }
+        public double Y { get; set; }
+        public double Z { get; set; }
+        public double Slpm { get; set; }
+        public string Status { get; set; }
     }
 
     public sealed class WorkbenchEquipmentItem
@@ -58,6 +87,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public string ConstructionCode { get; set; }
         public string FloorId { get; set; }
         public bool FloorUncertain { get; set; }
+        public double PosX { get; set; }
+        public double PosY { get; set; }
         public double PosZ { get; set; }
         public int PocCount { get; set; }
         public double DemandSlpm { get; set; }
@@ -120,6 +151,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public double DistanceM { get; set; }
         public double FloorDeltaM { get; set; }
         public double CapacitySlpm { get; set; }
+        public double RequiredSlpm { get; set; }
         public double RemainingAfterAllocSlpm { get; set; }
         public bool CapacityVerified { get; set; }
         public string CapacityNote { get; set; }
@@ -127,5 +159,11 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public int Score { get; set; }
         public List<string> Why { get; set; } = new List<string>();
         public string DistanceKind { get; set; }
+        public double NozzleX { get; set; }
+        public double NozzleY { get; set; }
+        public double NozzleZ { get; set; }
+        public double EquipX { get; set; }
+        public double EquipY { get; set; }
+        public double EquipZ { get; set; }
     }
 }

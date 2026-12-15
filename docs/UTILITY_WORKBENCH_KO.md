@@ -30,6 +30,21 @@
 
 기존 spare 자격·UT 호환·반경/BDI 유지. Top 3, 시나리오 내 용량 예약(DB 미기록). 거리는 3D 직선(배관 경로 길이 아님).
 
+## UI (Parts 10–16)
+
+`#wbDashboard` 안 (floors/deficits 이후):
+
+| ID / 영역 | 역할 |
+|-----------|------|
+| `#wbRecPanel` · `.wb-rec-card` | Rank·Nozzle·UT·Floor·Distance·Available/Required/Remaining·Score·Eligibility + VIEW LOCATION / COMPARE / SIMULATE CONNECTION (읽기 전용, **APPLY/CONNECT 없음**) |
+| `#wbCompareMatrix` · `#wbCompareClear` | 후보 최대 3개 비교 행렬 (Utility/Distance/Capacity/Floor/Status) |
+| `#wbFloorMap` | Canvas 2D XY · `mapPoints` + `wbFloorFilter` · equipment 녹/적, spare 청, connected 회, 선택 amber 점선 · `#wbTwinLink`는 Twin 내비만 (로드 강제 없음) |
+| `#wbSimPanel` · `#wbSimRun` | What-if: 현재 ΔXYZ로 workbench 재POST · `wbBaselineReport` vs 현재 · SIMULATED 배지 · DB 미기록 |
+| `#wbExpandables` · `#wbEqDetails` · `#wbQualityDetails` | 설비 목록 · dataQuality/warnings 배지 (CONFIRMED/ESTIMATED/UNAVAILABLE) |
+| `#spareMatchDetail` | Matching 엔지니어링 표 (기존 ID 유지, `#spareMatchEngDetails`로 접기 가능) |
+
+상태 변수: `wbReport`, `wbBaselineReport`, `wbCompareSet`, `wbSelectedRecKey`, `wbSimConnectRec`. 층 필터는 재조회 없이 클라이언트 필터·맵 재그림.
+
 ## 미구현 (후속)
 
-Floor map / 3D Connection Explorer, donut·스택 차트 고도화, upstream 배관 용량.
+3D Connection Explorer, donut·스택 차트 고도화, upstream 배관 용량, DB write APPLY.
