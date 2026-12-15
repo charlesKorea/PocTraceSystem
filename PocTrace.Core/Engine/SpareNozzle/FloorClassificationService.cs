@@ -39,5 +39,11 @@ namespace PocTrace.Core.Engine.SpareNozzle
         {
             return _config.Classify(zMm, out uncertain);
         }
+
+        /// <summary>1F↔3F만 불가. 동일층·인접층(1–2, 2–3) 허용.</summary>
+        public bool AreFloorsMappable(string floorA, string floorB)
+        {
+            return FloorBandConfig.AreFloorsMappable(floorA, floorB);
+        }
     }
 }

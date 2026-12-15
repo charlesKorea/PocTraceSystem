@@ -109,6 +109,22 @@ namespace PocTrace.Core.Engine.SpareNozzle
             return "OTHER";
         }
 
+        /// <summary>
+        /// 설비–노즐 맵핑 층 규칙. 동일층 필수는 아님.
+        /// 1F↔3F만 불가(중층 2F 경유는 허용).
+        /// </summary>
+        public static bool AreFloorsMappable(string floorA, string floorB)
+        {
+            string a = (floorA ?? "").Trim().ToUpperInvariant();
+            string b = (floorB ?? "").Trim().ToUpperInvariant();
+            if (a.Length == 0 || b.Length == 0)
+                return true;
+            // FloorBands Id는 1F/2F/3F. 1↔3만 차단.
+            if ((a == "1F" && b == "3F") || (a == "3F" && b == "1F"))
+                return false;
+            return true;
+        }
+
         public static FloorBandConfig CreateDefault()
         {
             // TraceSketch FLOOR_Z와 동일 컷. 3F는 12950 이상 전부(구 4F 밴드 포함).

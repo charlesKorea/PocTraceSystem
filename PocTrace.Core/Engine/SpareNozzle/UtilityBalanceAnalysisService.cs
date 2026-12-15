@@ -137,15 +137,15 @@ namespace PocTrace.Core.Engine.SpareNozzle
                         .FirstOrDefault();
                 }
 
-                // Find Alternative: 동일 층 · UT호환 · 타설비 BDI 제외 · SizeCapacity
-                var sameFloorSpares = utSpares
+                // Find Alternative: 1F↔3F 제외 · UT호환 · 타설비 BDI 제외 · SizeCapacity
+                var eligibleSpares = utSpares
                     .Where(sp => sp != null
-                        && string.Equals(sp.FloorId, bucket.FloorId, StringComparison.OrdinalIgnoreCase))
+                        && FloorBandConfig.AreFloorsMappable(sp.FloorId, bucket.FloorId))
                     .ToList();
                 var recs = _recommendations.Rank(
-                    seedEq, seedPoc, request, bucket, sameFloorSpares,
+                    seedEq, seedPoc, request, bucket, eligibleSpares,
                     reservedSlpm, reservedSlots, utMap, radiusMm,
-                    take: 5, preferBdiOnly: false, requireSameFloor: true);
+                    take: 5, preferBdiOnly: false);
 
                 var floorUtAssign = assignments.Where(a =>
                     string.Equals(a.FloorId, bucket.FloorId, StringComparison.OrdinalIgnoreCase)
@@ -171,7 +171,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     BdiEligibleSlpm = WorkbenchAnalysisSupport.Round(bdiCovered),
                     Status = status,
                     StatusText = WorkbenchAnalysisSupport.StatusText(status),
-                    SpareCandidateCount = sameFloorSpares.Count,
+                    SpareCandidateCount = eligibleSpares.Count,
                     Recommendations = recs
                 };
                 utilRows.Add(row);
@@ -323,24 +323,24 @@ namespace PocTrace.Core.Engine.SpareNozzle
                         .Where(sp => SpareNozzleRules.UtNamesMatch(ut, sp.Poc.UtilityName, utMap, _cache.CompatibleUtilityNames))
                         .ToList();
 
-                    // 1차: 동일층 BDI, 2차: 동일층 반경. 타설비 BDI 노즐·타층 추천 제외.
+                    // 1차: BDI, 2차: 반경. 동일층 필수 아님 · 1F↔3F만 제외 · 타설비 BDI 노즐 제외.
                     var primaryList = _recommendations.Rank(
                         eq, poc, request, bucket, utSpares,
                         reservedSlpm, reservedSlots, utMap, radiusMm,
-                        take: 1, preferBdiOnly: true, requireSameFloor: true);
+                        take: 1, preferBdiOnly: true);
                     if (primaryList.Count == 0)
                     {
                         primaryList = _recommendations.Rank(
                             eq, poc, request, bucket, utSpares,
                             reservedSlpm, reservedSlots, utMap, radiusMm,
-                            take: 1, preferBdiOnly: false, requireSameFloor: true);
+                            take: 1, preferBdiOnly: false);
                     }
                     var alts = _recommendations.Rank(
                         eq, poc, request, bucket, utSpares,
                         new Dictionary<Guid, double>(reservedSlpm),
                         new Dictionary<Guid, int>(reservedSlots),
                         utMap, radiusMm,
-                        take: 3, preferBdiOnly: false, requireSameFloor: true);
+                        take: 3, preferBdiOnly: false);
 
                     var best = primaryList.FirstOrDefault();
                     var row = new WorkbenchAssignmentRow

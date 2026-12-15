@@ -635,7 +635,7 @@
               <section class="wb-panel" data-wb-section="recommend">
                 <h3 class="wb-panel-title" data-i18n="wbRecTitle">추천 후보</h3>
                 <p class="hint wb-readonly-note" data-i18n="wbNoApplyNote">읽기 전용 · APPLY / CONNECT / DB 쓰기 없음</p>
-                <p class="hint" data-i18n="wbRecCriteria">기준: 동일 층 · 타설비 BDI 제외 · UT 매핑 · SizeCapacity · 비BDI는 반경 내</p>
+                <p class="hint" data-i18n="wbRecCriteria">기준: 인접층 허용(1F↔3F 불가) · 타설비 BDI 제외 · UT 매핑 · SizeCapacity · 비BDI는 반경 내</p>
                 <div class="wb-rec-panel" id="wbRecPanel"></div>
               </section>
             </div>
@@ -691,33 +691,31 @@
               <div class="wb-dq" id="wbQualityBody"></div>
             </details>
           </div>
-        </article>
-        <article class="card atm-hero" id="spareMatchDetail">
-          <!-- 상세 엔지니어링 표는 Workbench로 통합·삭제. ATM 파라미터·이전기능만 유지(숨김 필드). -->
-          <div class="row gap" hidden aria-hidden="true">
-            <button type="button" id="sparePreviewBtn"></button>
-            <button type="button" id="spareMatchBtn"></button>
-            <button type="button" id="spareExcelBtn"></button>
-            <button type="button" id="spareHtmlBtn"></button>
-            <input id="spareMainTag" type="text" />
-            <input id="spareMainName" type="text" />
-            <input id="spareMainCode" type="text" />
-            <input id="spareMainPoc" type="text" />
-            <input id="spareBaseX" type="number" value="0" />
-            <input id="spareBaseY" type="number" value="0" />
-            <input id="spareBaseZ" type="number" value="0" />
-            <input id="spareDx" type="number" value="0" />
-            <input id="spareDy" type="number" value="0" />
-            <input id="spareDz" type="number" value="0" />
-            <input id="spareMatchSearch" type="search" />
-            <p id="spareMatchStatus"></p>
-            <div id="spareMatchKpis"></div>
-            <table id="spareMatchTable"><tbody id="spareMatchRows"></tbody></table>
-          </div>
-          <div class="actions atm-actions">
+          <div class="actions atm-actions wb-actions">
             <button id="spareMatchBackBtn" class="ghost" type="button" data-i18n="atmBack">이전</button>
           </div>
         </article>
+        <!-- 레거시 Matching API 호환용 숨김 필드 (화면 잔재 카드 제거) -->
+        <div id="spareMatchLegacy" hidden aria-hidden="true">
+          <button type="button" id="sparePreviewBtn"></button>
+          <button type="button" id="spareMatchBtn"></button>
+          <button type="button" id="spareExcelBtn"></button>
+          <button type="button" id="spareHtmlBtn"></button>
+          <input id="spareMainTag" type="text" />
+          <input id="spareMainName" type="text" />
+          <input id="spareMainCode" type="text" />
+          <input id="spareMainPoc" type="text" />
+          <input id="spareBaseX" type="number" value="0" />
+          <input id="spareBaseY" type="number" value="0" />
+          <input id="spareBaseZ" type="number" value="0" />
+          <input id="spareDx" type="number" value="0" />
+          <input id="spareDy" type="number" value="0" />
+          <input id="spareDz" type="number" value="0" />
+          <input id="spareMatchSearch" type="search" />
+          <p id="spareMatchStatus"></p>
+          <div id="spareMatchKpis"></div>
+          <table id="spareMatchTable"><tbody id="spareMatchRows"></tbody></table>
+        </div>
       </div>
     </section>
 
@@ -1196,7 +1194,7 @@
         wbFloorPoc: "POC수량",
         wbFloorUt: "UT수량",
         wbFloorDemandAmt: "수요량",
-        wbNoRecAlert: "추천 후보 없음 — 동일 층·타설비 BDI 제외 기준",
+        wbNoRecAlert: "추천 후보 없음 — 1F↔3F 제외·타설비 BDI 제외 기준",
         wbCompareBaseline: "기존 BDI 노즐",
         wbCompareCandidate: "추천 후보",
         wbDiffDist: "거리 차이(m)",
@@ -1210,7 +1208,10 @@
         wbColEquipSize: "설비Size",
         wbColNozSize: "노즐Size",
         wbAssignTitle: "설비–POC–노즐 할당",
-        wbRecCriteria: "기준: 동일 층 · 타설비 BDI 제외 · UT 매핑 · SizeCapacity · 비BDI는 반경 내",
+        wbRecCriteria: "기준: 인접층 허용(1F↔3F 불가) · 타설비 BDI 제외 · UT 매핑 · SizeCapacity · 비BDI는 반경 내",
+        wbDiagramSupply: "공급 SLPM",
+        wbDiagramGaugeDemand: "수요",
+        wbDiagramGaugeSupply: "공급",
         wbDemandDetailTitle: "수요 SLPM 산출 상세 (Size→SLPM)",
         wbDemandDetailNote: "각 Matching 대상 POC의 Size→SLPM 합입니다. 표 숫자는 천 단위 콤마를 사용합니다.",
         wbEquipDetailTitle: "설비 목록",
@@ -1714,7 +1715,7 @@
         wbFloorPoc: "POC数",
         wbFloorUt: "UT数",
         wbFloorDemandAmt: "需求量",
-        wbNoRecAlert: "无推荐候选 — 同楼层·排除他设备 BDI",
+        wbNoRecAlert: "无推荐候选 — 排除1F↔3F·排除他设备 BDI",
         wbCompareBaseline: "现有 BDI 喷嘴",
         wbCompareCandidate: "推荐候选",
         wbDiffDist: "距离差(m)",
@@ -1728,7 +1729,10 @@
         wbColEquipSize: "设备Size",
         wbColNozSize: "喷嘴Size",
         wbAssignTitle: "设备–POC–喷嘴分配",
-        wbRecCriteria: "规则: 同楼层 · 排除他设备 BDI · UT 映射 · SizeCapacity · 非BDI 需在半径内",
+        wbRecCriteria: "规则: 允许邻层(禁止1F↔3F) · 排除他设备 BDI · UT 映射 · SizeCapacity · 非BDI 需在半径内",
+        wbDiagramSupply: "供应 SLPM",
+        wbDiagramGaugeDemand: "需求",
+        wbDiagramGaugeSupply: "供应",
         wbDemandDetailTitle: "需求 SLPM 计算明细 (Size→SLPM)",
         wbDemandDetailNote: "各 Matching 目标 POC 的 Size→SLPM 合计。数字使用千位逗号。",
         wbEquipDetailTitle: "设备列表",
@@ -4794,24 +4798,51 @@
         return String(b.floorId || "").localeCompare(String(a.floorId || ""), undefined, { numeric: true });
       });
       if (!floors.length) { box.innerHTML = ""; return; }
+      var scaleMax = 1;
+      floors.forEach(function (f) {
+        var d = Number(f.demandSlpm) || 0;
+        var s = Number(f.localSpareSlpm) || 0;
+        if (d > scaleMax) scaleMax = d;
+        if (s > scaleMax) scaleMax = s;
+      });
+      function gaugePct(v) {
+        var n = Number(v) || 0;
+        if (!(scaleMax > 0) || !(n > 0)) return 0;
+        return Math.max(2, Math.min(100, Math.round(100 * n / scaleMax)));
+      }
       var html = "";
       floors.forEach(function (f) {
         var empty = !(f.equipmentCount > 0);
-        var cubes = "";
-        var n = empty ? 0 : Math.min(24, Number(f.equipmentCount) || 0);
-        for (var i = 0; i < n; i++) cubes += "<span class=\"wb-cube\" aria-hidden=\"true\"></span>";
-        if (!empty && f.equipmentCount > 24) cubes += "<span class=\"wb-cube-more\">+" + (f.equipmentCount - 24) + "</span>";
+        var demand = empty ? 0 : (Number(f.demandSlpm) || 0);
+        var supply = empty ? 0 : (Number(f.localSpareSlpm) || 0);
+        var demandPct = empty ? 0 : gaugePct(demand);
+        var supplyPct = empty ? 0 : gaugePct(supply);
+        var sat = empty ? 0 : Math.max(0, Math.min(100, Number(f.satisfactionRatePct) || 0));
         html += "<div class=\"wb-diagram-floor " + wbStatusClass(f.status) + "\">"
           + "<div class=\"wb-diagram-label\">" + esc(f.floorId || "") + "</div>"
-          + "<div class=\"wb-diagram-cubes\">" + (cubes || "<span class=\"wb-cube-empty\">—</span>") + "</div>"
-          + "<div class=\"wb-diagram-metric\"><i class=\"wb-ic-demand\"></i><span>" + esc(t("wbDiagramDemand"))
-          + "</span><b>" + esc(empty ? "-" : fmtNum(f.demandSlpm)) + "</b></div>"
-          + "<div class=\"wb-diagram-metric\"><i class=\"wb-ic-bdi\"></i><span>" + esc(t("wbDiagramBdi"))
+          + "<div class=\"wb-diagram-gauges\" role=\"group\" aria-label=\"" + esc(f.floorId || "") + "\">"
+          + "<div class=\"wb-gauge-row wb-gauge-demand\">"
+          + "<span class=\"wb-gauge-name\">" + esc(t("wbDiagramGaugeDemand")) + "</span>"
+          + "<div class=\"wb-gauge-track\" title=\"" + esc(t("wbDiagramDemand")) + "\">"
+          + "<div class=\"wb-gauge-fill wb-gauge-fill-demand\" style=\"width:" + demandPct + "%\"></div>"
+          + "</div>"
+          + "<span class=\"wb-gauge-num\">" + esc(empty ? "-" : fmtNum(demand)) + "</span>"
+          + "</div>"
+          + "<div class=\"wb-gauge-row wb-gauge-supply\">"
+          + "<span class=\"wb-gauge-name\">" + esc(t("wbDiagramGaugeSupply")) + "</span>"
+          + "<div class=\"wb-gauge-track\" title=\"" + esc(t("wbDiagramSupply")) + "\">"
+          + "<div class=\"wb-gauge-fill wb-gauge-fill-supply\" style=\"width:" + supplyPct + "%\"></div>"
+          + "<div class=\"wb-gauge-charge\" style=\"width:" + (empty ? 0 : sat) + "%\" aria-hidden=\"true\"></div>"
+          + "</div>"
+          + "<span class=\"wb-gauge-num\">" + esc(empty ? "-" : fmtNum(supply)) + "</span>"
+          + "</div>"
+          + "</div>"
+          + "<div class=\"wb-diagram-side\">"
+          + "<div class=\"wb-diagram-side-item\"><i class=\"wb-ic-bdi\"></i><span>" + esc(t("wbDiagramBdi"))
           + "</span><b>" + esc(empty ? "-" : fmtNum(f.bdiSupplySlpm)) + "</b></div>"
-          + "<div class=\"wb-diagram-metric\"><i class=\"wb-ic-deficit\"></i><span>" + esc(t("wbDiagramDeficit"))
-          + "</span><b>" + esc(empty ? "-" : fmtNum(f.deficitSupplySlpm)) + "</b></div>"
-          + "<div class=\"wb-diagram-metric\"><i class=\"wb-ic-better\"></i><span>" + esc(t("wbDiagramBetter"))
+          + "<div class=\"wb-diagram-side-item\"><i class=\"wb-ic-better\"></i><span>" + esc(t("wbDiagramBetter"))
           + "</span><b>" + esc(empty ? "-" : (f.betterNozzleCount != null ? f.betterNozzleCount : "—")) + "</b></div>"
+          + "</div>"
           + "</div>";
       });
       box.innerHTML = html;
@@ -5537,8 +5568,9 @@
         overallStatus: "DEFICIT",
         overallSatisfactionRatePct: 40,
         floors: [
-          { floorId: "1F", demandSlpm: 70, localSpareSlpm: 50, marginSlpm: -20, satisfactionRatePct: 40, status: "DEFICIT" },
-          { floorId: "2F", demandSlpm: 50, localSpareSlpm: 30, marginSlpm: -20, satisfactionRatePct: 0, status: "WARNING" }
+          { floorId: "3F", demandSlpm: 40, localSpareSlpm: 55, marginSlpm: 15, satisfactionRatePct: 90, status: "SUFFICIENT", bdiSupplySlpm: 36, betterNozzleCount: 1, equipmentCount: 1 },
+          { floorId: "2F", demandSlpm: 50, localSpareSlpm: 30, marginSlpm: -20, satisfactionRatePct: 0, status: "WARNING", bdiSupplySlpm: 0, betterNozzleCount: 0, equipmentCount: 1 },
+          { floorId: "1F", demandSlpm: 70, localSpareSlpm: 50, marginSlpm: -20, satisfactionRatePct: 40, status: "DEFICIT", bdiSupplySlpm: 28, betterNozzleCount: 2, equipmentCount: 1 }
         ],
         deficits: [
           {
@@ -6024,10 +6056,7 @@
     if ($("sparePreviewBtn")) $("sparePreviewBtn").onclick = runSparePreview;
     if ($("spareKey")) {
       $("spareKey").addEventListener("keydown", function (e) {
-        if (e.key === "Enter") { e.preventDefault(); runSparePreview(); }
-      });
-      $("spareKey").addEventListener("change", function () {
-        if (cacheReady && isMatchLineSupported() && String(($("spareKey").value || "")).trim()) runSparePreview();
+        if (e.key === "Enter") { e.preventDefault(); runWbAnalyze(); }
       });
     }
     if ($("wbAnalyzeBtn")) $("wbAnalyzeBtn").onclick = runWbAnalyze;

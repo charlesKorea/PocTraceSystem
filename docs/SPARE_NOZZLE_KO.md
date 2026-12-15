@@ -48,6 +48,12 @@
 - BDI 일치 시 거리 제한 없음. 반경(비-BDI): 기본 50000 mm.
 - KPI: 매칭/제외/미매칭/SLA/유량NG.
 
+### Workbench 층 맵핑
+
+- 설비·노즐 **동일층 필수 아님**. 인접층(1F↔2F, 2F↔3F) 허용.
+- **1F↔3F만 맵핑 불가** (`FloorBandConfig.AreFloorsMappable`).
+- 층별 맵핑 만족도 UI: 가로 수요/공급 게이지 + 우측 BDI 공급·더나은 노즐.
+
 ## S5D Admin SQL
 
 - `SqlQueries.GetSelectPocs`: `WEBDB.WEBDEV5D.W5D_NOZZLEDATA.BIMDESIGNINFO` → `PocData.BimDesignInfo`.

@@ -8,7 +8,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
 {
     /// <summary>
     /// Top-N spare 추천. UT 매핑(BIM↔5D)·BDI·SizeCapacity·반경 규칙을 Matching과 동일하게 재사용.
-    /// 다른 설비 Construction-code(BDI)가 붙은 노즐은 제외. requireSameFloor=true면 동일 층만.
+    /// 다른 설비 Construction-code(BDI)가 붙은 노즐은 제외.
+    /// 층: 동일층 필수 아님. 1F↔3F만 맵핑 불가.
     /// </summary>
     public sealed class UtilityNozzleRecommendationService
     {
@@ -48,8 +49,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
             Dictionary<string, Dictionary<string, string>> utMap,
             double radiusMm,
             int take = 3,
-            bool preferBdiOnly = false,
-            bool requireSameFloor = false)
+            bool preferBdiOnly = false)
         {
             var result = new List<WorkbenchRecommendation>();
             if (seedEq == null || seedPoc == null || spares == null || spares.Count == 0)
@@ -71,8 +71,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 if (!SpareNozzleRules.UtNamesMatch(
                         seedPoc.UtilityName, sp.Poc.UtilityName, utMap, _cache.CompatibleUtilityNames))
                     continue;
-                if (requireSameFloor
-                    && !string.Equals(sp.FloorId, bucket.FloorId, StringComparison.OrdinalIgnoreCase))
+                // 동일층 필수 아님. 1F↔3F만 제외.
+                if (!FloorBandConfig.AreFloorsMappable(sp.FloorId, bucket.FloorId))
                     continue;
 
                 string nozzleBdi = (sp.Poc.BimDesignInfo ?? "").Trim();
@@ -108,7 +108,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 if (string.Equals(sp.FloorId, bucket.FloorId, StringComparison.OrdinalIgnoreCase))
                     why.Add("Same floor");
                 else
-                    why.Add("Other floor");
+                    why.Add("Adjacent floor (1F↔3F blocked)");
                 if (seedCode.Length > 0 && bdi) why.Add("Seed BDI only");
                 if (slots > 0) why.Add("SizeCapacity=" + slots);
                 if (!capacityVerified) why.Add("SLPM unknown");
