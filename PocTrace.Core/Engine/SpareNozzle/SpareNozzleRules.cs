@@ -347,6 +347,30 @@ namespace PocTrace.Core.Engine.SpareNozzle
             return ContainsIgnoreCase(sub1Name, "main");
         }
 
+        /// <summary>
+        /// Subdivision1 배지 글자. main→M, sub→S. 선행 숫자·구분자 뒤 첫 영문 대문자.
+        /// </summary>
+        public static string Sub1BadgeLetter(string sub1Name)
+        {
+            string s = (sub1Name ?? string.Empty).Trim();
+            if (s.Length == 0) return "?";
+            int i = 0;
+            while (i < s.Length
+                && (char.IsDigit(s[i]) || s[i] == '-' || s[i] == '_' || s[i] == ' ' || s[i] == '.'))
+                i++;
+            for (int j = i; j < s.Length; j++)
+            {
+                if (char.IsLetter(s[j]))
+                    return char.ToUpperInvariant(s[j]).ToString();
+            }
+            for (int j = 0; j < s.Length; j++)
+            {
+                if (char.IsLetter(s[j]))
+                    return char.ToUpperInvariant(s[j]).ToString();
+            }
+            return "?";
+        }
+
         public static string StatusKo(SpareMatchStatus status)
         {
             switch (status)

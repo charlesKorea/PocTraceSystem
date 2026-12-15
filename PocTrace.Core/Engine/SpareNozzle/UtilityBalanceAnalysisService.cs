@@ -367,6 +367,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
                         row.BdiMatched = best.BdiMatched;
                         row.UtMapped = true;
                         row.DistanceM = best.DistanceM;
+                        row.Score = best.Score;
                         row.SizeCapacitySlots = SpareNozzleRules.SizeCapacity(best.NozzleSize, poc.Size);
                         row.Status = best.BdiMatched ? "BDI" : (best.CapacityVerified ? "RADIUS" : "CAPACITY NOT VERIFIED");
                     }

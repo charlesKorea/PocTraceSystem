@@ -1280,18 +1280,33 @@
         wbSimDone: "시뮬레이션 완료 · DB 미기록",
         wbEqTitle: "설비 목록",
         wbQualityTitle: "데이터 품질·경고",
-        wbDqFloor: "Floor assignment",
-        wbDqDemand: "Demand conversion",
-        wbDqSpare: "Spare capacity",
-        wbDqSystem: "System supply",
-        wbDqDistance: "Distance kind",
-        wbDqUnit: "Unit",
-        wbDqSource: "Size→SLPM source",
-        wbDqNotes: "Notes",
-        wbDqWarnings: "Warnings",
-        wbBadgeConfirmed: "CONFIRMED",
-        wbBadgeEstimated: "ESTIMATED",
-        wbBadgeUnavailable: "UNAVAILABLE",
+        wbDqFloor: "층 판정",
+        wbDqDemand: "수요 환산",
+        wbDqSpare: "Spare 용량",
+        wbDqSystem: "계통 공급",
+        wbDqDistance: "거리 방식",
+        wbDqUnit: "단위",
+        wbDqSource: "Size→SLPM 출처",
+        wbDqNotes: "참고",
+        wbDqWarnings: "경고",
+        wbBadgeConfirmed: "확정",
+        wbBadgeEstimated: "추정",
+        wbBadgeUnavailable: "없음",
+        wbNote_NOTE_FLOOR_Z_BAND: "층은 Floor DB 열이 아니라 FloorBands.json Z밴드(추정)입니다.",
+        wbNote_NOTE_OVERALL_BDI: "전체 충족은 모든 층×UT가 BDI로 만족될 때만입니다(총합 여유만으로 충족 아님).",
+        wbNote_NOTE_UT_COMPAT: "UT 호환은 BIM↔5D 매핑과 TB_UTILITY_COMPATIBLE을 사용합니다.",
+        wbNote_NOTE_FIND_ALT_FLOOR: "대안 찾기: 인접층 허용(1F↔3F 불가), 타설비 BDI 노즐 제외.",
+        wbNote_NOTE_DISTANCE_3D: "거리는 배관 경로가 아닌 3D 직선입니다.",
+        wbNote_NOTE_READONLY: "읽기 전용 분석이며 DDW에 쓰지 않습니다.",
+        wbWarn_FLOOR_CLASSIFICATION_ESTIMATED_Z_BAND: "층 분류는 Z밴드 추정입니다.",
+        wbWarn_SUPPLY_SCOPE_LOCAL_NOZZLE_NOT_SYSTEM: "공급 범위는 계통이 아니라 로컬 노즐 용량입니다.",
+        wbWarn_OVERALL_STATUS_REQUIRES_ALL_FLOOR_UT_BDI: "전체 상태는 모든 층×UT BDI 충족이 필요합니다.",
+        wbWarn_SLPM_TABLE_MISS: "SLPM 표에 없는 UT가 있습니다",
+        wbFloorBetterTitle: "더나은 노즐 · {floor}",
+        wbCompareCloser: "기존 BDI가 더 가깝습니다",
+        wbCompareBaselineScore: "기존 BDI 점수",
+        wbAltDisabled: "추천 후보 없음",
+        wbDiagramEquip: "설비",
         wbMatchEngTitle: "Matching engineering table",
         stepDemo: "2 · 목록 · 검증",
         stepNozzle: "2 · 키 · 추적",
@@ -1801,18 +1816,33 @@
         wbSimDone: "模拟完成 · 未写入 DB",
         wbEqTitle: "设备列表",
         wbQualityTitle: "数据质量与警告",
-        wbDqFloor: "Floor assignment",
-        wbDqDemand: "Demand conversion",
-        wbDqSpare: "Spare capacity",
-        wbDqSystem: "System supply",
-        wbDqDistance: "Distance kind",
-        wbDqUnit: "Unit",
-        wbDqSource: "Size→SLPM source",
-        wbDqNotes: "Notes",
-        wbDqWarnings: "Warnings",
-        wbBadgeConfirmed: "CONFIRMED",
-        wbBadgeEstimated: "ESTIMATED",
-        wbBadgeUnavailable: "UNAVAILABLE",
+        wbDqFloor: "楼层判定",
+        wbDqDemand: "需求换算",
+        wbDqSpare: "Spare 容量",
+        wbDqSystem: "系统供应",
+        wbDqDistance: "距离方式",
+        wbDqUnit: "单位",
+        wbDqSource: "Size→SLPM 来源",
+        wbDqNotes: "说明",
+        wbDqWarnings: "警告",
+        wbBadgeConfirmed: "已确认",
+        wbBadgeEstimated: "估算",
+        wbBadgeUnavailable: "不可用",
+        wbNote_NOTE_FLOOR_Z_BAND: "楼层来自 FloorBands.json 的 Z 带估算，不是 Floor DB 列。",
+        wbNote_NOTE_OVERALL_BDI: "整体充足仅当全部 层×UT 的 BDI 满足（不能只看合计裕量）。",
+        wbNote_NOTE_UT_COMPAT: "UT 兼容使用 BIM↔5D 映射与 TB_UTILITY_COMPATIBLE。",
+        wbNote_NOTE_FIND_ALT_FLOOR: "查找替代：允许邻层（禁止1F↔3F），排除他设备 BDI 喷嘴。",
+        wbNote_NOTE_DISTANCE_3D: "距离为三维直线，不是配管路径长度。",
+        wbNote_NOTE_READONLY: "只读分析，不写入 DDW。",
+        wbWarn_FLOOR_CLASSIFICATION_ESTIMATED_Z_BAND: "楼层分类为 Z 带估算。",
+        wbWarn_SUPPLY_SCOPE_LOCAL_NOZZLE_NOT_SYSTEM: "供应范围为本地喷嘴容量，不是系统供应。",
+        wbWarn_OVERALL_STATUS_REQUIRES_ALL_FLOOR_UT_BDI: "整体状态需要全部 层×UT 的 BDI 满足。",
+        wbWarn_SLPM_TABLE_MISS: "SLPM 表中缺少部分 UT",
+        wbFloorBetterTitle: "更优喷嘴 · {floor}",
+        wbCompareCloser: "现有 BDI 更近",
+        wbCompareBaselineScore: "现有 BDI 分数",
+        wbAltDisabled: "无推荐候选",
+        wbDiagramEquip: "设备",
         wbMatchEngTitle: "Matching engineering table",
         stepDemo: "2 · 列表 · 校验",
         stepNozzle: "2 · Key · 追踪",
@@ -4107,6 +4137,9 @@
     var wbSimConnectRec = null;
     var wbMapHits = [];
     var wbMapNeedsDraw = false;
+    /** floorBetter | assignment | deficit | "" */
+    var wbRecMode = "";
+    var wbRecFloorId = "";
 
     function isSpareLineSupported() {
       var db = selectedDbName();
@@ -4722,10 +4755,12 @@
       box.hidden = false;
       if (kind === "equipment") {
         var rows = (wbReport.equipment || []).map(function (e) {
-          return "<tr><td>" + esc(e.tag || "") + "</td><td>" + esc(e.name || "") + "</td><td>"
-            + esc(e.constructionCode || "") + "</td><td>" + esc(e.sub1 || "") + "</td><td>"
-            + esc(e.sub2 || "") + "</td><td>" + esc(e.floorId || "") + "</td><td>"
-            + esc(fmtNum(e.demandSlpm)) + "</td><td>" + esc(e.pocCount != null ? e.pocCount : "") + "</td></tr>";
+          return "<tr><td>" + esc(wbProp(e, "tag") || "") + "</td><td>" + esc(wbProp(e, "name") || "") + "</td><td>"
+            + esc(wbProp(e, "constructionCode") || "") + "</td><td>"
+            + esc(wbProp(e, "sub1Name") || e.sub1 || "") + "</td><td>"
+            + esc(wbProp(e, "sub2Name") || e.sub2 || "") + "</td><td>" + esc(wbProp(e, "floorId") || "") + "</td><td>"
+            + esc(fmtNum(wbProp(e, "demandSlpm"))) + "</td><td>"
+            + esc(wbProp(e, "pocCount") != null ? wbProp(e, "pocCount") : "") + "</td></tr>";
         }).join("");
         var eqTbl = "<table class=\"wb-util-table spare-center-table\"><thead><tr>"
           + "<th>" + esc(t("spareColEqpTag")) + "</th><th>" + esc(t("spareColEqpName")) + "</th>"
@@ -4791,17 +4826,77 @@
         btn.onclick = function () { renderWbKpiDetail(btn.getAttribute("data-kpi") || ""); };
       });
     }
+    function wbProp(o, camel) {
+      if (!o || !camel) return undefined;
+      if (o[camel] != null) return o[camel];
+      var pas = camel.charAt(0).toUpperCase() + camel.slice(1);
+      if (o[pas] != null) return o[pas];
+      return undefined;
+    }
+    function wbSub1Letter(sub1) {
+      var s = String(sub1 || "").trim();
+      if (!s) return "?";
+      var i = 0;
+      while (i < s.length && /[0-9\-_\s.]/.test(s.charAt(i))) i++;
+      for (var j = i; j < s.length; j++) {
+        var ch = s.charAt(j);
+        if (/[A-Za-z\u00C0-\u024F]/.test(ch)) return ch.toUpperCase();
+      }
+      for (var k = 0; k < s.length; k++) {
+        var c2 = s.charAt(k);
+        if (/[A-Za-z\u00C0-\u024F]/.test(c2)) return c2.toUpperCase();
+      }
+      return "?";
+    }
+    function wbFloorEquipment(data, floorId) {
+      return ((data && data.equipment) || []).filter(function (e) {
+        return String(wbProp(e, "floorId") || "") === String(floorId || "");
+      });
+    }
+    function wbFloorBetterRecs(data, floorId) {
+      var recs = [];
+      var seen = {};
+      var baseline = null;
+      ((data && data.assignments) || []).forEach(function (a) {
+        if (String(wbProp(a, "floorId") || "") !== String(floorId || "")) return;
+        var alts = wbProp(a, "alternatives") || a.Alternatives || [];
+        if (!alts.length) return;
+        if (!baseline && (wbProp(a, "bdiMatched") || a.BdiMatched) && (wbProp(a, "nozzlePocId") || a.NozzlePocId))
+          baseline = a;
+        alts.forEach(function (r) {
+          var key = wbRecKey(r);
+          if (seen[key]) return;
+          seen[key] = 1;
+          recs.push(r);
+        });
+      });
+      return { recs: recs, baseline: baseline };
+    }
+    function wbLocalizeDqText(raw) {
+      var s = String(raw || "");
+      if (!s) return "";
+      var noteKey = "wbNote_" + s;
+      var pack = I18N[lang()] || I18N.ko;
+      if (pack[noteKey] || (I18N.ko && I18N.ko[noteKey])) return t(noteKey);
+      if (s.indexOf("SLPM_TABLE_MISS") === 0) {
+        var ut = s.split(":")[1] || "";
+        return t("wbWarn_SLPM_TABLE_MISS") + (ut ? (": " + ut) : "");
+      }
+      var warnKey = "wbWarn_" + s;
+      if (pack[warnKey] || (I18N.ko && I18N.ko[warnKey])) return t(warnKey);
+      return s;
+    }
     function renderWbDiagram(data) {
       var box = $("wbDiagram");
       if (!box || !data) return;
       var floors = (data.floors || []).slice().sort(function (a, b) {
-        return String(b.floorId || "").localeCompare(String(a.floorId || ""), undefined, { numeric: true });
+        return String(wbProp(b, "floorId") || "").localeCompare(String(wbProp(a, "floorId") || ""), undefined, { numeric: true });
       });
       if (!floors.length) { box.innerHTML = ""; return; }
       var scaleMax = 1;
       floors.forEach(function (f) {
-        var d = Number(f.demandSlpm) || 0;
-        var s = Number(f.localSpareSlpm) || 0;
+        var d = Number(wbProp(f, "demandSlpm")) || 0;
+        var s = Number(wbProp(f, "bdiSupplySlpm")) || 0;
         if (d > scaleMax) scaleMax = d;
         if (s > scaleMax) scaleMax = s;
       });
@@ -4812,15 +4907,36 @@
       }
       var html = "";
       floors.forEach(function (f) {
-        var empty = !(f.equipmentCount > 0);
-        var demand = empty ? 0 : (Number(f.demandSlpm) || 0);
-        var supply = empty ? 0 : (Number(f.localSpareSlpm) || 0);
+        var fid = wbProp(f, "floorId") || "";
+        var eqCount = Number(wbProp(f, "equipmentCount")) || 0;
+        var empty = !(eqCount > 0);
+        var demand = empty ? 0 : (Number(wbProp(f, "demandSlpm")) || 0);
+        var supply = empty ? 0 : (Number(wbProp(f, "bdiSupplySlpm")) || 0);
+        var betterN = empty ? 0 : (Number(wbProp(f, "betterNozzleCount")) || 0);
         var demandPct = empty ? 0 : gaugePct(demand);
         var supplyPct = empty ? 0 : gaugePct(supply);
-        var sat = empty ? 0 : Math.max(0, Math.min(100, Number(f.satisfactionRatePct) || 0));
-        html += "<div class=\"wb-diagram-floor " + wbStatusClass(f.status) + "\">"
-          + "<div class=\"wb-diagram-label\">" + esc(f.floorId || "") + "</div>"
-          + "<div class=\"wb-diagram-gauges\" role=\"group\" aria-label=\"" + esc(f.floorId || "") + "\">"
+        var eqs = wbFloorEquipment(data, fid);
+        var cubes = "";
+        var show = eqs.slice(0, 28);
+        show.forEach(function (e) {
+          var letter = wbSub1Letter(wbProp(e, "sub1Name") || e.sub1 || e.Sub1Name);
+          var tip = (wbProp(e, "tag") || "") + " · " + (wbProp(e, "sub1Name") || e.sub1 || "");
+          var kind = letter === "M" ? "M" : (letter === "S" ? "S" : "O");
+          cubes += "<span class=\"wb-cube wb-cube-" + kind + "\" title=\"" + esc(tip)
+            + "\" aria-label=\"" + esc(tip) + "\">" + esc(letter) + "</span>";
+        });
+        if (eqs.length > 28) cubes += "<span class=\"wb-cube-more\">+" + (eqs.length - 28) + "</span>";
+        if (!cubes) cubes = "<span class=\"wb-cube-empty\">—</span>";
+        var betterBtn = empty || !(betterN > 0)
+          ? "<span class=\"wb-diagram-side-item wb-better-static\"><i class=\"wb-ic-better\"></i><span>"
+            + esc(t("wbDiagramBetter")) + "</span><b>" + esc(empty ? "-" : betterN) + "</b></span>"
+          : "<button type=\"button\" class=\"wb-diagram-side-item wb-better-btn\" data-floor=\"" + esc(fid) + "\">"
+            + "<i class=\"wb-ic-better\"></i><span>" + esc(t("wbDiagramBetter")) + "</span>"
+            + "<b>" + esc(betterN) + "</b></button>";
+        html += "<div class=\"wb-diagram-floor " + wbStatusClass(wbProp(f, "status")) + "\">"
+          + "<div class=\"wb-diagram-label\">" + esc(fid) + "</div>"
+          + "<div class=\"wb-diagram-cubes\" aria-label=\"" + esc(t("wbDiagramEquip")) + "\">" + cubes + "</div>"
+          + "<div class=\"wb-diagram-gauges\" role=\"group\" aria-label=\"" + esc(fid) + "\">"
           + "<div class=\"wb-gauge-row wb-gauge-demand\">"
           + "<span class=\"wb-gauge-name\">" + esc(t("wbDiagramGaugeDemand")) + "</span>"
           + "<div class=\"wb-gauge-track\" title=\"" + esc(t("wbDiagramDemand")) + "\">"
@@ -4829,27 +4945,48 @@
           + "<span class=\"wb-gauge-num\">" + esc(empty ? "-" : fmtNum(demand)) + "</span>"
           + "</div>"
           + "<div class=\"wb-gauge-row wb-gauge-supply\">"
-          + "<span class=\"wb-gauge-name\">" + esc(t("wbDiagramGaugeSupply")) + "</span>"
-          + "<div class=\"wb-gauge-track\" title=\"" + esc(t("wbDiagramSupply")) + "\">"
+          + "<span class=\"wb-gauge-name\">" + esc(t("wbDiagramBdi")) + "</span>"
+          + "<div class=\"wb-gauge-track\" title=\"" + esc(t("wbDiagramBdi")) + "\">"
           + "<div class=\"wb-gauge-fill wb-gauge-fill-supply\" style=\"width:" + supplyPct + "%\"></div>"
-          + "<div class=\"wb-gauge-charge\" style=\"width:" + (empty ? 0 : sat) + "%\" aria-hidden=\"true\"></div>"
           + "</div>"
           + "<span class=\"wb-gauge-num\">" + esc(empty ? "-" : fmtNum(supply)) + "</span>"
           + "</div>"
           + "</div>"
-          + "<div class=\"wb-diagram-side\">"
-          + "<div class=\"wb-diagram-side-item\"><i class=\"wb-ic-bdi\"></i><span>" + esc(t("wbDiagramBdi"))
-          + "</span><b>" + esc(empty ? "-" : fmtNum(f.bdiSupplySlpm)) + "</b></div>"
-          + "<div class=\"wb-diagram-side-item\"><i class=\"wb-ic-better\"></i><span>" + esc(t("wbDiagramBetter"))
-          + "</span><b>" + esc(empty ? "-" : (f.betterNozzleCount != null ? f.betterNozzleCount : "—")) + "</b></div>"
-          + "</div>"
+          + "<div class=\"wb-diagram-side\">" + betterBtn + "</div>"
           + "</div>";
       });
       box.innerHTML = html;
+      box.querySelectorAll(".wb-better-btn").forEach(function (btn) {
+        btn.onclick = function () {
+          var fid = btn.getAttribute("data-floor") || "";
+          wbRecMode = "floorBetter";
+          wbRecFloorId = fid;
+          wbSelectedDeficitKey = "";
+          wbFloorFilter = fid;
+          renderWbFiltered();
+          showWbFloorBetter(fid);
+          var recBox = $("wbRecPanel");
+          var recSec = recBox && recBox.closest(".wb-panel");
+          if (recSec && recSec.scrollIntoView) recSec.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        };
+      });
+    }
+    function showWbFloorBetter(floorId) {
+      var box = $("wbRecPanel");
+      if (!box || !wbReport) return;
+      var pack = wbFloorBetterRecs(wbReport, floorId);
+      wbCompareBaseline = pack.baseline;
+      if (!pack.recs.length) {
+        box.innerHTML = "<p class=\"wb-rec-focus\">" + esc(fill(t("wbFloorBetterTitle"), { floor: floorId || "" })) + "</p>"
+          + "<p class=\"wb-no-rec-alert\">" + esc(t("wbNoRecAlert")) + "</p>";
+        return;
+      }
+      wbRenderRecCards(box, fill(t("wbFloorBetterTitle"), { floor: floorId || "" }), "", pack.recs, pack.baseline);
     }
 
     function wbUtSizeKey(a) {
-      return String(a.utility || "") + "|" + String(a.equipSize != null ? a.equipSize : "");
+      return String(wbProp(a, "utility") || "") + "|"
+        + String(wbProp(a, "equipSize") != null ? wbProp(a, "equipSize") : "");
     }
     function renderWbAssignments(data) {
       var wrap = $("wbFloorDetail");
@@ -4857,7 +4994,9 @@
       if (!wrap || !tbody) return;
       var list = (data && data.assignments) || [];
       if (wbFloorFilter) {
-        list = list.filter(function (a) { return String(a.floorId || "") === String(wbFloorFilter); });
+        list = list.filter(function (a) {
+          return String(wbProp(a, "floorId") || "") === String(wbFloorFilter);
+        });
       }
       wrap.hidden = false;
       var counts = {};
@@ -4879,44 +5018,53 @@
         return;
       }
       list.forEach(function (a) {
-        var mapped = a.utMapped && a.nozzlePocId ? "O" : "X";
+        var mapped = (wbProp(a, "utMapped") || a.UtMapped) && (wbProp(a, "nozzlePocId") || a.NozzlePocId) ? "O" : "X";
+        var alts = wbProp(a, "alternatives") || a.Alternatives || [];
+        var hasAlt = alts.length > 0;
         var tr = document.createElement("tr");
-        tr.className = wbStatusClass(a.status);
-        tr.innerHTML = "<td>" + esc(a.objectName || "") + "</td>"
-          + "<td>" + esc(a.tag || "") + "</td>"
-          + "<td>" + esc(a.floorId || "") + "</td>"
-          + "<td>" + esc(a.utility || "") + "</td>"
+        tr.className = wbStatusClass(wbProp(a, "status"));
+        tr.innerHTML = "<td>" + esc(wbProp(a, "objectName") || "") + "</td>"
+          + "<td>" + esc(wbProp(a, "tag") || "") + "</td>"
+          + "<td>" + esc(wbProp(a, "floorId") || "") + "</td>"
+          + "<td>" + esc(wbProp(a, "utility") || "") + "</td>"
           + "<td>" + esc(counts[wbUtSizeKey(a)] || 0) + "</td>"
-          + "<td>" + esc(a.equipPocName || "") + "</td>"
-          + "<td>" + esc(fmtNum(a.equipSize)) + "</td>"
-          + "<td>" + esc(fmtNum(a.equipSlpm)) + "</td>"
+          + "<td>" + esc(wbProp(a, "equipPocName") || "") + "</td>"
+          + "<td>" + esc(fmtNum(wbProp(a, "equipSize"))) + "</td>"
+          + "<td>" + esc(fmtNum(wbProp(a, "equipSlpm"))) + "</td>"
           + "<td>" + esc(mapped) + "</td>"
-          + "<td>" + esc(a.nozzlePocId || "—") + "</td>"
-          + "<td>" + esc(a.nozzlePocId ? fmtNum(a.nozzleSize) : "—") + "</td>"
-          + "<td>" + esc(a.nozzlePocId ? fmtNum(a.nozzleSlpm) : "—") + "</td>"
-          + "<td>" + esc(a.bdiMatched ? "Y" : "N") + "</td>"
-          + "<td>" + esc(a.nozzlePocId ? fmtNum(a.distanceM) : "—") + "</td>"
-          + "<td><span class=\"wb-status-pill " + wbStatusClass(a.status) + "\">" + esc(a.status || "") + "</span></td>"
-          + "<td><button type=\"button\" class=\"ghost wb-alt-btn\" data-poc=\"" + esc(a.equipPocId || "") + "\">"
+          + "<td>" + esc(wbProp(a, "nozzlePocId") || "—") + "</td>"
+          + "<td>" + esc(wbProp(a, "nozzlePocId") ? fmtNum(wbProp(a, "nozzleSize")) : "—") + "</td>"
+          + "<td>" + esc(wbProp(a, "nozzlePocId") ? fmtNum(wbProp(a, "nozzleSlpm")) : "—") + "</td>"
+          + "<td>" + esc(wbProp(a, "bdiMatched") ? "Y" : "N") + "</td>"
+          + "<td>" + esc(wbProp(a, "nozzlePocId") ? fmtNum(wbProp(a, "distanceM")) : "—") + "</td>"
+          + "<td><span class=\"wb-status-pill " + wbStatusClass(wbProp(a, "status")) + "\">"
+          + esc(wbProp(a, "status") || "") + "</span></td>"
+          + "<td><button type=\"button\" class=\"ghost wb-alt-btn" + (hasAlt ? "" : " is-disabled")
+          + "\" data-poc=\"" + esc(wbProp(a, "equipPocId") || "") + "\""
+          + (hasAlt ? "" : " disabled aria-disabled=\"true\" title=\"" + esc(t("wbAltDisabled")) + "\"") + ">"
           + esc(t("wbAltFromRow")) + "</button></td>";
         tbody.appendChild(tr);
       });
-      tbody.querySelectorAll(".wb-alt-btn").forEach(function (btn) {
+      tbody.querySelectorAll(".wb-alt-btn:not([disabled])").forEach(function (btn) {
         btn.onclick = function () {
           var pocId = btn.getAttribute("data-poc") || "";
           var asg = ((data && data.assignments) || []).filter(function (x) {
-            return String(x.equipPocId || "") === String(pocId);
+            return String(wbProp(x, "equipPocId") || "") === String(pocId);
           })[0];
-          wbSelectedDeficitKey = asg ? (String(asg.floorId || "") + "|" + String(asg.utility || "")) : "";
-          wbCompareBaseline = asg && asg.bdiMatched ? asg : null;
-          var alts = (asg && asg.alternatives) || [];
+          wbRecMode = "assignment";
+          wbRecFloorId = asg ? String(wbProp(asg, "floorId") || "") : "";
+          wbSelectedDeficitKey = asg
+            ? (String(wbProp(asg, "floorId") || "") + "|" + String(wbProp(asg, "utility") || ""))
+            : "";
+          wbCompareBaseline = asg && wbProp(asg, "bdiMatched") ? asg : null;
+          var alts = (asg && (wbProp(asg, "alternatives") || [])) || [];
           var box = $("wbRecPanel");
           if (box) {
             if (!alts.length) {
               box.innerHTML = "<p class=\"wb-no-rec-alert\">" + esc(t("wbNoRecAlert")) + "</p>"
                 + "<p class=\"hint\">" + esc(t("wbRecCriteria")) + "</p>";
             } else {
-              wbRenderRecCards(box, asg.utility, asg.floorId, alts, asg);
+              wbRenderRecCards(box, wbProp(asg, "utility"), wbProp(asg, "floorId"), alts, asg);
             }
             var recSec = box.closest(".wb-panel");
             if (recSec && recSec.scrollIntoView) recSec.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -5009,37 +5157,41 @@
       var html = "";
       list.forEach(function (d) {
         var key = wbDeficitKey(d);
-        var on = wbSelectedDeficitKey === key;
-        var noRec = !(d.recommendations && d.recommendations.length);
+        var on = wbSelectedDeficitKey === key && wbRecMode !== "floorBetter";
+        var recs = wbProp(d, "recommendations") || d.Recommendations || [];
+        var noRec = !recs.length;
         html += "<div class=\"wb-deficit-item" + (on ? " on" : "") + (noRec ? " wb-no-cand" : "")
           + "\" data-def=\"" + esc(key) + "\">"
           + "<div class=\"wb-deficit-head\">"
-          + "<strong>" + esc(d.utility || "") + "</strong>"
+          + "<strong>" + esc(wbProp(d, "utility") || "") + "</strong>"
           + "<span class=\"wb-status-pill " + wbStatusClass("DEFICIT") + "\">"
           + esc(wbStatusLabel("DEFICIT")) + "</span>"
           + (noRec ? "<span class=\"wb-no-rec-chip\">" + esc(t("wbNoRecAlert")) + "</span>" : "")
           + "</div>"
           + "<div class=\"wb-deficit-meta\">"
-          + "<span>" + esc(d.floorId || "") + "</span>"
-          + "<span>Δ " + esc(fmtNum(d.deficitSlpm)) + " SLPM</span>"
-          + "<span>" + esc(t("wbKpiDemand")) + " " + esc(fmtNum(d.demandSlpm)) + "</span>"
-          + "<span>" + esc(t("wbColSpare")) + " " + esc(fmtNum(d.availableSpareSlpm)) + "</span>"
-          + "<span>" + esc(t("wbSatPct")) + " " + esc(fmtNum(d.satisfactionRatePct)) + "%</span>"
+          + "<span>" + esc(wbProp(d, "floorId") || "") + "</span>"
+          + "<span>Δ " + esc(fmtNum(wbProp(d, "deficitSlpm"))) + " SLPM</span>"
+          + "<span>" + esc(t("wbKpiDemand")) + " " + esc(fmtNum(wbProp(d, "demandSlpm"))) + "</span>"
+          + "<span>" + esc(t("wbColSpare")) + " " + esc(fmtNum(wbProp(d, "availableSpareSlpm"))) + "</span>"
+          + "<span>" + esc(t("wbSatPct")) + " " + esc(fmtNum(wbProp(d, "satisfactionRatePct"))) + "%</span>"
           + "</div>"
-          + "<button type=\"button\" class=\"ghost wb-find-alt\" data-def=\"" + esc(key) + "\">"
-          + esc(t("wbFindAlt")) + "</button></div>";
+          + "<button type=\"button\" class=\"ghost wb-find-alt" + (noRec ? " is-disabled" : "") + "\" data-def=\""
+          + esc(key) + "\"" + (noRec ? " disabled aria-disabled=\"true\" title=\"" + esc(t("wbAltDisabled")) + "\"" : "")
+          + ">" + esc(t("wbFindAlt")) + "</button></div>";
       });
       box.innerHTML = html;
       box.querySelectorAll(".wb-deficit-item").forEach(function (el) {
         el.addEventListener("click", function (e) {
-          if (e.target && e.target.classList && e.target.classList.contains("wb-find-alt")) return;
+          if (e.target && e.target.closest && e.target.closest(".wb-find-alt")) return;
+          wbRecMode = "deficit";
           wbSelectedDeficitKey = el.getAttribute("data-def") || "";
           renderWbFiltered();
         });
       });
-      box.querySelectorAll(".wb-find-alt").forEach(function (btn) {
+      box.querySelectorAll(".wb-find-alt:not([disabled])").forEach(function (btn) {
         btn.addEventListener("click", function (e) {
           e.stopPropagation();
+          wbRecMode = "deficit";
           wbSelectedDeficitKey = btn.getAttribute("data-def") || "";
           renderWbFiltered();
         });
@@ -5063,9 +5215,12 @@
       if (s.indexOf("CONFIRMED") >= 0) { cls = "wb-dq-ok"; label = t("wbBadgeConfirmed"); }
       else if (s.indexOf("UNAVAILABLE") >= 0 || s.indexOf("INSUFFICIENT") >= 0) {
         cls = "wb-dq-na"; label = t("wbBadgeUnavailable");
+      } else if (s.indexOf("LOCAL") >= 0) {
+        cls = "wb-dq-est"; label = t("wbBadgeEstimated");
+      } else if (!s) {
+        return "<span class=\"wb-dq-val\">—</span>";
       }
-      return "<span class=\"wb-dq-badge " + cls + "\">" + esc(label) + "</span>"
-        + "<span class=\"wb-dq-val\">" + esc(val || "—") + "</span>";
+      return "<span class=\"wb-dq-badge " + cls + "\">" + esc(label) + "</span>";
     }
     function wbSelectedDeficit(data) {
       var list = wbFilteredDeficits(data);
@@ -5104,8 +5259,8 @@
     function wbRenderRecCards(box, utility, floorId, recs, baselineAsg) {
       if (!box) return;
       if (baselineAsg) wbCompareBaseline = baselineAsg;
-      var html = "<p class=\"wb-rec-focus\">" + esc(utility || "") + " · "
-        + esc(floorId || "") + "</p><div class=\"wb-rec-cards\">";
+      var focusBits = [utility, floorId].filter(function (x) { return !!String(x || "").trim(); });
+      var html = "<p class=\"wb-rec-focus\">" + esc(focusBits.join(" · ")) + "</p><div class=\"wb-rec-cards\">";
       recs.forEach(function (r) {
         var key = wbRecKey(r);
         var inCompare = wbCompareSet.indexOf(key) >= 0;
@@ -5183,6 +5338,10 @@
     function renderWbRecs(data) {
       var box = $("wbRecPanel");
       if (!box) return;
+      if (wbRecMode === "floorBetter" && wbRecFloorId) {
+        showWbFloorBetter(wbRecFloorId);
+        return;
+      }
       var selected = wbSelectedDeficit(data);
       if (!selected) {
         box.innerHTML = "<p class=\"hint\">" + esc(t("wbSelectDeficit")) + "</p>"
@@ -5191,24 +5350,25 @@
       }
       var baseline = null;
       ((data && data.assignments) || []).some(function (a) {
-        if (String(a.floorId || "") === String(selected.floorId || "")
-          && String(a.utility || "") === String(selected.utility || "")
-          && a.bdiMatched && a.nozzlePocId) {
+        if (String(wbProp(a, "floorId") || "") === String(wbProp(selected, "floorId") || "")
+          && String(wbProp(a, "utility") || "") === String(wbProp(selected, "utility") || "")
+          && wbProp(a, "bdiMatched") && wbProp(a, "nozzlePocId")) {
           baseline = a;
           return true;
         }
         return false;
       });
       wbCompareBaseline = baseline;
-      var recs = selected.recommendations || [];
+      var recs = wbProp(selected, "recommendations") || [];
       if (!recs.length) {
         box.innerHTML = "<p class=\"wb-no-rec-alert\">" + esc(t("wbNoRecAlert")) + "</p>"
           + "<p class=\"hint\">" + esc(t("wbRecCriteria")) + "</p>"
-          + "<p class=\"hint\">potentialSpareCount=" + esc(selected.potentialSpareCount != null ? selected.potentialSpareCount : "—")
-          + " · " + esc(selected.recommendationStatus || "") + "</p>";
+          + "<p class=\"hint\">" + esc(t("wbColSpare")) + " "
+          + esc(wbProp(selected, "potentialSpareCount") != null ? wbProp(selected, "potentialSpareCount") : "—")
+          + " · " + esc(wbLocalizeDqText(wbProp(selected, "recommendationStatus") || "")) + "</p>";
         return;
       }
-      wbRenderRecCards(box, selected.utility, selected.floorId, recs, baseline);
+      wbRenderRecCards(box, wbProp(selected, "utility"), wbProp(selected, "floorId"), recs, baseline);
     }
     function renderWbCompareMatrix() {
       var box = $("wbCompareMatrix");
@@ -5223,50 +5383,88 @@
         return;
       }
       var base = wbCompareBaseline;
-      function cell(v) { return "<td>" + esc(v == null || v === "" ? "—" : v) + "</td>"; }
+      var baseDist = base != null ? Number(wbProp(base, "distanceM")) : NaN;
+      var baseScore = base != null ? wbProp(base, "score") : null;
+      if (baseScore == null && base) baseScore = base.Score;
+      var baseCloser = isFinite(baseDist) && cols.every(function (r) {
+        var d = Number(wbProp(r, "distanceM"));
+        return isFinite(d) && baseDist <= d + 1e-9;
+      });
+      function cell(v, cls) {
+        return "<td" + (cls ? " class=\"" + cls + "\"" : "") + ">"
+          + esc(v == null || v === "" ? "—" : v) + "</td>";
+      }
       function baseVal(kind) {
         if (!base) return "—";
-        if (kind === "id") return base.nozzlePocId || base.nozzleTag || "—";
-        if (kind === "dist") return fmtNum(base.distanceM);
-        if (kind === "cap") return fmtNum(base.nozzleSlpm);
-        if (kind === "score") return "—";
-        if (kind === "size") return fmtNum(base.nozzleSize);
-        if (kind === "floor") return base.floorId || "";
-        if (kind === "ut") return base.utility || "";
+        if (kind === "id") return wbProp(base, "nozzlePocId") || wbProp(base, "nozzleTag") || "—";
+        if (kind === "dist") return fmtNum(wbProp(base, "distanceM"));
+        if (kind === "cap") return fmtNum(wbProp(base, "nozzleSlpm") != null ? wbProp(base, "nozzleSlpm") : wbProp(base, "capacitySlpm"));
+        if (kind === "score") return baseScore != null ? baseScore : "—";
+        if (kind === "size") return fmtNum(wbProp(base, "nozzleSize"));
+        if (kind === "floor") return wbProp(base, "floorId") || "";
+        if (kind === "ut") return wbProp(base, "utility") || "";
         return "—";
       }
       function distDiff(r) {
-        return base && base.distanceM != null
-          ? fmtNum((Number(r.distanceM) || 0) - (Number(base.distanceM) || 0)) : "—";
+        return base && wbProp(base, "distanceM") != null
+          ? fmtNum((Number(wbProp(r, "distanceM")) || 0) - (Number(wbProp(base, "distanceM")) || 0)) : "—";
       }
       function capDiff(r) {
-        return base && base.nozzleSlpm != null
-          ? fmtNum((Number(r.capacitySlpm) || 0) - (Number(base.nozzleSlpm) || 0)) : "—";
+        var bCap = wbProp(base, "nozzleSlpm") != null ? wbProp(base, "nozzleSlpm") : wbProp(base, "capacitySlpm");
+        return base && bCap != null
+          ? fmtNum((Number(wbProp(r, "capacitySlpm")) || 0) - (Number(bCap) || 0)) : "—";
+      }
+      function scoreDiff(r) {
+        if (baseScore == null || wbProp(r, "score") == null) return "—";
+        return String((Number(wbProp(r, "score")) || 0) - (Number(baseScore) || 0));
       }
       var rows = [
-        { label: t("wbColUtility"), get: function (r) { return r.utility || ""; }, base: baseVal("ut") },
-        { label: t("wbColFloor"), get: function (r) { return r.floorId || ""; }, base: baseVal("floor") },
-        { label: "InstanceId", get: function (r) { return r.nozzlePocId || ""; }, base: baseVal("id") },
-        { label: t("wbColNozSize"), get: function (r) { return fmtNum(r.nozzleSize); }, base: baseVal("size") },
-        { label: t("wbRecDist"), get: function (r) { return fmtNum(r.distanceM); }, base: baseVal("dist") },
-        { label: t("wbRecCap"), get: function (r) { return fmtNum(r.capacitySlpm); }, base: baseVal("cap") },
-        { label: t("wbRecScore"), get: function (r) { return r.score != null ? r.score : ""; }, base: "—" },
+        { label: t("wbColUtility"), get: function (r) { return wbProp(r, "utility") || ""; }, base: baseVal("ut") },
+        { label: t("wbColFloor"), get: function (r) { return wbProp(r, "floorId") || ""; }, base: baseVal("floor") },
+        { label: "InstanceId", get: function (r) { return wbProp(r, "nozzlePocId") || ""; }, base: baseVal("id") },
+        { label: t("wbColNozSize"), get: function (r) { return fmtNum(wbProp(r, "nozzleSize")); }, base: baseVal("size") },
+        { label: t("wbRecDist"), get: function (r) { return fmtNum(wbProp(r, "distanceM")); }, base: baseVal("dist"), highlight: "dist" },
+        { label: t("wbRecCap"), get: function (r) { return fmtNum(wbProp(r, "capacitySlpm")); }, base: baseVal("cap") },
+        { label: t("wbRecScore"), get: function (r) { return wbProp(r, "score") != null ? wbProp(r, "score") : ""; }, base: baseVal("score"), highlight: "score" },
         { label: t("wbDiffDist"), get: distDiff, base: "—" },
         { label: t("wbDiffCap"), get: capDiff, base: "—" },
-        { label: t("wbDiffScore"), get: function (r) { return r.score != null ? String(r.score) : "—"; }, base: "—" },
-        { label: t("wbColStatus"), get: function (r) { return r.status || ""; }, base: base && base.status ? base.status : "—" }
+        { label: t("wbDiffScore"), get: scoreDiff, base: "—" },
+        { label: t("wbColStatus"), get: function (r) { return wbProp(r, "status") || ""; }, base: base && wbProp(base, "status") ? wbProp(base, "status") : "—" }
       ];
-      var html = "<table class=\"wb-compare-table\"><thead><tr><th></th>"
-        + "<th>" + esc(t("wbCompareBaseline")) + "</th>";
+      var html = "";
+      if (baseCloser) {
+        html += "<div class=\"wb-compare-banner wb-compare-closer\" role=\"status\">"
+          + "<span class=\"wb-compare-banner-mark\">✓</span> "
+          + esc(t("wbCompareCloser"))
+          + " <span class=\"wb-compare-banner-meta\">" + esc(t("wbRecDist")) + " "
+          + esc(fmtNum(baseDist)) + " m · " + esc(t("wbCompareBaselineScore")) + " "
+          + esc(baseScore != null ? baseScore : "—") + "</span></div>";
+      }
+      html += "<table class=\"wb-compare-table\"><thead><tr><th></th>"
+        + "<th class=\"wb-compare-base-col\">" + esc(t("wbCompareBaseline"));
+      if (baseScore != null) html += "<small>" + esc(t("wbRecScore")) + " " + esc(baseScore) + "</small>";
+      html += "</th>";
       cols.forEach(function (r) {
-        html += "<th>#" + esc(r.rank != null ? r.rank : "") + " "
-          + esc(r.nozzleTag || r.nozzleName || r.nozzlePocId || "") + "</th>";
+        html += "<th>#" + esc(wbProp(r, "rank") != null ? wbProp(r, "rank") : "") + " "
+          + esc(wbProp(r, "nozzleTag") || wbProp(r, "nozzleName") || wbProp(r, "nozzlePocId") || "") + "</th>";
       });
       html += "</tr></thead><tbody>";
       rows.forEach(function (row) {
-        html += "<tr><th scope=\"row\">" + esc(row.label) + "</th>";
-        html += cell(row.base);
-        cols.forEach(function (r) { html += cell(row.get(r)); });
+        html += "<tr" + (row.highlight ? " class=\"wb-compare-row-" + row.highlight + "\"" : "") + ">"
+          + "<th scope=\"row\">" + esc(row.label) + "</th>";
+        var baseCls = "";
+        if (row.highlight === "dist" && baseCloser) baseCls = "wb-compare-win";
+        if (row.highlight === "score" && baseScore != null) baseCls = (baseCls ? baseCls + " " : "") + "wb-compare-score";
+        html += cell(row.base, baseCls);
+        cols.forEach(function (r) {
+          var cls = "";
+          if (row.highlight === "dist" && isFinite(baseDist)) {
+            var d = Number(wbProp(r, "distanceM"));
+            if (isFinite(d) && d + 1e-9 < baseDist) cls = "wb-compare-win";
+            else if (isFinite(d) && baseDist + 1e-9 < d) cls = "wb-compare-lose";
+          }
+          html += cell(row.get(r), cls);
+        });
         html += "</tr>";
       });
       html += "</tbody></table>";
@@ -5483,26 +5681,26 @@
     function renderWbQuality(data) {
       var box = $("wbQualityBody");
       if (!box) return;
-      var dq = (data && data.dataQuality) || {};
+      var dq = (data && (data.dataQuality || data.DataQuality)) || {};
       var html = "<dl class=\"wb-dq-list\">"
-        + "<div><dt>" + esc(t("wbDqFloor")) + "</dt><dd>" + wbDqBadge(dq.floorAssignment) + "</dd></div>"
-        + "<div><dt>" + esc(t("wbDqDemand")) + "</dt><dd>" + wbDqBadge(dq.demandConversion) + "</dd></div>"
-        + "<div><dt>" + esc(t("wbDqSpare")) + "</dt><dd>" + wbDqBadge(dq.spareCapacity) + "</dd></div>"
-        + "<div><dt>" + esc(t("wbDqSystem")) + "</dt><dd>" + wbDqBadge(dq.systemSupply) + "</dd></div>"
-        + "<div><dt>" + esc(t("wbDqDistance")) + "</dt><dd>" + wbDqBadge(dq.distanceKind) + "</dd></div>"
-        + "<div><dt>" + esc(t("wbDqUnit")) + "</dt><dd>" + esc(dq.unit || "—") + "</dd></div>"
-        + "<div><dt>" + esc(t("wbDqSource")) + "</dt><dd>" + esc(dq.sizeToSlpmSource || "—") + "</dd></div>"
+        + "<div><dt>" + esc(t("wbDqFloor")) + "</dt><dd>" + wbDqBadge(wbProp(dq, "floorAssignment")) + "</dd></div>"
+        + "<div><dt>" + esc(t("wbDqDemand")) + "</dt><dd>" + wbDqBadge(wbProp(dq, "demandConversion")) + "</dd></div>"
+        + "<div><dt>" + esc(t("wbDqSpare")) + "</dt><dd>" + wbDqBadge(wbProp(dq, "spareCapacity")) + "</dd></div>"
+        + "<div><dt>" + esc(t("wbDqSystem")) + "</dt><dd>" + wbDqBadge(wbProp(dq, "systemSupply")) + "</dd></div>"
+        + "<div><dt>" + esc(t("wbDqDistance")) + "</dt><dd>" + wbDqBadge(wbProp(dq, "distanceKind")) + "</dd></div>"
+        + "<div><dt>" + esc(t("wbDqUnit")) + "</dt><dd>" + esc(wbProp(dq, "unit") || "—") + "</dd></div>"
+        + "<div><dt>" + esc(t("wbDqSource")) + "</dt><dd>" + esc(wbProp(dq, "sizeToSlpmSource") || "—") + "</dd></div>"
         + "</dl>";
-      var notes = (dq.notes || []).concat([]);
-      var warns = (data && data.warnings) || [];
+      var notes = (wbProp(dq, "notes") || []).concat([]);
+      var warns = (data && (data.warnings || data.Warnings)) || [];
       if (notes.length) {
         html += "<p class=\"wb-dq-sub\">" + esc(t("wbDqNotes")) + "</p><ul class=\"wb-dq-notes\">";
-        notes.forEach(function (n) { html += "<li>" + esc(n) + "</li>"; });
+        notes.forEach(function (n) { html += "<li>" + esc(wbLocalizeDqText(n)) + "</li>"; });
         html += "</ul>";
       }
       if (warns.length) {
         html += "<p class=\"wb-dq-sub\">" + esc(t("wbDqWarnings")) + "</p><ul class=\"wb-dq-notes wb-dq-warns\">";
-        warns.forEach(function (n) { html += "<li>" + esc(n) + "</li>"; });
+        warns.forEach(function (n) { html += "<li>" + esc(wbLocalizeDqText(n)) + "</li>"; });
         html += "</ul>";
       }
       box.innerHTML = html;
@@ -5570,7 +5768,7 @@
         floors: [
           { floorId: "3F", demandSlpm: 40, localSpareSlpm: 55, marginSlpm: 15, satisfactionRatePct: 90, status: "SUFFICIENT", bdiSupplySlpm: 36, betterNozzleCount: 1, equipmentCount: 1 },
           { floorId: "2F", demandSlpm: 50, localSpareSlpm: 30, marginSlpm: -20, satisfactionRatePct: 0, status: "WARNING", bdiSupplySlpm: 0, betterNozzleCount: 0, equipmentCount: 1 },
-          { floorId: "1F", demandSlpm: 70, localSpareSlpm: 50, marginSlpm: -20, satisfactionRatePct: 40, status: "DEFICIT", bdiSupplySlpm: 28, betterNozzleCount: 2, equipmentCount: 1 }
+          { floorId: "1F", demandSlpm: 70, localSpareSlpm: 50, marginSlpm: -20, satisfactionRatePct: 40, status: "DEFICIT", bdiSupplySlpm: 28, betterNozzleCount: 2, equipmentCount: 2 }
         ],
         deficits: [
           {
@@ -5584,8 +5782,12 @@
           { utility: "N2", floorId: "2F", demandSlpm: 50, localSpareSlpm: 30, marginSlpm: -20, satisfactionRatePct: 0, bdiEligibleSlpm: 0, status: "WARNING", recommendations: [] }
         ],
         equipment: [
-          { tag: "EQ-MOCK-1", name: "Mock Tool", constructionCode: "BDI-M", floorId: "1F", demandSlpm: 70, pocCount: 1 }
+          { tag: "EQ-MOCK-1", name: "Mock Tool", constructionCode: "BDI-M", sub1Name: "1-main", sub2Name: "A", floorId: "1F", demandSlpm: 40, pocCount: 1 },
+          { tag: "EQ-MOCK-2", name: "Mock Sub", constructionCode: "BDI-S", sub1Name: "2-sub", sub2Name: "B", floorId: "1F", demandSlpm: 30, pocCount: 1 },
+          { tag: "EQ-MOCK-3", name: "Mock L2", constructionCode: "BDI-2", sub1Name: "main", floorId: "2F", demandSlpm: 50, pocCount: 1 },
+          { tag: "EQ-MOCK-4", name: "Mock L3", constructionCode: "BDI-3", sub1Name: "sub", floorId: "3F", demandSlpm: 40, pocCount: 1 }
         ],
+        warnings: ["FLOOR_CLASSIFICATION_ESTIMATED_Z_BAND", "SUPPLY_SCOPE_LOCAL_NOZZLE_NOT_SYSTEM"],
         demandLines: [
           { tag: "EQ-MOCK-1", objectName: "Mock Tool", floorId: "1F", utility: "CDA", equipPocName: "POC1", equipSize: 25, demandSlpm: 70, slpmSource: "SlpmTables.json", slpmTableMiss: false }
         ],
@@ -5593,14 +5795,21 @@
           {
             tag: "EQ-MOCK-1", objectName: "Mock Tool", floorId: "1F", utility: "CDA", equipPocId: "poc1",
             equipPocName: "POC1", equipSize: 25, equipSlpm: 70, nozzleTag: "MOCK-NOZ-01", nozzleName: "Mock Nozzle",
-            nozzleSize: 50, nozzleSlpm: 60, bdiMatched: true, distanceM: 12.4, status: "BDI",
+            nozzlePocId: "00000000-0000-0000-0000-000000000001", nozzleSize: 50, nozzleSlpm: 60,
+            bdiMatched: true, distanceM: 8.2, score: 92, status: "BDI", utMapped: true,
             alternatives: [rec]
+          },
+          {
+            tag: "EQ-MOCK-2", objectName: "Mock Sub", floorId: "1F", utility: "N2", equipPocId: "poc2",
+            equipPocName: "POC2", equipSize: 25, equipSlpm: 30, bdiMatched: false, status: "UNMATCHED",
+            utMapped: false, alternatives: []
           }
         ],
         dataQuality: {
-          floorAssignment: "ESTIMATED", demandConversion: "ESTIMATED", spareCapacity: "LOCAL",
-          systemSupply: "N/A", distanceKind: "EUCLIDEAN", unit: "SLPM",
-          sizeToSlpmSource: "SlpmFlowConfig", notes: ["MOCK DATA"], warnings: []
+          floorAssignment: "ESTIMATED", demandConversion: "ESTIMATED", spareCapacity: "ESTIMATED",
+          systemSupply: "UNAVAILABLE", distanceKind: "ESTIMATED", unit: "SLPM",
+          sizeToSlpmSource: "SlpmTables.json",
+          notes: ["NOTE_FLOOR_Z_BAND", "NOTE_OVERALL_BDI", "NOTE_FIND_ALT_FLOOR", "NOTE_READONLY"]
         },
         _wbMock: true
       };
@@ -5616,6 +5825,8 @@
         wbCompareSet = [];
         wbSelectedRecKey = "";
         wbSimConnectRec = null;
+        wbRecMode = "";
+        wbRecFloorId = "";
       }
       var dash = $("wbDashboard");
       var expand = $("wbExpandables");

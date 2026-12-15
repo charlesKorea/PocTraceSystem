@@ -142,6 +142,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public bool BdiMatched { get; set; }
         public bool UtMapped { get; set; }
         public double DistanceM { get; set; }
+        public int Score { get; set; }
         public int SizeCapacitySlots { get; set; }
         public string Status { get; set; }
         public List<WorkbenchRecommendation> Alternatives { get; set; } = new List<WorkbenchRecommendation>();

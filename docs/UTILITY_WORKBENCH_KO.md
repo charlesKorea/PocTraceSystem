@@ -37,10 +37,10 @@
 - KPI: 설비 수 / 수요 SLPM / **배치노즐수량** / 부족 UT / 상태 · 클릭 상세 + Excel(`nozzle_matching_{코드}_{lic}_yymmdd`)
 - 설비 목록: Subdivision1/2 · 수요SLPM · 수요 상세에서 size→slpm source 열 삭제
 - 배치노즐 클릭: 층×UT BDI 충족/부족 + 설비POC수량·코드지정노즐수
-- `#wbDiagram`: 층별 가로 게이지(수요/공급 막대·우측 숫자) + 오른쪽에 BDI 공급·더나은 노즐 나란히
+- `#wbDiagram`: 설비 사각형(Subdivision1 첫글자 M/S…) · 수요/BDI공급 가로 막대(솔리드) · 더나은 노즐 클릭→추천후보
 - 층별 균형: 설비수·POC수량·UT수량·수요량·만족율% · 설비 0이면 `-` · 전체 층 합계
-- 할당 표: UT×Size POC수 · 맵핑 O/X · 노즐 InstanceId · 노즐 Name 삭제 · Excel
-- 부족: 가로 넓은 영역 · 후보 없음 강조색 · 추천은 아래 · COMPARE 시 비교영역 스크롤 · 기존 BDI vs 후보 차이
+- 할당 표: UT×Size POC수 · 맵핑 O/X · 노즐 InstanceId · 대안찾기(후보 없으면 disable) · Excel
+- 부족: 노랑 계열 · 후보 없으면 대안찾기 disable · COMPARE에 기존 BDI 점수·거리 우위 배너
 - 종합 리포트: `POST /api/spare/workbench/excel|html` (시트/섹션 구분)
 
 상태 변수: `wbReport`, `wbCompareSet`, `wbCompareBaseline`, `wbSelectedRecKey`.
