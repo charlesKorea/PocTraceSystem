@@ -53,7 +53,9 @@
 - 설비·노즐 **동일층 필수 아님**. 인접층(1F↔2F, 2F↔3F) 허용.
 - **1F↔3F만 맵핑 불가** (`FloorBandConfig.AreFloorsMappable`).
 - 층별 맵핑 만족도: 설비 사각형(Sub1 첫글자) · 수요/BDI공급 막대 · 더나은 노즐 클릭→추천.
+- 설비 층·수량 집계는 **설비 InstanceId + 설비 좌표**. POC 좌표로 층을 나누지 않음.
 - 할당·부족 대안찾기는 후보 없을 때 disable. 부족 UI는 노랑 계열.
+- 할당 Excel: Object Name 옆 설비POC InstanceId, 동일 오브젝트 내 맵핑 O 우선. UT×Size 집계열 없음.
 
 ## S5D Admin SQL
 

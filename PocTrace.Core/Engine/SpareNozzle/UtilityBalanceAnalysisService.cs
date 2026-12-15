@@ -297,8 +297,9 @@ namespace PocTrace.Core.Engine.SpareNozzle
 
             foreach (var eq in group.OrderBy(e => e.Tag ?? "", StringComparer.OrdinalIgnoreCase))
             {
+                // 할당·층 집계 층은 설비 좌표 기준 (POC Z 사용 금지).
                 bool unc;
-                string eqFloor = _floors.Classify(eq.PosZ, out unc);
+                string eqFloor = _floors.Classify(eq.PosZ + request.OffsetZ, out unc);
                 var pocs = _cache.GetPocsByOwner(eq.InstanceId)
                     .Where(p => p != null && SpareNozzleRules.IsMatchingTargetEquipPoc(p))
                     .OrderBy(p => p.ConnectionOrder ?? int.MaxValue)
@@ -308,14 +309,12 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 {
                     string ut = (poc.UtilityName ?? "").Trim();
                     if (ut.Length == 0) continue;
-                    bool pUnc;
-                    string floor = _floors.Classify(poc.PosZ + request.OffsetZ, out pUnc);
                     double slpm = _slpm.GetSlpm(ut, poc.Size);
                     if (slpm < 0) slpm = 0;
 
                     var bucket = new WorkbenchDemandBucket
                     {
-                        FloorId = floor,
+                        FloorId = eqFloor,
                         Utility = ut,
                         DemandSlpm = slpm
                     };
@@ -349,7 +348,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
                         Tag = eq.Tag,
                         ObjectName = eq.Name,
                         ConstructionCode = eq.ConstructionCode,
-                        FloorId = floor,
+                        FloorId = eqFloor,
                         Utility = ut,
                         EquipPocId = poc.InstanceId,
                         EquipPocName = poc.PocName,

@@ -141,23 +141,23 @@ namespace PocTrace.Core.Engine.SpareNozzle
         {
             var ws = package.Workbook.Worksheets.Add("설비POC노즐할당");
             Headers(ws,
-                "Object Name", "Tag", "층", "UT", "UT×Size POC수량", "설비POC", "설비Size", "설비SLPM",
+                "Object Name", "설비POC InstanceId", "Tag", "층", "UT", "설비POC", "설비Size", "설비SLPM",
                 "노즐맵핑", "노즐InstanceId", "노즐Size", "노즐SLPM", "BDI", "거리(m)", "상태");
-            var list = report?.Assignments ?? new List<WorkbenchAssignmentRow>();
-            var utSizeCounts = list
-                .GroupBy(a => (a.Utility ?? "") + "|" + a.EquipSize.ToString("0.###"))
-                .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
+            var list = (report?.Assignments ?? new List<WorkbenchAssignmentRow>())
+                .OrderBy(a => a.ObjectName ?? "", StringComparer.OrdinalIgnoreCase)
+                .ThenBy(a => a.Tag ?? "", StringComparer.OrdinalIgnoreCase)
+                .ThenByDescending(a => a.UtMapped && a.NozzlePocId != Guid.Empty) // 동일 오브젝트 내 맵핑 O 우선
+                .ThenBy(a => a.Utility ?? "", StringComparer.OrdinalIgnoreCase)
+                .ThenBy(a => a.EquipPocId)
+                .ToList();
             int r = 2;
             foreach (var a in list)
             {
-                string uk = (a.Utility ?? "") + "|" + a.EquipSize.ToString("0.###");
-                int pocN;
-                utSizeCounts.TryGetValue(uk, out pocN);
                 ws.Cells[r, 1].Value = a.ObjectName;
-                ws.Cells[r, 2].Value = a.Tag;
-                ws.Cells[r, 3].Value = a.FloorId;
-                ws.Cells[r, 4].Value = a.Utility;
-                ws.Cells[r, 5].Value = pocN;
+                ws.Cells[r, 2].Value = a.EquipPocId == Guid.Empty ? "" : a.EquipPocId.ToString("D");
+                ws.Cells[r, 3].Value = a.Tag;
+                ws.Cells[r, 4].Value = a.FloorId;
+                ws.Cells[r, 5].Value = a.Utility;
                 ws.Cells[r, 6].Value = a.EquipPocName;
                 ws.Cells[r, 7].Value = a.EquipSize;
                 ws.Cells[r, 8].Value = a.EquipSlpm;

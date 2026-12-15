@@ -50,12 +50,23 @@ namespace PocTrace.Core.Engine.SpareNozzle
             sb.Append("</table>");
 
             sb.Append("<h2>설비–POC–노즐 할당</h2><table><tr>");
-            string[] ah = { "Object Name", "Tag", "층", "UT", "설비POC", "설비Size", "설비SLPM", "맵핑", "노즐InstanceId", "노즐Size", "노즐SLPM", "BDI", "거리(m)", "상태" };
+            string[] ah = {
+                "Object Name", "설비POC InstanceId", "Tag", "층", "UT", "설비POC", "설비Size", "설비SLPM",
+                "맵핑", "노즐InstanceId", "노즐Size", "노즐SLPM", "BDI", "거리(m)", "상태"
+            };
             foreach (var h in ah) sb.Append("<th>").Append(Esc(h)).Append("</th>");
             sb.Append("</tr>");
-            foreach (var a in report.Assignments ?? new List<WorkbenchAssignmentRow>())
+            var assignRows = (report.Assignments ?? new List<WorkbenchAssignmentRow>())
+                .OrderBy(a => a.ObjectName ?? "", StringComparer.OrdinalIgnoreCase)
+                .ThenBy(a => a.Tag ?? "", StringComparer.OrdinalIgnoreCase)
+                .ThenByDescending(a => a.UtMapped && a.NozzlePocId != Guid.Empty)
+                .ThenBy(a => a.Utility ?? "", StringComparer.OrdinalIgnoreCase)
+                .ThenBy(a => a.EquipPocId);
+            foreach (var a in assignRows)
             {
-                sb.Append("<tr><td>").Append(Esc(a.ObjectName)).Append("</td><td>").Append(Esc(a.Tag))
+                sb.Append("<tr><td>").Append(Esc(a.ObjectName)).Append("</td><td>")
+                    .Append(a.EquipPocId == Guid.Empty ? "" : Esc(a.EquipPocId.ToString("D")))
+                    .Append("</td><td>").Append(Esc(a.Tag))
                     .Append("</td><td>").Append(Esc(a.FloorId)).Append("</td><td>").Append(Esc(a.Utility))
                     .Append("</td><td>").Append(Esc(a.EquipPocName)).Append("</td><td>").Append(N(a.EquipSize))
                     .Append("</td><td>").Append(N(a.EquipSlpm)).Append("</td><td>")

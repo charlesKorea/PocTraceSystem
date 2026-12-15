@@ -303,18 +303,18 @@
       <label for="demoFilter" data-i18n="demoFilter">EQPID 검색</label>
       <input id="demoFilter" data-i18n-placeholder="demoFilterPh" placeholder="EQPID" />
       <div class="table-wrap" id="demoTableWrap">
-        <table id="demoTable">
+        <table id="demoTable" class="spare-sortable">
           <thead>
             <tr>
-              <th data-i18n="hRow">행</th>
-              <th data-i18n="hSite">Site</th>
-              <th data-i18n="hLine">Line</th>
-              <th data-i18n="hProcess">공정</th>
-              <th data-i18n="hCode">건설코드</th>
-              <th data-i18n="hEqpId">EQPID</th>
-              <th data-i18n="hLoad">로드</th>
-              <th data-i18n="hTrace">추적</th>
-              <th data-i18n="hReason">사유</th>
+              <th data-sort-col="0" data-i18n="hRow">행</th>
+              <th data-sort-col="1" data-i18n="hSite">Site</th>
+              <th data-sort-col="2" data-i18n="hLine">Line</th>
+              <th data-sort-col="3" data-i18n="hProcess">공정</th>
+              <th data-sort-col="4" data-i18n="hCode">건설코드</th>
+              <th data-sort-col="5" data-i18n="hEqpId">EQPID</th>
+              <th data-sort-col="6" data-i18n="hLoad">로드</th>
+              <th data-sort-col="7" data-i18n="hTrace">추적</th>
+              <th data-sort-col="8" data-i18n="hReason">사유</th>
             </tr>
           </thead>
           <tbody id="demoBody"></tbody>
@@ -368,34 +368,34 @@
         <a id="traceHtml" class="primary" href="#" hidden data-i18n="htmlTrace">HTML 받기</a>
       </div>
       <div class="table-wrap" id="traceWrap">
-      <table id="traceTable">
+      <table id="traceTable" class="spare-sortable">
         <thead>
           <tr>
-            <th>Line</th>
-            <th>EQ Code</th>
-            <th>Result</th>
-            <th class="num">Issues</th>
-            <th class="num">Ep Count</th>
-            <th class="num">Pocs</th>
-            <th class="num">BreakDown</th>
-            <th class="num">BOM(Hop)</th>
-            <th class="num">Length(m)</th>
-            <th>Date</th>
-            <th>Worker</th>
-            <th>Company</th>
+            <th data-sort-col="0">Line</th>
+            <th data-sort-col="1">EQ Code</th>
+            <th data-sort-col="2">Result</th>
+            <th class="num" data-sort-col="3">Issues</th>
+            <th class="num" data-sort-col="4">Ep Count</th>
+            <th class="num" data-sort-col="5">Pocs</th>
+            <th class="num" data-sort-col="6">BreakDown</th>
+            <th class="num" data-sort-col="7">BOM(Hop)</th>
+            <th class="num" data-sort-col="8">Length(m)</th>
+            <th data-sort-col="9">Date</th>
+            <th data-sort-col="10">Worker</th>
+            <th data-sort-col="11">Company</th>
           </tr>
         </thead>
         <tbody id="rows"></tbody>
       </table>
       </div>
       <div class="table-wrap" id="nozzleWrap">
-      <table id="nozzleTable" hidden>
+      <table id="nozzleTable" class="spare-sortable" hidden>
         <thead>
           <tr>
-            <th data-i18n="hKeyKind">키 종류</th>
-            <th data-i18n="hKey">키</th>
-            <th data-i18n="hNozStatus">추적 상태</th>
-            <th data-i18n="hPaths">경로</th>
+            <th data-sort-col="0" data-i18n="hKeyKind">키 종류</th>
+            <th data-sort-col="1" data-i18n="hKey">키</th>
+            <th data-sort-col="2" data-i18n="hNozStatus">추적 상태</th>
+            <th data-sort-col="3" data-i18n="hPaths">경로</th>
           </tr>
         </thead>
         <tbody id="nozzleRows"></tbody>
@@ -471,11 +471,11 @@
           <details class="spare-tile-table" open>
             <summary data-i18n="spareUtTableTitle">UT 요약</summary>
             <div class="table-wrap spare-sticky-table">
-              <table id="spareHeatmapUtTable" class="spare-center-table">
+              <table id="spareHeatmapUtTable" class="spare-center-table spare-sortable">
                 <thead><tr>
-                  <th>UT</th>
-                  <th data-i18n="spareColNozzleCount">nozzle 수</th>
-                  <th data-i18n="spareColSizeSum">SizeΣ</th>
+                  <th data-sort-col="0">UT</th>
+                  <th data-sort-col="1" data-i18n="spareColNozzleCount">nozzle 수</th>
+                  <th data-sort-col="2" data-i18n="spareColSizeSum">SizeΣ</th>
                 </tr></thead>
                 <tbody id="spareHeatmapUtRows"></tbody>
               </table>
@@ -484,11 +484,11 @@
           <details class="spare-tile-table">
             <summary data-i18n="spareUgTableTitle">UT Group 요약</summary>
             <div class="table-wrap spare-sticky-table">
-              <table id="spareHeatmapUgTable" class="spare-center-table">
+              <table id="spareHeatmapUgTable" class="spare-center-table spare-sortable">
                 <thead><tr>
-                  <th>UT Group</th>
-                  <th data-i18n="spareColNozzleCount">nozzle 수</th>
-                  <th data-i18n="spareColSizeSum">SizeΣ</th>
+                  <th data-sort-col="0">UT Group</th>
+                  <th data-sort-col="1" data-i18n="spareColNozzleCount">nozzle 수</th>
+                  <th data-sort-col="2" data-i18n="spareColSizeSum">SizeΣ</th>
                 </tr></thead>
                 <tbody id="spareHeatmapUgRows"></tbody>
               </table>
@@ -497,11 +497,13 @@
           <details class="spare-tile-table">
             <summary data-i18n="spareTileTableTitle">Tile 표</summary>
             <div class="table-wrap spare-sticky-table">
-              <table id="spareHeatmapTileTable" class="spare-center-table">
+              <table id="spareHeatmapTileTable" class="spare-center-table spare-sortable">
                 <thead><tr>
-                  <th>TX</th><th>TY</th><th>UT</th><th>UT Group</th>
-                  <th data-i18n="spareColNozzleCount">nozzle 수</th>
-                  <th>SizeΣ</th><th>CX</th><th>CY</th>
+                  <th data-sort-col="0">TX</th><th data-sort-col="1">TY</th>
+                  <th data-sort-col="2">UT</th><th data-sort-col="3">UT Group</th>
+                  <th data-sort-col="4" data-i18n="spareColNozzleCount">nozzle 수</th>
+                  <th data-sort-col="5">SizeΣ</th>
+                  <th data-sort-col="6">CX</th><th data-sort-col="7">CY</th>
                 </tr></thead>
                 <tbody id="spareHeatmapTileRows"></tbody>
               </table>
@@ -599,26 +601,25 @@
                   <h4 class="wb-subheading" data-i18n="wbAssignTitle">설비–POC–노즐 할당</h4>
                   <button type="button" class="ghost wb-xlsx-btn" id="wbAssignExcelBtn" data-i18n="wbExcelDl">Excel</button>
                 </div>
-                <p class="hint" id="wbUtSizeSummary"></p>
                 <div class="table-wrap">
-                  <table class="wb-util-table spare-center-table" id="wbAssignTable">
+                  <table class="wb-util-table spare-center-table spare-sortable" id="wbAssignTable">
                     <thead>
                       <tr>
-                        <th data-i18n="spareColEqpName">Object Name</th>
-                        <th data-i18n="spareColEqpTag">Tag</th>
-                        <th data-i18n="wbColFloor">층</th>
-                        <th data-i18n="wbColUtility">UT</th>
-                        <th data-i18n="wbColUtSizePoc">UT×Size POC수</th>
-                        <th data-i18n="spareColEqpPoc">설비POC</th>
-                        <th data-i18n="wbColEquipSize">설비Size</th>
-                        <th data-i18n="spareColEquipSlpm">설비SLPM</th>
-                        <th data-i18n="wbColMappedOx">노즐맵핑</th>
-                        <th data-i18n="spareColNozPocId">노즐InstanceId</th>
-                        <th data-i18n="wbColNozSize">노즐Size</th>
-                        <th data-i18n="spareColNozSlpm">노즐SLPM</th>
-                        <th data-i18n="spareColBdi">BDI</th>
-                        <th data-i18n="spareColDist">거리(m)</th>
-                        <th data-i18n="wbColStatus">상태</th>
+                        <th data-sort-col="0" data-i18n="spareColEqpName">Object Name</th>
+                        <th data-sort-col="1" data-i18n="wbColEquipPocId">설비POC InstanceId</th>
+                        <th data-sort-col="2" data-i18n="spareColEqpTag">Tag</th>
+                        <th data-sort-col="3" data-i18n="wbColFloor">층</th>
+                        <th data-sort-col="4" data-i18n="wbColUtility">UT</th>
+                        <th data-sort-col="5" data-i18n="spareColEqpPoc">설비POC</th>
+                        <th data-sort-col="6" data-i18n="wbColEquipSize">설비Size</th>
+                        <th data-sort-col="7" data-i18n="spareColEquipSlpm">설비SLPM</th>
+                        <th data-sort-col="8" data-i18n="wbColMappedOx">노즐맵핑</th>
+                        <th data-sort-col="9" data-i18n="spareColNozPocId">노즐InstanceId</th>
+                        <th data-sort-col="10" data-i18n="wbColNozSize">노즐Size</th>
+                        <th data-sort-col="11" data-i18n="spareColNozSlpm">노즐SLPM</th>
+                        <th data-sort-col="12" data-i18n="spareColBdi">BDI</th>
+                        <th data-sort-col="13" data-i18n="spareColDist">거리(m)</th>
+                        <th data-sort-col="14" data-i18n="wbColStatus">상태</th>
                         <th></th>
                       </tr>
                     </thead>
@@ -642,16 +643,16 @@
             <section class="wb-panel wb-util-panel" data-wb-section="utility">
               <h3 class="wb-panel-title" data-i18n="wbUtilTitle">층×UT 유틸리티</h3>
               <div class="table-wrap wb-util-wrap">
-                <table id="wbUtilTable" class="wb-util-table spare-center-table">
+                <table id="wbUtilTable" class="wb-util-table spare-center-table spare-sortable">
                   <thead>
                     <tr>
-                      <th data-i18n="wbColUtility">UT</th>
-                      <th data-i18n="wbColFloor">층</th>
-                      <th data-i18n="wbColDemand">수요</th>
-                      <th data-i18n="wbColSpare">여유 spare</th>
-                      <th data-i18n="wbColMargin">여유</th>
-                      <th data-i18n="wbColSat">만족율%</th>
-                      <th data-i18n="wbColStatus">상태</th>
+                      <th data-sort-col="0" data-i18n="wbColUtility">UT</th>
+                      <th data-sort-col="1" data-i18n="wbColFloor">층</th>
+                      <th data-sort-col="2" data-i18n="wbColDemand">수요</th>
+                      <th data-sort-col="3" data-i18n="wbColSpare">여유 spare</th>
+                      <th data-sort-col="4" data-i18n="wbColMargin">여유</th>
+                      <th data-sort-col="5" data-i18n="wbColSat">만족율%</th>
+                      <th data-sort-col="6" data-i18n="wbColStatus">상태</th>
                     </tr>
                   </thead>
                   <tbody id="wbUtilRows"></tbody>
@@ -671,15 +672,15 @@
             <details class="wb-details" id="wbEqDetails">
               <summary data-i18n="wbEqTitle">Equipment list</summary>
               <div class="table-wrap wb-eq-wrap">
-                <table class="wb-util-table spare-center-table" id="wbEqTable">
+                <table class="wb-util-table spare-center-table spare-sortable" id="wbEqTable">
                   <thead>
                     <tr>
-                      <th data-i18n="spareColEqpTag">Tag</th>
-                      <th data-i18n="spareColEqpName">Object Name</th>
-                      <th data-i18n="spareColCode">건설코드</th>
-                      <th data-i18n="wbColFloor">Floor</th>
-                      <th data-i18n="wbColDemand">Demand</th>
-                      <th data-i18n="spareColEqpPoc">POC</th>
+                      <th data-sort-col="0" data-i18n="spareColEqpTag">Tag</th>
+                      <th data-sort-col="1" data-i18n="spareColEqpName">Object Name</th>
+                      <th data-sort-col="2" data-i18n="spareColCode">건설코드</th>
+                      <th data-sort-col="3" data-i18n="wbColFloor">Floor</th>
+                      <th data-sort-col="4" data-i18n="wbColDemand">Demand</th>
+                      <th data-sort-col="5" data-i18n="spareColEqpPoc">POC</th>
                     </tr>
                   </thead>
                   <tbody id="wbEqRows"></tbody>
@@ -1182,6 +1183,7 @@
         wbKpiHint: "카드를 누르면 상세가 열립니다. 상태는 층×UT 전부 BDI 만족일 때만 충족입니다.",
         wbColDemandSlpm: "수요SLPM",
         wbColUtSizePoc: "UT×Size POC수",
+        wbColEquipPocId: "설비POC InstanceId",
         wbColMappedOx: "노즐맵핑",
         wbColEquipPocCnt: "설비POC수량",
         wbColCodeNoz: "코드지정노즐수",
@@ -1718,6 +1720,7 @@
         wbKpiHint: "点击卡片查看详情。状态仅在全部 层×UT 的 BDI 满足时为充足。",
         wbColDemandSlpm: "需求SLPM",
         wbColUtSizePoc: "UT×Size POC数",
+        wbColEquipPocId: "设备POC InstanceId",
         wbColMappedOx: "喷嘴映射",
         wbColEquipPocCnt: "设备POC数",
         wbColCodeNoz: "带建设码喷嘴",
@@ -4727,6 +4730,61 @@
       a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
     }
+    /** DOM 표 헤더 클릭 정렬. th[data-sort-col] 또는 th[data-sort] 지원. */
+    function bindDomTableSort(table) {
+      if (!table || !table.tHead) return;
+      table.classList.add("spare-sortable");
+      if (!table.tHead.querySelector("th[data-sort-col], th[data-sort]")) {
+        Array.prototype.forEach.call(table.tHead.rows[0] ? table.tHead.rows[0].cells : [], function (th, i) {
+          if (!th.getAttribute("data-sort-col") && !th.getAttribute("data-sort"))
+            th.setAttribute("data-sort-col", String(i));
+        });
+      }
+      if (table._jcsSortBound) return;
+      table._jcsSortBound = true;
+      table.tHead.addEventListener("click", function (e) {
+        var th = e.target.closest("th[data-sort-col], th[data-sort]");
+        if (!th || !table.tHead.contains(th)) return;
+        var col = th.cellIndex;
+        var dir = 1;
+        if (th.classList.contains("sort-asc")) dir = -1;
+        else if (th.classList.contains("sort-desc")) dir = 1;
+        else dir = 1;
+        Array.prototype.forEach.call(table.tHead.querySelectorAll("th"), function (h) {
+          h.classList.remove("sort-asc", "sort-desc");
+        });
+        th.classList.add(dir > 0 ? "sort-asc" : "sort-desc");
+        var tbody = table.tBodies[0];
+        if (!tbody) return;
+        var rows = Array.prototype.slice.call(tbody.rows);
+        rows.sort(function (a, b) {
+          var ac = a.cells[col];
+          var bc = b.cells[col];
+          var av = (ac && ac.textContent || "").replace(/\s+/g, " ").trim();
+          var bv = (bc && bc.textContent || "").replace(/\s+/g, " ").trim();
+          var an = parseFloat(String(av).replace(/,/g, ""));
+          var bn = parseFloat(String(bv).replace(/,/g, ""));
+          var aNum = isFinite(an) && /^-?[\d,.]+%?$/.test(av);
+          var bNum = isFinite(bn) && /^-?[\d,.]+%?$/.test(bv);
+          if (aNum && bNum) return (an - bn) * dir;
+          return av.localeCompare(bv, undefined, { numeric: true, sensitivity: "base" }) * dir;
+        });
+        rows.forEach(function (r) { tbody.appendChild(r); });
+      });
+    }
+    function enableAllListTableSort() {
+      [
+        "pipeIssueTable", "demoTable", "traceTable", "nozzleTable",
+        "spareHeatmapUtTable", "spareHeatmapUgTable", "spareHeatmapTileTable",
+        "spareTileTable", "wbAssignTable", "wbUtilTable", "wbEqTable", "spareMatchTable"
+      ].forEach(function (id) {
+        var el = $(id);
+        if (el) bindDomTableSort(el);
+      });
+      document.querySelectorAll(".table-wrap table, .wb-kpi-detail table, .wb-util-wrap table").forEach(function (el) {
+        if (el && el.tHead) bindDomTableSort(el);
+      });
+    }
     function wbDetailShell(title, tableHtml, xlsSuffix) {
       return "<div class=\"wb-panel-head\"><h4 class=\"wb-subheading\">" + esc(title) + "</h4>"
         + "<button type=\"button\" class=\"ghost wb-xlsx-btn\" data-xls=\"" + esc(xlsSuffix || "detail") + "\">"
@@ -4741,6 +4799,7 @@
         var tbl = box.querySelector("table");
         wbDownloadTableExcel(tbl, wbExcelFileName(btn.getAttribute("data-xls") || "detail"));
       };
+      box.querySelectorAll("table").forEach(function (tbl) { bindDomTableSort(tbl); });
     }
     function wbKpiChip(kind, label, value, statusClass) {
       return "<button type=\"button\" class=\"wb-kpi-chip" + (statusClass ? " " + statusClass : "")
@@ -4984,9 +5043,26 @@
       wbRenderRecCards(box, fill(t("wbFloorBetterTitle"), { floor: floorId || "" }), "", pack.recs, pack.baseline);
     }
 
-    function wbUtSizeKey(a) {
-      return String(wbProp(a, "utility") || "") + "|"
-        + String(wbProp(a, "equipSize") != null ? wbProp(a, "equipSize") : "");
+    function wbAssignMapped(a) {
+      return !!(wbProp(a, "utMapped") || a.UtMapped) && !!(wbProp(a, "nozzlePocId") || a.NozzlePocId);
+    }
+    function wbSortAssignments(list) {
+      return (list || []).slice().sort(function (a, b) {
+        var an = String(wbProp(a, "objectName") || "");
+        var bn = String(wbProp(b, "objectName") || "");
+        var c = an.localeCompare(bn, undefined, { sensitivity: "base" });
+        if (c) return c;
+        var at = String(wbProp(a, "tag") || "");
+        var bt = String(wbProp(b, "tag") || "");
+        c = at.localeCompare(bt, undefined, { sensitivity: "base" });
+        if (c) return c;
+        var am = wbAssignMapped(a) ? 0 : 1;
+        var bm = wbAssignMapped(b) ? 0 : 1;
+        if (am !== bm) return am - bm;
+        c = String(wbProp(a, "utility") || "").localeCompare(String(wbProp(b, "utility") || ""), undefined, { sensitivity: "base" });
+        if (c) return c;
+        return String(wbProp(a, "equipPocId") || "").localeCompare(String(wbProp(b, "equipPocId") || ""));
+      });
     }
     function renderWbAssignments(data) {
       var wrap = $("wbFloorDetail");
@@ -4998,36 +5074,26 @@
           return String(wbProp(a, "floorId") || "") === String(wbFloorFilter);
         });
       }
+      list = wbSortAssignments(list);
       wrap.hidden = false;
-      var counts = {};
-      list.forEach(function (a) {
-        var k = wbUtSizeKey(a);
-        counts[k] = (counts[k] || 0) + 1;
-      });
-      var sumEl = $("wbUtSizeSummary");
-      if (sumEl) {
-        var parts = Object.keys(counts).sort().map(function (k) {
-          var p = k.split("|");
-          return (p[0] || "?") + " · size " + (p[1] || "?") + " = " + counts[k];
-        });
-        sumEl.textContent = parts.length ? parts.join("  |  ") : "";
-      }
       tbody.innerHTML = "";
       if (!list.length) {
         tbody.innerHTML = "<tr><td colspan=\"16\">" + esc(t("wbNoAssign")) + "</td></tr>";
+        bindDomTableSort($("wbAssignTable"));
         return;
       }
       list.forEach(function (a) {
-        var mapped = (wbProp(a, "utMapped") || a.UtMapped) && (wbProp(a, "nozzlePocId") || a.NozzlePocId) ? "O" : "X";
+        var mapped = wbAssignMapped(a) ? "O" : "X";
         var alts = wbProp(a, "alternatives") || a.Alternatives || [];
         var hasAlt = alts.length > 0;
+        var equipPocId = wbProp(a, "equipPocId") || "";
         var tr = document.createElement("tr");
         tr.className = wbStatusClass(wbProp(a, "status"));
         tr.innerHTML = "<td>" + esc(wbProp(a, "objectName") || "") + "</td>"
+          + "<td>" + esc(equipPocId || "—") + "</td>"
           + "<td>" + esc(wbProp(a, "tag") || "") + "</td>"
           + "<td>" + esc(wbProp(a, "floorId") || "") + "</td>"
           + "<td>" + esc(wbProp(a, "utility") || "") + "</td>"
-          + "<td>" + esc(counts[wbUtSizeKey(a)] || 0) + "</td>"
           + "<td>" + esc(wbProp(a, "equipPocName") || "") + "</td>"
           + "<td>" + esc(fmtNum(wbProp(a, "equipSize"))) + "</td>"
           + "<td>" + esc(fmtNum(wbProp(a, "equipSlpm"))) + "</td>"
@@ -5040,7 +5106,7 @@
           + "<td><span class=\"wb-status-pill " + wbStatusClass(wbProp(a, "status")) + "\">"
           + esc(wbProp(a, "status") || "") + "</span></td>"
           + "<td><button type=\"button\" class=\"ghost wb-alt-btn" + (hasAlt ? "" : " is-disabled")
-          + "\" data-poc=\"" + esc(wbProp(a, "equipPocId") || "") + "\""
+          + "\" data-poc=\"" + esc(equipPocId) + "\""
           + (hasAlt ? "" : " disabled aria-disabled=\"true\" title=\"" + esc(t("wbAltDisabled")) + "\"") + ">"
           + esc(t("wbAltFromRow")) + "</button></td>";
         tbody.appendChild(tr);
@@ -5072,6 +5138,7 @@
           renderWbDeficits(data);
         };
       });
+      bindDomTableSort($("wbAssignTable"));
       if ($("wbAssignExcelBtn")) {
         $("wbAssignExcelBtn").onclick = function () {
           wbDownloadTableExcel($("wbAssignTable"), wbExcelFileName("assign"));
@@ -5732,6 +5799,9 @@
       renderWbCompareMatrix();
       renderWbEquipment(wbReport);
       renderWbQuality(wbReport);
+      bindDomTableSort($("wbUtilTable"));
+      bindDomTableSort($("wbEqTable"));
+      bindDomTableSort($("wbAssignTable"));
     }
     function wbSetEmptyVisible(show) {
       var empty = $("wbEmptyState");
@@ -5845,6 +5915,7 @@
       renderWbDiagram(data);
       renderWbKpis(data);
       renderWbFiltered();
+      enableAllListTableSort();
       if ($("wbStatus") && !opts.simStatus) {
         $("wbStatus").textContent = fill(t("wbAnalyzeDone"), {
           eq: data.equipmentCount != null ? data.equipmentCount : 0,
@@ -6364,6 +6435,7 @@
     }
     if ($("spareExcelBtn")) $("spareExcelBtn").onclick = function () { downloadSpare("/api/spare/excel", "NozzleMatching.xlsx"); };
     if ($("spareHtmlBtn")) $("spareHtmlBtn").onclick = function () { downloadSpare("/api/spare/html", "NozzleMatching.html"); };
+    enableAllListTableSort();
     refreshSpareLineGate();
 
 
