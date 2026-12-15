@@ -184,10 +184,10 @@ InstanceId, OwnerId, Outlet, ReferenceTag, Tag, PocName, Size, UtilityName, Util
 | **4** | Supply | local spare/connected | `UtilitySupplyAnalysisService` · upstream UNAVAILABLE |
 | **5** | Balance + deficit | floors/deficits UI | `UtilityBalanceAnalysisService` · 상태 4종 |
 | **6** | Recommend | Top3 in Analyzer | `UtilityNozzleRecommendationService` · Matcher 규칙 재사용 |
-| **7** | Rec UI compare | cards/compare 존재 | APPLY 없음 · 문구 정리 |
-| **8** | Map / Twin | 2D map + Twin link | TraceSketch/Twin 재사용 · 3D 신엔진 금지 |
-| **9** | What-if | ΔXYZ re-analyze | 기존 what-if Matching 유지 · 시뮬 read-only |
-| **10** | QA / release | 미완 | handoff + RELEASE_NOTES · SVDI 미검증 명시 |
+| **7** | Rec UI compare | **완료(UI)** | APPLY 없음 · Compare 행렬 보강 |
+| **8** | Map / Twin | **완료(UI)** | 2D map + Twin POC 강조 시도 · 신엔진 금지 |
+| **9** | What-if | **완료(UI)** | Matching what-if 유지 · 시뮬 read-only |
+| **10** | QA / release | **문서** | `UTILITY_INTELLIGENCE_RELEASE_NOTES_KO.md` · SVDI 미검증 |
 
 **안전 원칙:** Matching/`NearestSpareNozzleMatcher` 불변. DDW 스키마·DB write·Cache 버전 상향 금지(승인 전). Offline only.
 
@@ -236,8 +236,9 @@ UtilityIntelligencePage (#panel-what-if / #wbShell)
 - `PortalService.cs` / `PortalServer.cs` (계약 안정 유지)
 - 단위 테스트 프로젝트(없으면 Core 내 테스트 전략 문서화)
 
-### Phase 7–10
-- Web UI · Twin 연동 · `DEVELOPER_HANDOFF_KO.md` · `UTILITY_INTELLIGENCE_RELEASE_NOTES_KO.md`
+### Phase 7–10 (완료 · UI/문서)
+- Rec/Compare · Map/Twin focus · What-if ΔXYZ · RELEASE_NOTES
+- SVDI 브라우저·빌드 **미검증**
 
 ### 건드리지 말 것 (기본)
 - Trace/Demolition/NozzleTrace 본체

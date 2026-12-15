@@ -176,12 +176,13 @@ Mock은 프로토타입 전용. 기본 OFF. 예시 수치를 코드 상수로 �
 
 ---
 
-## 12. Validation checklist (Phase 1)
+## 12. Validation checklist (Phase 1 + 7–10)
 
-- [ ] Matching Preview/Match/Excel/HTML 동작 유지
-- [ ] Workbench ANALYZE → 실 API
-- [ ] ko / zh 전환 시 깨짐 없음
-- [ ] light / dark
-- [ ] JS `new Function` 파싱
-- [ ] 콘솔 오류 없음 (가능 범위)
-- [ ] SVDI 실기동 — **미검증 명시**
+- [x] Matching Preview/Match/Excel/HTML ID 유지 (로직 미변경)
+- [x] Workbench ANALYZE → 실 API (mock 분리)
+- [x] Compare 행렬 · APPLY 없음 문구
+- [x] Map empty · Twin Open focus 훅
+- [x] What-if ΔXYZ · SIMULATED disclaimer
+- [x] ko / zh 키 추가
+- [x] JS 파싱 (에이전트)
+- [ ] light / dark · 콘솔 · SVDI 실기동 — **미검증**

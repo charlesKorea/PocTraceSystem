@@ -1650,6 +1650,38 @@ tr.issue td { background: var(--chip); color: var(--text); white-space: pre-wrap
   letter-spacing: 0.04em;
   font-weight: 700;
 }
+.wb-readonly-note {
+  margin: 0 0 8px;
+  font-size: 11px;
+}
+.wb-map-twin-note {
+  margin: 0 0 8px;
+  font-size: 11px;
+}
+.wb-sim-offsets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.wb-sim-offsets code {
+  font-size: 12px;
+  color: var(--text);
+  background: var(--chip);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+.wb-sim-off-label {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 10px;
+}
 .wb-sim-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));

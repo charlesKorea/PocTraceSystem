@@ -765,9 +765,43 @@ export function createTwinWorkbench(deps) {
     });
   }
 
+  let pendingWorkbenchPocId = "";
+
+  function focusWorkbenchPoc(pocId) {
+    const id = pocId == null ? "" : String(pocId).trim();
+    pendingWorkbenchPocId = id;
+    if (!id) return Promise.resolve(false);
+    return ensureViewer()
+      .then(function () {
+        if (!api) return false;
+        try {
+          const ids = id.indexOf(":") >= 0 ? [id] : [id, "poc:" + id];
+          if (typeof api.highlightIdsList === "function") api.highlightIdsList(ids);
+          if (typeof api.focusTwinObject === "function") {
+            for (let i = 0; i < ids.length; i++) api.focusTwinObject(ids[i]);
+          }
+          status((t("twinWbFocus") || "Workbench POC") + " · " + ids.join(" / "));
+          return true;
+        } catch (e) {
+          status(String(e && e.message ? e.message : e));
+          return false;
+        }
+      })
+      .catch(function () {
+        return false;
+      });
+  }
+
   return {
     wire: wire,
     ensureViewer: ensureViewer,
+    focusWorkbenchPoc: focusWorkbenchPoc,
+    consumePendingWorkbenchFocus: function () {
+      if (!pendingWorkbenchPocId) return Promise.resolve(false);
+      const id = pendingWorkbenchPocId;
+      pendingWorkbenchPocId = "";
+      return focusWorkbenchPoc(id);
+    },
     setVisible: function (on) {
       if (api) api.setTwinVisible(on);
     },

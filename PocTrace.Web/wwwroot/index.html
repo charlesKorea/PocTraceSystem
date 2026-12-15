@@ -587,6 +587,7 @@
               </section>
               <section class="wb-panel" data-wb-section="recommend">
                 <h3 class="wb-panel-title" data-i18n="wbRecTitle">Top candidates</h3>
+                <p class="hint wb-readonly-note" data-i18n="wbNoApplyNote">읽기 전용 · APPLY / CONNECT / DB 쓰기 없음</p>
                 <div class="wb-rec-panel" id="wbRecPanel"></div>
               </section>
             </div>
@@ -613,6 +614,7 @@
                 <h3 class="wb-panel-title" data-i18n="wbCompareTitle">Compare</h3>
                 <button type="button" class="ghost" id="wbCompareClear" data-i18n="wbCompareClear">Clear</button>
               </div>
+              <p class="hint wb-readonly-note" data-i18n="wbCompareNote">최대 3개 · 선택·비교만 · Matching 결과를 덮어쓰지 않음</p>
               <div class="wb-compare-matrix" id="wbCompareMatrix"></div>
             </section>
             <section class="wb-panel wb-map" id="wbMapSection" data-wb-section="map">
@@ -621,6 +623,7 @@
                 <button type="button" class="ghost wb-twin-link" id="wbTwinLink" data-nav="twin" data-i18n="wbOpenTwin">Open Twin</button>
               </div>
               <p class="hint wb-map-hint" data-i18n="wbMapHint">XY projection · click a point to highlight · Twin optional</p>
+              <p class="hint wb-map-twin-note" data-i18n="wbMapTwinNote">Open Twin은 기존 Twin 뷰어로 이동하며(x2_m), 선택 노즐 POC를 강조 시도합니다. 신규 3D 엔진 없음.</p>
               <div class="wb-map-canvas-wrap">
                 <canvas id="wbFloorMap" width="720" height="360" aria-label="Floor map"></canvas>
               </div>
@@ -632,6 +635,8 @@
                 <button type="button" class="primary" id="wbSimRun" data-i18n="wbSimRun">RUN SIMULATION</button>
               </div>
               <p class="hint" data-i18n="wbSimNote">Uses current ΔX/ΔY/ΔZ · client re-analyze · no DB write · SIMULATED only</p>
+              <p class="hint wb-readonly-note" data-i18n="wbSimMatchNote">하단 Matching Preview/Match(what-if)는 별도 유지 · 시뮬은 Workbench 재분석만</p>
+              <div class="wb-sim-offsets" id="wbSimOffsets" aria-live="polite"></div>
               <div class="wb-sim-grid" id="wbSimResults"></div>
             </section>
           </div>
@@ -1252,9 +1257,18 @@
         wbCompareClear: "Clear",
         wbCompareEmpty: "후보를 최대 3개까지 COMPARE로 추가하세요.",
         wbCompareMax: "비교는 최대 3개입니다.",
+        wbCompareNote: "최대 3개 · 선택·비교만 · Matching 결과를 덮어쓰지 않음",
+        wbNoApplyNote: "읽기 전용 · APPLY / CONNECT / DB 쓰기 없음",
         wbMapTitle: "Floor map (2D)",
         wbMapHint: "XY 투영 · 점 클릭 하이라이트 · Twin 선택",
+        wbMapTwinNote: "Open Twin은 기존 Twin 뷰어로 이동하며(x2_m), 선택 노즐 POC를 강조 시도합니다. 신규 3D 엔진 없음.",
+        wbMapEmpty: "표시할 mapPoints 없음 · ANALYZE 후 확인",
         wbOpenTwin: "Open Twin",
+        wbTwinFocusPending: "Twin으로 이동 · 선택 POC 강조 시도",
+        wbTwinNoSelection: "강조할 추천 노즐을 먼저 선택하세요 (VIEW LOCATION / SIMULATE).",
+        twinWbFocus: "Workbench POC 강조",
+        wbSimMatchNote: "하단 Matching Preview/Match(what-if)는 별도 유지 · 시뮬은 Workbench 재분석만",
+        wbSimOffsetsLabel: "현재 ΔXYZ (mm)",
         wbMapLegendEq: "Equipment",
         wbMapLegendDeficit: "Equipment (deficit floor)",
         wbMapLegendSpare: "Spare",
@@ -1724,9 +1738,18 @@
         wbCompareClear: "Clear",
         wbCompareEmpty: "用 COMPARE 最多添加 3 个候选。",
         wbCompareMax: "比较最多 3 个。",
+        wbCompareNote: "最多 3 个 · 仅选择/比较 · 不覆盖 Matching 结果",
+        wbNoApplyNote: "只读 · 无 APPLY / CONNECT / DB 写入",
         wbMapTitle: "Floor map (2D)",
         wbMapHint: "XY 投影 · 点击高亮 · Twin 可选",
+        wbMapTwinNote: "Open Twin 进入现有 Twin(x2_m)，并尝试高亮所选喷嘴 POC。无新 3D 引擎。",
+        wbMapEmpty: "无 mapPoints · 请先 ANALYZE",
         wbOpenTwin: "Open Twin",
+        wbTwinFocusPending: "前往 Twin · 尝试高亮所选 POC",
+        wbTwinNoSelection: "请先选择推荐喷嘴 (VIEW LOCATION / SIMULATE)。",
+        twinWbFocus: "Workbench POC 高亮",
+        wbSimMatchNote: "下方 Matching Preview/Match(what-if) 保持独立 · 模拟仅重跑 Workbench",
+        wbSimOffsetsLabel: "当前 ΔXYZ (mm)",
         wbMapLegendEq: "Equipment",
         wbMapLegendDeficit: "Equipment (deficit floor)",
         wbMapLegendSpare: "Spare",
@@ -4816,6 +4839,9 @@
             wbMapNeedsDraw = true;
             drawWbFloorMap(true);
             renderWbRecs(wbReport);
+            if ($("wbStatus")) $("wbStatus").textContent = t("wbSimConnect") + " · " + t("wbNoApplyNote");
+            var mapSec2 = $("wbMapSection");
+            if (mapSec2 && mapSec2.scrollIntoView) mapSec2.scrollIntoView({ block: "nearest", behavior: "smooth" });
           }
         });
       });
@@ -4837,6 +4863,8 @@
             wbCompareSet.splice(idx, 1);
           }
           renderWbCompareMatrix();
+          var cmp = $("wbCompareSection");
+          if (cb.checked && cmp && cmp.scrollIntoView) cmp.scrollIntoView({ block: "nearest", behavior: "smooth" });
         });
       });
     }
@@ -4855,9 +4883,12 @@
       function cell(v) { return "<td>" + esc(v == null || v === "" ? "—" : v) + "</td>"; }
       var rows = [
         { label: t("wbColUtility"), get: function (r) { return r.utility || ""; } },
+        { label: t("wbColFloor"), get: function (r) { return r.floorId || ""; } },
         { label: t("wbRecDist"), get: function (r) { return fmtNum(r.distanceM); } },
         { label: t("wbRecCap"), get: function (r) { return fmtNum(r.capacitySlpm); } },
-        { label: t("wbColFloor"), get: function (r) { return r.floorId || ""; } },
+        { label: t("wbRecRequired"), get: function (r) { return fmtNum(r.requiredSlpm); } },
+        { label: t("wbRecRemain"), get: function (r) { return fmtNum(r.remainingAfterAllocSlpm); } },
+        { label: t("wbRecScore"), get: function (r) { return r.score != null ? r.score : ""; } },
         { label: t("wbColStatus"), get: function (r) { return r.status || ""; } }
       ];
       var html = "<table class=\"wb-compare-table\"><thead><tr><th></th>";
@@ -4910,7 +4941,7 @@
       if (!pts.length) {
         ctx.fillStyle = muted;
         ctx.font = "12px sans-serif";
-        ctx.fillText("—", 12, 24);
+        ctx.fillText(t("wbMapEmpty"), 12, 24);
         renderWbMapLegend();
         return;
       }
@@ -4930,9 +4961,9 @@
       var colors = {
         equipmentOk: wbCssColor("--ok", "#16a34a"),
         equipmentDef: wbCssColor("--danger", "#dc2626"),
-        spare: wbCssColor("--primary", "#0a84ff"),
+        spare: wbCssColor("--wb-spare", wbCssColor("--primary", "#38bdf8")),
         connected: "#9aa4b2",
-        selected: "#d97706"
+        selected: wbCssColor("--wb-rec", "#e8a23b")
       };
       function drawDot(p, color, r) {
         var x = Number(p.x), y = Number(p.y);
@@ -5023,9 +5054,20 @@
           + (best.point.utility || "") + " · " + (best.point.floorId || "");
       }
     }
+    function renderWbSimOffsets() {
+      var box = $("wbSimOffsets");
+      if (!box) return;
+      var dx = ($("spareDx") && $("spareDx").value) || "0";
+      var dy = ($("spareDy") && $("spareDy").value) || "0";
+      var dz = ($("spareDz") && $("spareDz").value) || "0";
+      box.innerHTML = "<span class=\"wb-sim-off-label\">" + esc(t("wbSimOffsetsLabel")) + "</span>"
+        + "<code>ΔX=" + esc(dx) + " · ΔY=" + esc(dy) + " · ΔZ=" + esc(dz) + "</code>"
+        + "<span class=\"wb-dq-badge wb-dq-est\">" + esc(t("wbSimBadge")) + "</span>";
+    }
     function renderWbSimPanel() {
       var box = $("wbSimResults");
       if (!box) return;
+      renderWbSimOffsets();
       var before = wbBaselineReport;
       var after = wbReport;
       if (!before || !after) {
@@ -5054,7 +5096,7 @@
           before.deficitUtilityCount != null ? before.deficitUtilityCount : "—",
           after.deficitUtilityCount != null ? after.deficitUtilityCount : "—")
         + metric(t("wbSimAffected"), bAff, aAff)
-        + "<p class=\"hint wb-sim-disclaimer\">" + esc(t("wbSimNote")) + "</p>";
+        + "<p class=\"hint wb-sim-disclaimer\">" + esc(t("wbSimNote")) + " · " + esc(t("wbNoApplyNote")) + "</p>";
     }
     function renderWbEquipment(data) {
       var tbody = $("wbEqRows");
@@ -5669,7 +5711,15 @@
     if ($("wbTwinLink")) {
       $("wbTwinLink").addEventListener("click", function (e) {
         e.preventDefault();
+        var focus = wbSimConnectRec || wbFindRecByKey(wbSelectedRecKey);
+        var pocId = focus && focus.nozzlePocId != null ? String(focus.nozzlePocId) : "";
+        if (!pocId && $("wbStatus")) $("wbStatus").textContent = t("wbTwinNoSelection");
+        else if ($("wbStatus")) $("wbStatus").textContent = t("wbTwinFocusPending");
         if (typeof switchTab === "function") switchTab("twin");
+        ensureTwinWorkbench().then(function (wb) {
+          if (!wb || !pocId || typeof wb.focusWorkbenchPoc !== "function") return;
+          return wb.focusWorkbenchPoc(pocId);
+        });
       });
     }
     if ($("spareMatchBtn")) $("spareMatchBtn").onclick = runSpareMatch;
