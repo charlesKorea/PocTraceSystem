@@ -106,9 +106,9 @@ GraphLoaderRepository → GraphCacheManager
 - 한글/중문 사용자 필터: UTF-8 Base64URL `user64` + Unicode NFC.
 - Admin 권한 사용자 검수 기록 제외.
 - 상위 2개 오류 추이: 최신 이력일 기준 최근 1개월; 1,000 이상 3.8k 형식.
-- **Spare Nozzle Hitmap / Nozzle Matching** (`x2_m`, GraphCache **v18**): 노즐 분석. Matching UT map·`TB_UTILITY_COMPATIBLE`·헤더 정렬·상태 필터·HTML top view. 콤비 부모+부속 POC 집계. 확정: `docs/SPARE_NOZZLE_KO.md`.
+- **Spare Nozzle Hitmap / Nozzle Matching** (GraphCache **v18**): 노즐 분석. **Hitmap=x2_m만**, Matching=Cache 있는 전 Line. Matching UT map·`TB_UTILITY_COMPATIBLE`·더나은조건/SLPM/유량NG 열·헤더 정렬·상태 필터·HTML top view. 콤비 부모+부속 POC 집계. 확정: `docs/SPARE_NOZZLE_KO.md`.
 - **Digital Twin**: Scene BFS가 Outlet뿐 아니라 배관 endpoint 역인덱스도 사용(DDW `connected_poc_id`). Open POC는 진짜 미연결만 warn/info. Journey는 Trace 없으면 자동 Trace 후 재생.
-- **Pipe Web ATM 위저드**: Cache→Tag(batch)→원형 Progress→**KPI+이슈표 동일 화면**→HTML 3D. ZIP UI 없음. 결과저장=`D:\HookupResult_{user}_yyyyMMdd`에 설비별 `jHook_{EQ}_{건설코드}_{user}_yyyyMMdd_HHmmss` + Summary 1개. 미배치·미설계는 개별 파일 제외·설비/POC 수량 **0**. 미배치 진단은 `D:\jHookLog\jHooklog_{user}_yyMMdd.log`. Export는 `DetailResults`로 설비별 개별 Excel. SVDI 미검증.
+- **Web ATM 위저드**: Pipe·노즐검수·Hitmap·Matching이 `.panel.atm` Step1(Cache)+Step2(작업). Pipe는 Cache→Tag(batch)→원형 Progress→**KPI+이슈표 동일 화면**→HTML 3D. Matching 실행 중 `#spareMatchJobCard`. ZIP UI 없음. 결과저장=`D:\HookupResult_{user}_yyyyMMdd`에 설비별 `jHook_{EQ}_{건설코드}_{user}_yyyyMMdd_HHmmss` + Summary 1개. 미배치·미설계는 개별 파일 제외·설비/POC 수량 **0**. 미배치 진단은 `D:\jHookLog\jHooklog_{user}_yyMMdd.log`. Export는 `DetailResults`로 설비별 개별 Excel. SVDI 미검증.
 - **HTML 3D 길이**: 선은 삽입점 직선, 선 옆 숫자는 GraphCache `pipe.Length`(화면 거리 아님). 길이는 Pipe 스텝에만 붙임(앞뒤 Pipe 길이 빌려붙이기 금지). POC STATUS에 경로 배관 길이 합(`Length(m)`) 표시. SVDI HTML 재생성 미검증.
 - **Twin UI 1·2단계**: `docs/SCS_POC_TRACE_UI_DESIGN_KO.md`. `#panel-twin` navy/cyan·KPI·속성·하단 Replay·트리 필터·Isolate/Connections. 근사 형상·API 불변. SVDI WebGL **미검증**.
 

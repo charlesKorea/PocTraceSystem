@@ -37,9 +37,10 @@ Hitmap/Matching 메뉴는 사이드바 **노즐 분석** 그룹에 둔다. Twin�
 
 ## Pipe 검수 UX (2026-12-10 · ATM 위저드 1차)
 
-상세: `docs/PIPE_WEB_UX_REDESIGN_REVIEW_KO.md`. `#panel-trace.atm` 단계 전환.
+상세: `docs/PIPE_WEB_UX_REDESIGN_REVIEW_KO.md`. `.panel.atm` 단계 전환 (`#panel-trace` / `#panel-nozzle` / `#panel-spare-heatmap` / `#panel-what-if`).
 
-- **ATM 단계:** Cache → Tag+Option → Trace 원형 Progress(`#jobCard`) → **Summary KPI + 이슈 표 동시** → 형상 미리보기. ZIP 받기 UI/문구 없음. 한 화면에 Cache·단건·배치를 동시에 펼치지 않는다.
+- **ATM 단계(공통):** Step1=`cache-mount`+다음(`#pipeNextBtn`) · Step2=작업 UI+이전. Hitmap만 x2_m 게이트(`isSpareLineSupported`). Matching은 Cache 있으면 전 Line(`isMatchLineSupported`). Matching 실행 중 `#spareMatchJobCard` 원형 진행.
+- **Pipe ATM:** Cache → Tag+Option → Trace 원형 Progress(`#jobCard`) → **Summary KPI + 이슈 표 동시** → 형상 미리보기. ZIP 받기 UI/문구 없음. 한 화면에 Cache·단건·배치를 동시에 펼치지 않는다.
 - **Tag = batch 단일:** `#batch` + `/api/batches` (키 1개도). Excel `#batchFile` 유지. 숨은 `#tag`는 호환용.
 - **Progress:** Pipe에서는 선형 `#progress` 숨김, 원형 %만. 완료 후 서클 숨기고 소모 초.
 - **Summary:** 수행=`summaries.length`, 이슈=`FAIL`/`CountERR>0` 건수. 저장=`POST /api/jobs/{id}/export` + `/api/shell/open-folder` (`ShellIo.cs`). 폴더 선택 UI 없음.

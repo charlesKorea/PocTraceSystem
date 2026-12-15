@@ -1455,54 +1455,63 @@ button.icon-close {
 }
 .server-gone[hidden] { display: none; }
 
-/* Pipe ATM wizard — 기존 컴포넌트 크기 유지, 간격·대비만 정리 */
-#panel-trace.atm .atm-step[hidden] { display: none !important; }
-#panel-trace.atm .atm-hero {
+/* ATM wizard (Pipe / Nozzle / Hitmap / Matching) — 기존 컴포넌트 크기 유지, 간격·대비만 정리 */
+.panel.atm .atm-step[hidden] { display: none !important; }
+.panel.atm .atm-hero {
   max-width: 860px;
   margin: 0 auto;
   padding: 24px 24px 28px;
 }
-#panel-trace.atm .atm-hero-wide { max-width: 1100px; }
-#panel-trace.atm .atm-primary,
-#panel-trace.atm .atm-actions .ghost,
-#panel-trace.atm .atm-file-btn {
+.panel.atm .atm-hero-wide { max-width: 1100px; }
+.panel.atm .atm-primary,
+.panel.atm .atm-actions .ghost,
+.panel.atm .atm-file-btn {
   min-height: 44px;
   box-sizing: border-box;
 }
-#panel-trace.atm .atm-primary {
+.panel.atm .atm-primary {
   min-width: 160px;
   font-size: 15px;
   font-weight: 700;
   padding: 0 20px;
   border-radius: 14px;
 }
-#panel-trace.atm .atm-actions {
+.panel.atm .atm-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 18px;
   align-items: center;
 }
-#panel-trace.atm .atm-textarea {
+.panel.atm .atm-textarea {
   min-height: 140px;
   font-size: 15px;
   line-height: 1.45;
   padding: 12px 14px;
 }
-#panel-trace.atm .atm-eta { font-size: 14px; margin: 10px 0 0; }
-#panel-trace.atm .atm-warn {
+.panel.atm .atm-eta { font-size: 14px; margin: 10px 0 0; }
+.panel.atm .atm-warn {
   color: var(--danger);
   font-weight: 700;
   font-size: 14px;
   margin: 10px 0 0;
 }
-#panel-trace.atm:not(.show-linear) .bar-row { display: none; }
-#panel-trace.atm #recentJobs { display: none; }
-#panel-trace.atm select,
-#panel-trace.atm .atm-file-btn {
+.panel.atm:not(.show-linear) .bar-row { display: none; }
+.panel.atm #recentJobs { display: none; }
+.panel.atm select,
+.panel.atm .atm-file-btn {
   min-height: 44px;
   font-size: 14px;
   padding: 8px 12px;
+}
+.panel.atm > .atm-step > .atm-actions {
+  max-width: 1100px;
+  margin: 12px auto 0;
+  padding: 0 8px;
+}
+#spareMatchJobCard {
+  max-width: 860px;
+  margin: 0 auto 16px;
 }
 .atm-sr-only {
   position: absolute !important;
@@ -1758,7 +1767,7 @@ button.icon-close {
 .atm-dialog h2 { margin: 0 0 8px; font-size: 20px; }
 .atm-dialog label { display: block; margin: 12px 0; font-size: 14px; }
 .atm-dialog input[type=text] { width: 100%; min-height: 42px; font-size: 15px; }
-#panel-trace.atm .jobcard,
+.panel.atm .jobcard,
 .work-main > .jobcard {
   max-width: 860px;
   margin-left: auto;
