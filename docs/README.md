@@ -12,6 +12,7 @@
 | `ASSETS_OFFLINE_KO.md` | Git 생략 vendor(three/leaflet) · SVDI 반입 목록 |
 | `DDW_OVERVIEW_KO.md` | DDW `x2_m`·캐시 요약 |
 | `SPARE_NOZZLE_KO.md` | Spare Hitmap / Nozzle Matching 확정 규칙 |
+| `UTILITY_WORKBENCH_KO.md` | Utility Intelligence Workbench (Matching 위 분석 레이어) |
 | `DIGITAL_TWIN_FEASIBILITY_KO.md` | Digital Twin 설계서 ↔ 현재 코드 난이도·가능·오프라인 반입 |
 | `UPGRADE_IDEAS_10_DESIGN_KO.md` | Claude 업그레이드 아이디어 10가지 — 반영 가능 분석·설계 |
 | `INNOVATION_UPGRADE_PLAN_KO.md` | Innovation Upgrade 갭·단계·회귀 위험 |
