@@ -74,6 +74,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
 
             var demand = _demand.Analyze(group, request);
             report.Equipment = demand.Equipment;
+            report.DemandLines = demand.DemandLines;
             report.MapPoints.AddRange(demand.MapPoints);
             report.Warnings.AddRange(demand.Warnings);
 
@@ -85,6 +86,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
             if (string.Equals(_floors.Confidence, "estimated", StringComparison.OrdinalIgnoreCase))
                 report.Warnings.Add("FLOOR_CLASSIFICATION_ESTIMATED_Z_BAND");
             report.Warnings.Add("SUPPLY_SCOPE_LOCAL_NOZZLE_NOT_SYSTEM");
+            report.Warnings.Add("OVERALL_STATUS_REQUIRES_ALL_FLOOR_UT_BDI");
             report.DataQuality = new WorkbenchDataQuality
             {
                 FloorAssignment = "ESTIMATED",
@@ -99,9 +101,11 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 Notes = new List<string>
                 {
                     "Floor from configurable Z bands (FloorBands.json), not Floor DB column.",
-                    "Supply margin uses local unconnected spare SLPM only.",
+                    "Overall SUFFICIENT only when every floor×UT is BDI-satisfied (not total margin).",
+                    "UT compatibility uses existing BIM group ↔ 5D UT mapping + TB_UTILITY_COMPATIBLE.",
+                    "Find Alternative searches all floors with UT mapping and SizeCapacity (not same-key only).",
                     "Distance is 3D straight-line, not pipe route length.",
-                    "Simulation/compare are read-only; DDW is never written."
+                    "Read-only analysis; DDW is never written."
                 }
             };
 

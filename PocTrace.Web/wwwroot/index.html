@@ -559,11 +559,11 @@
                   <option value="construction" data-i18n="spareLookupConstruction">건설코드</option>
                 </select>
               </label>
-              <label class="grow"><span data-i18n="spareKey">Equipment ID</span>
+              <label class="grow"><span data-i18n="spareKey">키</span>
                 <input id="spareKey" type="text" list="spareRecentKeys" data-i18n-placeholder="spareKeyPh" placeholder="설비 Tag 또는 건설코드" autocomplete="off" />
               </label>
               <datalist id="spareRecentKeys"></datalist>
-              <button type="button" class="primary atm-primary" id="wbAnalyzeBtn" data-i18n="wbAnalyze">ANALYZE EQUIPMENT</button>
+              <button type="button" class="primary atm-primary" id="wbAnalyzeBtn" data-i18n="wbAnalyze">설비 분석</button>
             </div>
             <p class="hint wb-status" id="wbStatus" aria-live="polite"></p>
           </section>
@@ -573,36 +573,66 @@
           </div>
           <div class="wb-dashboard" id="wbDashboard" hidden>
             <section class="wb-section" data-wb-section="kpi" aria-labelledby="wbKpiHeading">
-              <h3 class="wb-panel-title" id="wbKpiHeading" data-i18n="wbKpiSection">Overall KPI</h3>
+              <h3 class="wb-panel-title" id="wbKpiHeading" data-i18n="wbKpiSection">전체 KPI</h3>
+              <p class="hint" data-i18n="wbKpiHint">카드를 누르면 상세가 열립니다. 상태는 층×UT 전부 BDI 만족일 때만 충족입니다.</p>
               <div class="wb-kpis" id="wbKpis" role="group" aria-label="KPI"></div>
+              <div class="wb-kpi-detail" id="wbKpiDetail" hidden></div>
             </section>
             <section class="wb-section" data-wb-section="floor" aria-labelledby="wbFloorHeading">
-              <h3 class="wb-panel-title" id="wbFloorHeading" data-i18n="wbFloorSection">Floor balance</h3>
+              <h3 class="wb-panel-title" id="wbFloorHeading" data-i18n="wbFloorSection">층별 균형</h3>
               <div class="wb-floors" id="wbFloorCards"></div>
+              <div class="wb-floor-detail" id="wbFloorDetail" hidden>
+                <h4 class="wb-subheading" data-i18n="wbAssignTitle">설비–POC–노즐 할당</h4>
+                <div class="table-wrap">
+                  <table class="wb-util-table spare-center-table" id="wbAssignTable">
+                    <thead>
+                      <tr>
+                        <th data-i18n="spareColEqpName">Object Name</th>
+                        <th data-i18n="spareColEqpTag">Tag</th>
+                        <th data-i18n="wbColFloor">층</th>
+                        <th data-i18n="wbColUtility">UT</th>
+                        <th data-i18n="spareColEqpPoc">설비POC</th>
+                        <th data-i18n="wbColEquipSize">설비Size</th>
+                        <th data-i18n="spareColEquipSlpm">설비SLPM</th>
+                        <th data-i18n="spareColNozName">노즐</th>
+                        <th data-i18n="wbColNozSize">노즐Size</th>
+                        <th data-i18n="spareColNozSlpm">노즐SLPM</th>
+                        <th data-i18n="spareColBdi">BDI</th>
+                        <th data-i18n="spareColDist">거리(m)</th>
+                        <th data-i18n="wbColStatus">상태</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody id="wbAssignRows"></tbody>
+                  </table>
+                </div>
+              </div>
             </section>
             <div class="wb-split">
               <section class="wb-panel" data-wb-section="deficit">
-                <h3 class="wb-panel-title" data-i18n="wbDeficitTitle">Deficit</h3>
+                <h3 class="wb-panel-title" data-i18n="wbDeficitTitle">부족(Deficit)</h3>
                 <div class="wb-deficit-list" id="wbDeficitList"></div>
               </section>
               <section class="wb-panel" data-wb-section="recommend">
-                <h3 class="wb-panel-title" data-i18n="wbRecTitle">Top candidates</h3>
+                <h3 class="wb-panel-title" data-i18n="wbRecTitle">추천 후보</h3>
                 <p class="hint wb-readonly-note" data-i18n="wbNoApplyNote">읽기 전용 · APPLY / CONNECT / DB 쓰기 없음</p>
+                <p class="hint" data-i18n="wbRecCriteria">기준: UT 매핑(BIM↔5D) · BDI 우선 · SizeCapacity · 비BDI는 반경 내 · 전 층 후보</p>
                 <div class="wb-rec-panel" id="wbRecPanel"></div>
               </section>
             </div>
             <section class="wb-panel wb-util-panel" data-wb-section="utility">
-              <h3 class="wb-panel-title" data-i18n="wbUtilTitle">Utilities</h3>
+              <h3 class="wb-panel-title" data-i18n="wbUtilTitle">층×UT 유틸리티</h3>
               <div class="table-wrap wb-util-wrap">
                 <table id="wbUtilTable" class="wb-util-table spare-center-table">
                   <thead>
                     <tr>
-                      <th data-i18n="wbColUtility">Utility</th>
-                      <th data-i18n="wbColFloor">Floor</th>
-                      <th data-i18n="wbColDemand">Demand</th>
-                      <th data-i18n="wbColSpare">Spare</th>
-                      <th data-i18n="wbColMargin">Margin</th>
-                      <th data-i18n="wbColStatus">Status</th>
+                      <th data-i18n="wbColUtility">UT</th>
+                      <th data-i18n="wbColFloor">층</th>
+                      <th data-i18n="wbColDemand">수요</th>
+                      <th data-i18n="wbColSpare">여유 spare</th>
+                      <th data-i18n="wbColMargin">여유</th>
+                      <th data-i18n="wbColSat">만족율%</th>
+                      <th data-i18n="wbColStatus">상태</th>
                     </tr>
                   </thead>
                   <tbody id="wbUtilRows"></tbody>
@@ -611,33 +641,11 @@
             </section>
             <section class="wb-panel wb-compare" id="wbCompareSection" data-wb-section="compare">
               <div class="wb-panel-head">
-                <h3 class="wb-panel-title" data-i18n="wbCompareTitle">Compare</h3>
-                <button type="button" class="ghost" id="wbCompareClear" data-i18n="wbCompareClear">Clear</button>
+                <h3 class="wb-panel-title" data-i18n="wbCompareTitle">후보 비교</h3>
+                <button type="button" class="ghost" id="wbCompareClear" data-i18n="wbCompareClear">지우기</button>
               </div>
               <p class="hint wb-readonly-note" data-i18n="wbCompareNote">최대 3개 · 선택·비교만 · Matching 결과를 덮어쓰지 않음</p>
               <div class="wb-compare-matrix" id="wbCompareMatrix"></div>
-            </section>
-            <section class="wb-panel wb-map" id="wbMapSection" data-wb-section="map">
-              <div class="wb-panel-head">
-                <h3 class="wb-panel-title" data-i18n="wbMapTitle">Floor map (2D)</h3>
-                <button type="button" class="ghost wb-twin-link" id="wbTwinLink" data-nav="twin" data-i18n="wbOpenTwin">Open Twin</button>
-              </div>
-              <p class="hint wb-map-hint" data-i18n="wbMapHint">XY projection · click a point to highlight · Twin optional</p>
-              <p class="hint wb-map-twin-note" data-i18n="wbMapTwinNote">Open Twin은 기존 Twin 뷰어로 이동하며(x2_m), 선택 노즐 POC를 강조 시도합니다. 신규 3D 엔진 없음.</p>
-              <div class="wb-map-canvas-wrap">
-                <canvas id="wbFloorMap" width="720" height="360" aria-label="Floor map"></canvas>
-              </div>
-              <div class="wb-map-legend" id="wbMapLegend"></div>
-            </section>
-            <section class="wb-panel wb-sim" id="wbSimPanel" data-wb-section="sim">
-              <div class="wb-panel-head">
-                <h3 class="wb-panel-title" data-i18n="wbSimTitle">What-if Before / After</h3>
-                <button type="button" class="primary" id="wbSimRun" data-i18n="wbSimRun">RUN SIMULATION</button>
-              </div>
-              <p class="hint" data-i18n="wbSimNote">Uses current ΔX/ΔY/ΔZ · client re-analyze · no DB write · SIMULATED only</p>
-              <p class="hint wb-readonly-note" data-i18n="wbSimMatchNote">하단 Matching Preview/Match(what-if)는 별도 유지 · 시뮬은 Workbench 재분석만</p>
-              <div class="wb-sim-offsets" id="wbSimOffsets" aria-live="polite"></div>
-              <div class="wb-sim-grid" id="wbSimResults"></div>
             </section>
           </div>
           <div class="wb-expandables" id="wbExpandables" hidden data-wb-section="details">
@@ -1202,59 +1210,74 @@
         spareColNozBdi: "노즐BDI",
         spareX2mOnly: "Spare Nozzle Hitmap은 X2-M(x2_m)만 지원합니다. 다른 Line은 사용할 수 없습니다.",
         spareNeedX2m: "X2-M(x2_m) Line을 선택하세요.",
-        wbTitle: "UTILITY INTELLIGENCE",
-        wbLead: "Equipment Utility Demand & Supply Analysis",
-        wbModelNote: "floor = Z-band estimated; supply = local spare SLPM not system",
+        wbTitle: "유틸리티 인텔리전스",
+        wbLead: "설비 유틸리티 수요·공급 분석",
+        wbModelNote: "층=Z밴드 추정 · 공급=로컬 spare SLPM(계통 공급 아님)",
         wbAnalyze: "설비 분석",
         wbEmptyTitle: "설비를 분석하세요",
         wbEmptyBody: "Line Cache를 불러온 뒤 Equipment ID를 입력하고 ANALYZE EQUIPMENT를 실행합니다. Matching·Hitmap·Twin은 유지됩니다.",
-        wbKpiSection: "Overall KPI",
-        wbFloorSection: "Floor balance",
-        wbMockBadge: "MOCK DATA",
+        wbKpiSection: "전체 KPI",
+        wbFloorSection: "층별 균형",
+        wbMockBadge: "목업 데이터",
         wbMockMode: "UI mock 모드 (localStorage.wbUiMock=1) · Matching API는 실호출",
         wbMatchKeyHint: "Equipment ID는 위 Workbench 검색란과 동일합니다.",
         wbDetailTitle: "상세 엔지니어링 데이터",
-        wbDeficitTitle: "Deficit",
-        wbRecTitle: "Top candidates",
-        wbUtilTitle: "Utilities",
-        wbColUtility: "Utility",
-        wbColFloor: "Floor",
-        wbColDemand: "Demand",
-        wbColSpare: "Spare",
-        wbColMargin: "Margin",
-        wbColStatus: "Status",
-        wbKpiEquipment: "Equipment",
-        wbKpiDemand: "Demand SLPM",
-        wbKpiSpare: "Local Spare SLPM",
-        wbKpiMargin: "Supply Margin",
-        wbKpiDeficit: "Deficit UT",
-        wbKpiStatus: "Status",
-        wbFloorDemand: "Demand",
+        wbDeficitTitle: "부족(Deficit)",
+        wbRecTitle: "추천 후보",
+        wbUtilTitle: "층×UT 유틸리티",
+        wbColUtility: "UT",
+        wbColFloor: "층",
+        wbColDemand: "수요",
+        wbColSpare: "여유 spare",
+        wbColMargin: "여유",
+        wbColStatus: "상태",
+        wbKpiEquipment: "설비 수",
+        wbKpiDemand: "수요 SLPM",
+        wbKpiSpare: "로컬 Spare SLPM",
+        wbKpiMargin: "공급 여유",
+        wbKpiDeficit: "부족 UT",
+        wbKpiStatus: "상태",
+        wbKpiSat: "BDI 만족율%",
+        wbKpiHint: "카드를 누르면 상세가 열립니다. 상태는 층×UT 전부 BDI 만족일 때만 충족입니다.",
+        wbColSat: "만족율%",
+        wbColEquipSize: "설비Size",
+        wbColNozSize: "노즐Size",
+        wbAssignTitle: "설비–POC–노즐 할당",
+        wbRecCriteria: "기준: UT 매핑(BIM↔5D) · BDI 우선 · SizeCapacity · 비BDI는 반경 내 · 전 층 후보",
+        wbDemandDetailTitle: "수요 SLPM 산출 상세 (Size→SLPM)",
+        wbDemandDetailNote: "각 Matching 대상 POC의 Size→SLPM 합입니다. 표 숫자는 천 단위 콤마를 사용합니다.",
+        wbEquipDetailTitle: "설비 목록",
+        wbStatusDetailTitle: "층×UT 상태 (BDI 기준)",
+        wbStatusDetailNote: "전체 충족은 모든 층×UT가 BDI로 만족된 경우입니다. 총합 여유만으로 충족이 아닙니다.",
+        wbSatPct: "만족율",
+        wbNoAssign: "할당 없음",
+        wbAltFromRow: "대안 찾기",
+        wbFloorDemand: "수요",
         wbFloorSpare: "Spare",
-        wbFloorMargin: "Margin",
-        wbFindAlt: "FIND ALTERNATIVE",
-        wbAllFloors: "All floors",
+        wbFloorMargin: "여유",
+        wbFindAlt: "대안 찾기",
+        wbAllFloors: "전체 층",
         wbNoDeficit: "Deficit 없음",
         wbSelectDeficit: "Deficit를 선택하거나 FIND ALTERNATIVE를 누르세요.",
         wbNoRec: "추천 후보 없음",
         wbAnalyzeDone: "분석 완료 · 설비 {eq} · Deficit UT {def}",
-        wbStatusSufficient: "SUFFICIENT",
-        wbStatusWarning: "WARNING",
-        wbStatusDeficit: "DEFICIT",
-        wbStatusInsufficient: "DATA INSUFFICIENT",
-        wbRecRank: "Rank",
-        wbRecNozzle: "Nozzle",
-        wbRecDist: "Distance(m)",
-        wbRecCap: "Available capacity",
-        wbRecRequired: "Required capacity",
-        wbRecRemain: "Remaining after alloc",
-        wbRecScore: "Score",
-        wbRecElig: "Eligibility",
-        wbViewLoc: "VIEW LOCATION",
-        wbCompare: "COMPARE",
-        wbSimConnect: "SIMULATE CONNECTION",
-        wbCompareTitle: "Compare matrix",
-        wbCompareClear: "Clear",
+        wbStatusSufficient: "충족",
+        wbStatusWarning: "주의",
+        wbStatusDeficit: "부족",
+        wbStatusInsufficient: "데이터 부족",
+        wbRecRank: "순위",
+        wbRecNozzle: "노즐",
+        wbRecDist: "거리(m)",
+        wbRecCap: "가용 용량",
+        wbRecRequired: "필요 용량",
+        wbRecRemain: "할당 후 잔여",
+        wbRecScore: "점수",
+        wbRecElig: "적격",
+        wbViewLoc: "할당 보기",
+        wbCompare: "비교",
+        wbSimConnect: "할당 보기",
+        wbCompareTitle: "후보 비교",
+        wbCompareClear: "지우기",
         wbCompareEmpty: "후보를 최대 3개까지 COMPARE로 추가하세요.",
         wbCompareMax: "비교는 최대 3개입니다.",
         wbCompareNote: "최대 3개 · 선택·비교만 · Matching 결과를 덮어쓰지 않음",
@@ -1287,8 +1310,8 @@
         wbSimConfirmed: "CONFIRMED (baseline)",
         wbSimNoBaseline: "먼저 ANALYZE EQUIPMENT를 실행하세요.",
         wbSimDone: "시뮬레이션 완료 · DB 미기록",
-        wbEqTitle: "Equipment list",
-        wbQualityTitle: "Data quality & warnings",
+        wbEqTitle: "설비 목록",
+        wbQualityTitle: "데이터 품질·경고",
         wbDqFloor: "Floor assignment",
         wbDqDemand: "Demand conversion",
         wbDqSpare: "Spare capacity",
@@ -1683,59 +1706,74 @@
         spareColNozBdi: "管嘴BDI",
         spareX2mOnly: "Spare Nozzle Hitmap 仅支持 X2-M(x2_m)。其他 Line 不可用。",
         spareNeedX2m: "请选择 X2-M(x2_m) Line。",
-        wbTitle: "UTILITY INTELLIGENCE",
-        wbLead: "Equipment Utility Demand & Supply Analysis",
-        wbModelNote: "floor = Z-band estimated; supply = local spare SLPM not system",
+        wbTitle: "公用系统智能分析",
+        wbLead: "设备公用需求与供应分析",
+        wbModelNote: "楼层=Z带估算 · 供应=本地 spare SLPM(非系统供应)",
         wbAnalyze: "设备分析",
         wbEmptyTitle: "请分析设备",
         wbEmptyBody: "加载 Line Cache 后输入 Equipment ID，再执行 ANALYZE EQUIPMENT。Matching·Hitmap·Twin 保持不变。",
-        wbKpiSection: "Overall KPI",
-        wbFloorSection: "Floor balance",
-        wbMockBadge: "MOCK DATA",
+        wbKpiSection: "整体 KPI",
+        wbFloorSection: "楼层平衡",
+        wbMockBadge: "模拟数据",
         wbMockMode: "UI mock 模式 (localStorage.wbUiMock=1) · Matching API 仍走实调用",
         wbMatchKeyHint: "Equipment ID 与上方 Workbench 搜索框相同。",
         wbDetailTitle: "详细工程数据",
-        wbDeficitTitle: "Deficit",
-        wbRecTitle: "Top candidates",
-        wbUtilTitle: "Utilities",
-        wbColUtility: "Utility",
-        wbColFloor: "Floor",
-        wbColDemand: "Demand",
-        wbColSpare: "Spare",
-        wbColMargin: "Margin",
-        wbColStatus: "Status",
-        wbKpiEquipment: "Equipment",
-        wbKpiDemand: "Demand SLPM",
-        wbKpiSpare: "Local Spare SLPM",
-        wbKpiMargin: "Supply Margin",
-        wbKpiDeficit: "Deficit UT",
-        wbKpiStatus: "Status",
-        wbFloorDemand: "Demand",
+        wbDeficitTitle: "缺口(Deficit)",
+        wbRecTitle: "推荐候选",
+        wbUtilTitle: "层×UT 公用",
+        wbColUtility: "UT",
+        wbColFloor: "层",
+        wbColDemand: "需求",
+        wbColSpare: "备用 spare",
+        wbColMargin: "裕量",
+        wbColStatus: "状态",
+        wbKpiEquipment: "设备数",
+        wbKpiDemand: "需求 SLPM",
+        wbKpiSpare: "本地 Spare SLPM",
+        wbKpiMargin: "供应裕量",
+        wbKpiDeficit: "缺口 UT",
+        wbKpiStatus: "状态",
+        wbKpiSat: "BDI 满足率%",
+        wbKpiHint: "点击卡片查看详情。状态仅在全部 层×UT 的 BDI 满足时为充足。",
+        wbColSat: "满足率%",
+        wbColEquipSize: "设备Size",
+        wbColNozSize: "喷嘴Size",
+        wbAssignTitle: "设备–POC–喷嘴分配",
+        wbRecCriteria: "规则: UT 映射(BIM↔5D) · BDI 优先 · SizeCapacity · 非BDI 需在半径内 · 全楼层候选",
+        wbDemandDetailTitle: "需求 SLPM 计算明细 (Size→SLPM)",
+        wbDemandDetailNote: "各 Matching 目标 POC 的 Size→SLPM 合计。数字使用千位逗号。",
+        wbEquipDetailTitle: "设备列表",
+        wbStatusDetailTitle: "层×UT 状态 (BDI)",
+        wbStatusDetailNote: "整体充足需全部 层×UT 的 BDI 满足，不能仅凭合计裕量判定。",
+        wbSatPct: "满足率",
+        wbNoAssign: "无分配",
+        wbAltFromRow: "查找替代",
+        wbFloorDemand: "需求",
         wbFloorSpare: "Spare",
-        wbFloorMargin: "Margin",
-        wbFindAlt: "FIND ALTERNATIVE",
-        wbAllFloors: "All floors",
+        wbFloorMargin: "裕量",
+        wbFindAlt: "查找替代",
+        wbAllFloors: "全部楼层",
         wbNoDeficit: "无 Deficit",
         wbSelectDeficit: "请选择 Deficit 或点击 FIND ALTERNATIVE。",
         wbNoRec: "无推荐候选",
         wbAnalyzeDone: "分析完成 · 设备 {eq} · Deficit UT {def}",
-        wbStatusSufficient: "SUFFICIENT",
-        wbStatusWarning: "WARNING",
-        wbStatusDeficit: "DEFICIT",
-        wbStatusInsufficient: "DATA INSUFFICIENT",
-        wbRecRank: "Rank",
-        wbRecNozzle: "Nozzle",
-        wbRecDist: "Distance(m)",
-        wbRecCap: "Available capacity",
-        wbRecRequired: "Required capacity",
-        wbRecRemain: "Remaining after alloc",
-        wbRecScore: "Score",
-        wbRecElig: "Eligibility",
-        wbViewLoc: "VIEW LOCATION",
-        wbCompare: "COMPARE",
-        wbSimConnect: "SIMULATE CONNECTION",
-        wbCompareTitle: "Compare matrix",
-        wbCompareClear: "Clear",
+        wbStatusSufficient: "充足",
+        wbStatusWarning: "警告",
+        wbStatusDeficit: "缺口",
+        wbStatusInsufficient: "数据不足",
+        wbRecRank: "排名",
+        wbRecNozzle: "喷嘴",
+        wbRecDist: "距离(m)",
+        wbRecCap: "可用容量",
+        wbRecRequired: "所需容量",
+        wbRecRemain: "分配后剩余",
+        wbRecScore: "得分",
+        wbRecElig: "资格",
+        wbViewLoc: "查看分配",
+        wbCompare: "比较",
+        wbSimConnect: "查看分配",
+        wbCompareTitle: "候选比较",
+        wbCompareClear: "清除",
         wbCompareEmpty: "用 COMPARE 最多添加 3 个候选。",
         wbCompareMax: "比较最多 3 个。",
         wbCompareNote: "最多 3 个 · 仅选择/比较 · 不覆盖 Matching 结果",
@@ -1768,8 +1806,8 @@
         wbSimConfirmed: "CONFIRMED (baseline)",
         wbSimNoBaseline: "请先运行 ANALYZE EQUIPMENT。",
         wbSimDone: "模拟完成 · 未写入 DB",
-        wbEqTitle: "Equipment list",
-        wbQualityTitle: "Data quality & warnings",
+        wbEqTitle: "设备列表",
+        wbQualityTitle: "数据质量与警告",
         wbDqFloor: "Floor assignment",
         wbDqDemand: "Demand conversion",
         wbDqSpare: "Spare capacity",
@@ -4067,7 +4105,7 @@
     var spareMatchSort = { key: "", dir: 1 };
     var spareTilePopupRows = [];
     var wbReport = null;
-    var wbBaselineReport = null;
+    var wbBaselineReport = null; // unused (what-if removed); kept for compat
     var wbFloorFilter = "";
     var wbSelectedDeficitKey = "";
     var wbCompareSet = [];
@@ -4094,7 +4132,7 @@
       ];
       var matchIds = [
         "sparePreviewBtn", "spareMatchBtn", "spareExcelBtn", "spareHtmlBtn", "spareKey", "spareLookupKind",
-        "spareDx", "spareDy", "spareDz", "spareRadiusMm", "spareMatchSearch", "wbAnalyzeBtn", "wbSimRun"
+        "spareDx", "spareDy", "spareDz", "spareRadiusMm", "spareMatchSearch", "wbAnalyzeBtn"
       ];
       heatIds.forEach(function (id) {
         var el = $(id);
@@ -4589,19 +4627,25 @@
       });
     }
 
+
     function fmtNum(v) {
       if (v == null || v === "") return "";
       var n = Number(v);
       if (!isFinite(n)) return String(v);
-      return Math.round(n * 1000) / 1000;
+      var rounded = Math.round(n * 1000) / 1000;
+      try {
+        return rounded.toLocaleString(undefined, { maximumFractionDigits: 3 });
+      } catch (e) {
+        return String(rounded);
+      }
     }
 
     function wbStatusClass(status) {
       var s = String(status || "").toUpperCase();
-      if (s === "SUFFICIENT" || s === "SUITABLE") return "wb-st-ok";
-      if (s === "WARNING" || s.indexOf("WARNING") >= 0) return "wb-st-warn";
-      if (s === "DEFICIT") return "wb-st-deficit";
-      if (s.indexOf("INSUFFICIENT") >= 0 || s.indexOf("NOT VERIFIED") >= 0) return "wb-st-na";
+      if (s === "SUFFICIENT" || s === "SUITABLE" || s === "충족" || s === "充足" || s === "BDI") return "wb-st-ok";
+      if (s === "WARNING" || s.indexOf("WARNING") >= 0 || s === "주의" || s === "警告") return "wb-st-warn";
+      if (s === "DEFICIT" || s === "부족" || s === "缺口") return "wb-st-deficit";
+      if (s.indexOf("INSUFFICIENT") >= 0 || s.indexOf("NOT VERIFIED") >= 0 || s === "UNMATCHED") return "wb-st-na";
       return "wb-st-na";
     }
     function wbStatusLabel(status) {
@@ -4627,20 +4671,142 @@
       shell.appendChild(dash);
       return dash;
     }
-    function wbKpiChip(label, value, statusClass) {
-      return "<span class=\"wb-kpi-chip" + (statusClass ? " " + statusClass : "") + "\">"
-        + "<b>" + esc(value) + "</b><span>" + esc(label) + "</span></span>";
+    function wbKpiChip(kind, label, value, statusClass) {
+      return "<button type=\"button\" class=\"wb-kpi-chip" + (statusClass ? " " + statusClass : "")
+        + "\" data-kpi=\"" + esc(kind) + "\">"
+        + "<b>" + esc(value) + "</b><span>" + esc(label) + "</span></button>";
+    }
+    function renderWbKpiDetail(kind) {
+      var box = $("wbKpiDetail");
+      if (!box || !wbReport) return;
+      kind = kind || "";
+      if (!kind) { box.hidden = true; box.innerHTML = ""; return; }
+      box.hidden = false;
+      if (kind === "equipment") {
+        var rows = (wbReport.equipment || []).map(function (e) {
+          return "<tr><td>" + esc(e.tag || "") + "</td><td>" + esc(e.name || "") + "</td><td>"
+            + esc(e.constructionCode || "") + "</td><td>" + esc(e.floorId || "") + "</td><td>"
+            + esc(fmtNum(e.demandSlpm)) + "</td><td>" + esc(e.pocCount != null ? e.pocCount : "") + "</td></tr>";
+        }).join("");
+        box.innerHTML = "<h4 class=\"wb-subheading\">" + esc(t("wbEquipDetailTitle")) + "</h4>"
+          + "<div class=\"table-wrap\"><table class=\"wb-util-table spare-center-table\"><thead><tr>"
+          + "<th>" + esc(t("spareColEqpTag")) + "</th><th>" + esc(t("spareColEqpName")) + "</th>"
+          + "<th>" + esc(t("spareColCode")) + "</th><th>" + esc(t("wbColFloor")) + "</th>"
+          + "<th>" + esc(t("wbColDemand")) + "</th><th>" + esc(t("spareColEqpPoc")) + "</th>"
+          + "</tr></thead><tbody>" + (rows || "<tr><td colspan=\"6\">—</td></tr>") + "</tbody></table></div>";
+        return;
+      }
+      if (kind === "demand") {
+        var drows = (wbReport.demandLines || []).map(function (l) {
+          return "<tr><td>" + esc(l.objectName || "") + "</td><td>" + esc(l.tag || "") + "</td><td>"
+            + esc(l.floorId || "") + "</td><td>" + esc(l.utility || "") + "</td><td>"
+            + esc(l.equipPocName || "") + "</td><td>" + esc(fmtNum(l.equipSize)) + "</td><td>"
+            + esc(fmtNum(l.demandSlpm)) + "</td><td>" + esc(l.slpmTableMiss ? "MISS" : (l.slpmSource || "")) + "</td></tr>";
+        }).join("");
+        box.innerHTML = "<h4 class=\"wb-subheading\">" + esc(t("wbDemandDetailTitle")) + "</h4>"
+          + "<p class=\"hint\">" + esc(t("wbDemandDetailNote")) + "</p>"
+          + "<div class=\"table-wrap\"><table class=\"wb-util-table spare-center-table\"><thead><tr>"
+          + "<th>" + esc(t("spareColEqpName")) + "</th><th>" + esc(t("spareColEqpTag")) + "</th>"
+          + "<th>" + esc(t("wbColFloor")) + "</th><th>" + esc(t("wbColUtility")) + "</th>"
+          + "<th>" + esc(t("spareColEqpPoc")) + "</th><th>" + esc(t("wbColEquipSize")) + "</th>"
+          + "<th>SLPM</th><th>" + esc(t("wbDqSource")) + "</th>"
+          + "</tr></thead><tbody>" + (drows || "<tr><td colspan=\"8\">—</td></tr>") + "</tbody></table></div>";
+        return;
+      }
+      if (kind === "status" || kind === "sat") {
+        var urows = (wbReport.utilities || []).map(function (u) {
+          return "<tr class=\"" + wbStatusClass(u.status) + "\"><td>" + esc(u.utility || "") + "</td><td>"
+            + esc(u.floorId || "") + "</td><td>" + esc(fmtNum(u.demandSlpm)) + "</td><td>"
+            + esc(fmtNum(u.bdiEligibleSlpm)) + "</td><td>" + esc(fmtNum(u.satisfactionRatePct)) + "%</td><td>"
+            + "<span class=\"wb-status-pill " + wbStatusClass(u.status) + "\">" + esc(wbStatusLabel(u.status)) + "</span></td></tr>";
+        }).join("");
+        box.innerHTML = "<h4 class=\"wb-subheading\">" + esc(t("wbStatusDetailTitle")) + "</h4>"
+          + "<p class=\"hint\">" + esc(t("wbStatusDetailNote")) + "</p>"
+          + "<p class=\"hint\">" + esc(t("wbSatPct")) + ": <b>" + esc(fmtNum(wbReport.overallSatisfactionRatePct)) + "%</b></p>"
+          + "<div class=\"table-wrap\"><table class=\"wb-util-table spare-center-table\"><thead><tr>"
+          + "<th>" + esc(t("wbColUtility")) + "</th><th>" + esc(t("wbColFloor")) + "</th>"
+          + "<th>" + esc(t("wbColDemand")) + "</th><th>BDI SLPM</th><th>" + esc(t("wbColSat")) + "</th>"
+          + "<th>" + esc(t("wbColStatus")) + "</th>"
+          + "</tr></thead><tbody>" + (urows || "<tr><td colspan=\"6\">—</td></tr>") + "</tbody></table></div>";
+        return;
+      }
+      // spare / margin / deficit → util table focus
+      box.innerHTML = "<h4 class=\"wb-subheading\">" + esc(t("wbUtilTitle")) + "</h4>"
+        + "<p class=\"hint\">" + esc(t("wbStatusDetailNote")) + "</p>";
+      renderWbUtils(wbReport);
     }
     function renderWbKpis(data) {
       var box = $("wbKpis");
       if (!box || !data) return;
       box.innerHTML = ""
-        + wbKpiChip(t("wbKpiEquipment"), data.equipmentCount != null ? data.equipmentCount : "—")
-        + wbKpiChip(t("wbKpiDemand"), fmtNum(data.totalDemandSlpm))
-        + wbKpiChip(t("wbKpiSpare"), fmtNum(data.localSpareSlpm))
-        + wbKpiChip(t("wbKpiMargin"), fmtNum(data.supplyMarginSlpm), wbStatusClass(data.overallStatus))
-        + wbKpiChip(t("wbKpiDeficit"), data.deficitUtilityCount != null ? data.deficitUtilityCount : "—")
-        + wbKpiChip(t("wbKpiStatus"), wbStatusLabel(data.overallStatus), wbStatusClass(data.overallStatus));
+        + wbKpiChip("equipment", t("wbKpiEquipment"), data.equipmentCount != null ? data.equipmentCount : "—")
+        + wbKpiChip("demand", t("wbKpiDemand"), fmtNum(data.totalDemandSlpm))
+        + wbKpiChip("spare", t("wbKpiSpare"), fmtNum(data.localSpareSlpm))
+        + wbKpiChip("margin", t("wbKpiMargin"), fmtNum(data.supplyMarginSlpm), wbStatusClass(data.overallStatus))
+        + wbKpiChip("deficit", t("wbKpiDeficit"), data.deficitUtilityCount != null ? data.deficitUtilityCount : "—")
+        + wbKpiChip("sat", t("wbKpiSat"), fmtNum(data.overallSatisfactionRatePct) + "%", wbStatusClass(data.overallStatus))
+        + wbKpiChip("status", t("wbKpiStatus"), wbStatusLabel(data.overallStatus), wbStatusClass(data.overallStatus));
+      box.querySelectorAll(".wb-kpi-chip").forEach(function (btn) {
+        btn.onclick = function () { renderWbKpiDetail(btn.getAttribute("data-kpi") || ""); };
+      });
+    }
+
+    function renderWbAssignments(data) {
+      var wrap = $("wbFloorDetail");
+      var tbody = $("wbAssignRows");
+      if (!wrap || !tbody) return;
+      var list = (data && data.assignments) || [];
+      if (wbFloorFilter) {
+        list = list.filter(function (a) { return String(a.floorId || "") === String(wbFloorFilter); });
+      }
+      wrap.hidden = false;
+      tbody.innerHTML = "";
+      if (!list.length) {
+        tbody.innerHTML = "<tr><td colspan=\"14\">" + esc(t("wbNoAssign")) + "</td></tr>";
+        return;
+      }
+      list.forEach(function (a) {
+        var tr = document.createElement("tr");
+        tr.className = wbStatusClass(a.status);
+        tr.innerHTML = "<td>" + esc(a.objectName || "") + "</td>"
+          + "<td>" + esc(a.tag || "") + "</td>"
+          + "<td>" + esc(a.floorId || "") + "</td>"
+          + "<td>" + esc(a.utility || "") + "</td>"
+          + "<td>" + esc(a.equipPocName || "") + "</td>"
+          + "<td>" + esc(fmtNum(a.equipSize)) + "</td>"
+          + "<td>" + esc(fmtNum(a.equipSlpm)) + "</td>"
+          + "<td>" + esc(a.nozzleTag || a.nozzleName || "—") + "</td>"
+          + "<td>" + esc(a.nozzlePocId ? fmtNum(a.nozzleSize) : "—") + "</td>"
+          + "<td>" + esc(a.nozzlePocId ? fmtNum(a.nozzleSlpm) : "—") + "</td>"
+          + "<td>" + esc(a.bdiMatched ? "Y" : "N") + "</td>"
+          + "<td>" + esc(a.nozzlePocId ? fmtNum(a.distanceM) : "—") + "</td>"
+          + "<td><span class=\"wb-status-pill " + wbStatusClass(a.status) + "\">" + esc(a.status || "") + "</span></td>"
+          + "<td><button type=\"button\" class=\"ghost wb-alt-btn\" data-poc=\"" + esc(a.equipPocId || "") + "\">"
+          + esc(t("wbAltFromRow")) + "</button></td>";
+        tbody.appendChild(tr);
+      });
+      tbody.querySelectorAll(".wb-alt-btn").forEach(function (btn) {
+        btn.onclick = function () {
+          var pocId = btn.getAttribute("data-poc") || "";
+          var asg = ((data && data.assignments) || []).filter(function (x) {
+            return String(x.equipPocId || "") === String(pocId);
+          })[0];
+          wbSelectedDeficitKey = asg ? (String(asg.floorId || "") + "|" + String(asg.utility || "")) : "";
+          var alts = (asg && asg.alternatives) || [];
+          var box = $("wbRecPanel");
+          if (box) {
+            if (!alts.length) {
+              box.innerHTML = "<p class=\"hint\">" + esc(t("wbNoRec")) + "</p>"
+                + "<p class=\"hint\">" + esc(t("wbRecCriteria")) + "</p>";
+            } else {
+              wbRenderRecCards(box, asg.utility, asg.floorId, alts);
+            }
+            var recSec = box.closest(".wb-panel");
+            if (recSec && recSec.scrollIntoView) recSec.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          }
+          renderWbDeficits(data);
+        };
+      });
     }
     function renderWbFloors(data) {
       var box = $("wbFloorCards");
@@ -4658,7 +4824,8 @@
           + "<span class=\"wb-floor-meta\"><span>" + esc(t("wbFloorDemand")) + " "
           + esc(fmtNum(f.demandSlpm)) + "</span><span>" + esc(t("wbFloorSpare")) + " "
           + esc(fmtNum(f.localSpareSlpm)) + "</span><span>" + esc(t("wbFloorMargin")) + " "
-          + esc(fmtNum(f.marginSlpm)) + "</span></span>"
+          + esc(fmtNum(f.marginSlpm)) + "</span><span>" + esc(t("wbSatPct")) + " "
+          + esc(fmtNum(f.satisfactionRatePct)) + "%</span></span>"
           + "<span class=\"wb-status-pill " + wbStatusClass(f.status) + "\">"
           + esc(wbStatusLabel(f.status)) + "</span></button>";
       });
@@ -4668,8 +4835,11 @@
           var next = btn.getAttribute("data-floor") || "";
           wbFloorFilter = (wbFloorFilter === next) ? "" : next;
           renderWbFiltered();
+          var det = $("wbFloorDetail");
+          if (det && det.scrollIntoView) det.scrollIntoView({ block: "nearest", behavior: "smooth" });
         };
       });
+      renderWbAssignments(data);
     }
     function wbFilteredDeficits(data) {
       var list = (data && data.deficits) || [];
@@ -4703,6 +4873,7 @@
           + "<span>Δ " + esc(fmtNum(d.deficitSlpm)) + " SLPM</span>"
           + "<span>" + esc(t("wbKpiDemand")) + " " + esc(fmtNum(d.demandSlpm)) + "</span>"
           + "<span>" + esc(t("wbColSpare")) + " " + esc(fmtNum(d.availableSpareSlpm)) + "</span>"
+          + "<span>" + esc(t("wbSatPct")) + " " + esc(fmtNum(d.satisfactionRatePct)) + "%</span>"
           + "</div>"
           + "<button type=\"button\" class=\"ghost wb-find-alt\" data-def=\"" + esc(key) + "\">"
           + esc(t("wbFindAlt")) + "</button></div>";
@@ -4756,49 +4927,53 @@
     }
     function wbFindRecByKey(key) {
       if (!wbReport || !key) return null;
+      function scan(list) {
+        for (var j = 0; j < list.length; j++) {
+          if (wbRecKey(list[j]) === key) return list[j];
+        }
+        return null;
+      }
       var defs = wbReport.deficits || [];
       for (var i = 0; i < defs.length; i++) {
-        var recs = defs[i].recommendations || [];
-        for (var j = 0; j < recs.length; j++) {
-          if (wbRecKey(recs[j]) === key) return recs[j];
-        }
+        var hit = scan(defs[i].recommendations || []);
+        if (hit) return hit;
+      }
+      var utils = wbReport.utilities || [];
+      for (var u = 0; u < utils.length; u++) {
+        hit = scan(utils[u].recommendations || []);
+        if (hit) return hit;
+      }
+      var asgs = wbReport.assignments || [];
+      for (var a = 0; a < asgs.length; a++) {
+        hit = scan(asgs[a].alternatives || []);
+        if (hit) return hit;
       }
       return null;
     }
-    function renderWbRecs(data) {
-      var box = $("wbRecPanel");
+    function wbRenderRecCards(box, utility, floorId, recs) {
       if (!box) return;
-      var selected = wbSelectedDeficit(data);
-      if (!selected) {
-        box.innerHTML = "<p class=\"hint\">" + esc(t("wbSelectDeficit")) + "</p>";
-        return;
-      }
-      var recs = selected.recommendations || [];
-      if (!recs.length) {
-        box.innerHTML = "<p class=\"hint\">" + esc(t("wbNoRec")) + "</p>";
-        return;
-      }
-      var html = "<p class=\"wb-rec-focus\">" + esc(selected.utility || "") + " · "
-        + esc(selected.floorId || "") + "</p><div class=\"wb-rec-cards\">";
+      var html = "<p class=\"wb-rec-focus\">" + esc(utility || "") + " · "
+        + esc(floorId || "") + "</p><div class=\"wb-rec-cards\">";
       recs.forEach(function (r) {
         var key = wbRecKey(r);
         var inCompare = wbCompareSet.indexOf(key) >= 0;
-        var on = wbSelectedRecKey === key || (wbSimConnectRec && wbRecKey(wbSimConnectRec) === key);
+        var on = wbSelectedRecKey === key;
         html += "<article class=\"wb-rec-card" + (on ? " on" : "") + "\" data-rec=\"" + esc(key) + "\">"
           + "<div class=\"wb-rec-top\">"
           + "<span class=\"wb-rec-rank\">#" + esc(r.rank != null ? r.rank : "") + "</span>"
           + "<strong class=\"wb-rec-id\">" + esc(r.nozzleTag || r.nozzleName || r.nozzlePocId || "") + "</strong>"
           + "<span class=\"wb-status-pill " + wbEligClass(r.status) + "\">" + esc(r.status || "—") + "</span>"
+          + (r.bdiMatched ? " <span class=\"wb-status-pill wb-st-ok\">BDI</span>" : "")
           + "</div>"
           + "<div class=\"wb-rec-grid\">"
           + "<span><em>" + esc(t("wbColUtility")) + "</em>" + esc(r.utility || "") + "</span>"
           + "<span><em>" + esc(t("wbColFloor")) + "</em>" + esc(r.floorId || "") + "</span>"
           + "<span><em>" + esc(t("wbRecDist")) + "</em>" + esc(fmtNum(r.distanceM)) + "</span>"
+          + "<span><em>" + esc(t("wbColNozSize")) + "</em>" + esc(fmtNum(r.nozzleSize)) + "</span>"
+          + "<span><em>" + esc(t("wbColEquipSize")) + "</em>" + esc(fmtNum(r.equipSize)) + "</span>"
           + "<span><em>" + esc(t("wbRecCap")) + "</em>" + esc(fmtNum(r.capacitySlpm)) + "</span>"
           + "<span><em>" + esc(t("wbRecRequired")) + "</em>" + esc(fmtNum(r.requiredSlpm)) + "</span>"
-          + "<span><em>" + esc(t("wbRecRemain")) + "</em>" + esc(fmtNum(r.remainingAfterAllocSlpm)) + "</span>"
           + "<span><em>" + esc(t("wbRecScore")) + "</em>" + esc(r.score != null ? r.score : "") + "</span>"
-          + "<span><em>" + esc(t("wbRecElig")) + "</em>" + esc(r.status || "") + "</span>"
           + "</div>";
         if (r.why && r.why.length) {
           html += "<ul class=\"wb-rec-why\">";
@@ -4812,8 +4987,6 @@
           + "<input type=\"checkbox\" class=\"wb-act-compare\" data-rec=\"" + esc(key) + "\""
           + (inCompare ? " checked" : "") + " /> "
           + esc(t("wbCompare")) + "</label>"
-          + "<button type=\"button\" class=\"ghost wb-act\" data-act=\"sim\" data-rec=\"" + esc(key) + "\">"
-          + esc(t("wbSimConnect")) + "</button>"
           + "</div></article>";
       });
       html += "</div>";
@@ -4822,27 +4995,13 @@
         btn.addEventListener("click", function (e) {
           e.stopPropagation();
           var k = btn.getAttribute("data-rec") || "";
-          var act = btn.getAttribute("data-act");
-          var rec = wbFindRecByKey(k);
-          if (!rec) return;
-          if (act === "view") {
-            wbSelectedRecKey = k;
-            wbMapNeedsDraw = true;
-            renderWbCompareMatrix();
-            drawWbFloorMap(true);
-            var mapSec = $("wbMapSection");
-            if (mapSec && mapSec.scrollIntoView) mapSec.scrollIntoView({ block: "nearest", behavior: "smooth" });
-            renderWbRecs(wbReport);
-          } else if (act === "sim") {
-            wbSimConnectRec = rec;
-            wbSelectedRecKey = k;
-            wbMapNeedsDraw = true;
-            drawWbFloorMap(true);
-            renderWbRecs(wbReport);
-            if ($("wbStatus")) $("wbStatus").textContent = t("wbSimConnect") + " · " + t("wbNoApplyNote");
-            var mapSec2 = $("wbMapSection");
-            if (mapSec2 && mapSec2.scrollIntoView) mapSec2.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          wbSelectedRecKey = k;
+          var det = $("wbFloorDetail");
+          if (det) {
+            det.hidden = false;
+            if (det.scrollIntoView) det.scrollIntoView({ block: "nearest", behavior: "smooth" });
           }
+          wbRenderRecCards(box, utility, floorId, recs);
         });
       });
       box.querySelectorAll(".wb-act-compare").forEach(function (cb) {
@@ -4863,10 +5022,27 @@
             wbCompareSet.splice(idx, 1);
           }
           renderWbCompareMatrix();
-          var cmp = $("wbCompareSection");
-          if (cb.checked && cmp && cmp.scrollIntoView) cmp.scrollIntoView({ block: "nearest", behavior: "smooth" });
         });
       });
+    }
+    function renderWbRecs(data) {
+      var box = $("wbRecPanel");
+      if (!box) return;
+      var selected = wbSelectedDeficit(data);
+      if (!selected) {
+        box.innerHTML = "<p class=\"hint\">" + esc(t("wbSelectDeficit")) + "</p>"
+          + "<p class=\"hint\">" + esc(t("wbRecCriteria")) + "</p>";
+        return;
+      }
+      var recs = selected.recommendations || [];
+      if (!recs.length) {
+        box.innerHTML = "<p class=\"hint\">" + esc(t("wbNoRec")) + "</p>"
+          + "<p class=\"hint\">" + esc(t("wbRecCriteria")) + "</p>"
+          + "<p class=\"hint\">potentialSpareCount=" + esc(selected.potentialSpareCount != null ? selected.potentialSpareCount : "—")
+          + " · " + esc(selected.recommendationStatus || "") + "</p>";
+        return;
+      }
+      wbRenderRecCards(box, selected.utility, selected.floorId, recs);
     }
     function renderWbCompareMatrix() {
       var box = $("wbCompareMatrix");
@@ -5152,6 +5328,7 @@
           + "<td>" + esc(fmtNum(u.demandSlpm)) + "</td>"
           + "<td>" + esc(fmtNum(u.localSpareSlpm)) + "</td>"
           + "<td>" + esc(fmtNum(u.marginSlpm)) + "</td>"
+          + "<td>" + esc(fmtNum(u.satisfactionRatePct)) + "%</td>"
           + "<td><span class=\"wb-status-pill " + wbStatusClass(u.status) + "\">"
           + esc(wbStatusLabel(u.status)) + "</span></td>";
         tbody.appendChild(tr);
@@ -5166,9 +5343,6 @@
       renderWbCompareMatrix();
       renderWbEquipment(wbReport);
       renderWbQuality(wbReport);
-      renderWbSimPanel();
-      wbMapNeedsDraw = true;
-      drawWbFloorMap(true);
     }
     function wbSetEmptyVisible(show) {
       var empty = $("wbEmptyState");
@@ -5188,6 +5362,12 @@
     }
     /** Phase 1 UI prototype only — production path never uses this unless localStorage.wbUiMock=1 */
     function wbBuildMockReport() {
+      var rec = {
+        rank: 1, nozzleTag: "MOCK-NOZ-01", nozzleName: "Mock Nozzle", nozzlePocId: "00000000-0000-0000-0000-000000000001",
+        utility: "CDA", floorId: "1F", distanceM: 12.4, capacitySlpm: 60, requiredSlpm: 70,
+        remainingAfterAllocSlpm: 0, nozzleSize: 50, equipSize: 25, bdiMatched: true,
+        score: 88, status: "Suitable", why: ["BDI", "UT mapping / compatibility", "MOCK"]
+      };
       return {
         equipmentCount: 2,
         totalDemandSlpm: 120,
@@ -5195,33 +5375,40 @@
         supplyMarginSlpm: -40,
         deficitUtilityCount: 1,
         overallStatus: "DEFICIT",
+        overallSatisfactionRatePct: 40,
         floors: [
-          { floorId: "1F", demandSlpm: 70, localSpareSlpm: 50, marginSlpm: -20, status: "DEFICIT" },
-          { floorId: "2F", demandSlpm: 50, localSpareSlpm: 30, marginSlpm: -20, status: "WARNING" }
+          { floorId: "1F", demandSlpm: 70, localSpareSlpm: 50, marginSlpm: -20, satisfactionRatePct: 40, status: "DEFICIT" },
+          { floorId: "2F", demandSlpm: 50, localSpareSlpm: 30, marginSlpm: -20, satisfactionRatePct: 0, status: "WARNING" }
         ],
         deficits: [
-          { floorId: "1F", utility: "CDA", demandSlpm: 70, localSpareSlpm: 50, marginSlpm: -20, status: "DEFICIT" }
-        ],
-        recommendations: [
           {
-            rank: 1, nozzleName: "MOCK-NOZ-01", utility: "CDA", floorId: "1F",
-            distanceM: 12.4, availableCapacitySlpm: 60, requiredCapacitySlpm: 70,
-            remainingAfterAllocSlpm: -10, score: 0.72, eligibility: "ELIGIBLE",
-            reasons: ["MOCK · UI prototype only"]
+            floorId: "1F", utility: "CDA", demandSlpm: 70, availableSpareSlpm: 50, deficitSlpm: 42,
+            satisfactionRatePct: 40, potentialSpareCount: 3, recommendationStatus: "CANDIDATES_READY",
+            recommendations: [rec]
           }
         ],
         utilities: [
-          { utility: "CDA", floorId: "1F", demandSlpm: 70, localSpareSlpm: 50, marginSlpm: -20, status: "DEFICIT" },
-          { utility: "N2", floorId: "2F", demandSlpm: 50, localSpareSlpm: 30, marginSlpm: -20, status: "WARNING" }
+          { utility: "CDA", floorId: "1F", demandSlpm: 70, localSpareSlpm: 50, marginSlpm: -20, satisfactionRatePct: 40, bdiEligibleSlpm: 28, status: "DEFICIT", recommendations: [rec] },
+          { utility: "N2", floorId: "2F", demandSlpm: 50, localSpareSlpm: 30, marginSlpm: -20, satisfactionRatePct: 0, bdiEligibleSlpm: 0, status: "WARNING", recommendations: [] }
         ],
         equipment: [
-          { tag: "EQ-MOCK-1", objectName: "Mock Tool", constructionCode: "BDI-M", floorId: "1F", demandSlpm: 70, pocName: "POC1" }
+          { tag: "EQ-MOCK-1", name: "Mock Tool", constructionCode: "BDI-M", floorId: "1F", demandSlpm: 70, pocCount: 1 }
         ],
-        mapPoints: [],
+        demandLines: [
+          { tag: "EQ-MOCK-1", objectName: "Mock Tool", floorId: "1F", utility: "CDA", equipPocName: "POC1", equipSize: 25, demandSlpm: 70, slpmSource: "SlpmTables.json", slpmTableMiss: false }
+        ],
+        assignments: [
+          {
+            tag: "EQ-MOCK-1", objectName: "Mock Tool", floorId: "1F", utility: "CDA", equipPocId: "poc1",
+            equipPocName: "POC1", equipSize: 25, equipSlpm: 70, nozzleTag: "MOCK-NOZ-01", nozzleName: "Mock Nozzle",
+            nozzleSize: 50, nozzleSlpm: 60, bdiMatched: true, distanceM: 12.4, status: "BDI",
+            alternatives: [rec]
+          }
+        ],
         dataQuality: {
           floorAssignment: "ESTIMATED", demandConversion: "ESTIMATED", spareCapacity: "LOCAL",
           systemSupply: "N/A", distanceKind: "EUCLIDEAN", unit: "SLPM",
-          sizeToSlpmSource: "SlpmFlowConfig", notes: ["MOCK DATA — not from GraphCache"], warnings: []
+          sizeToSlpmSource: "SlpmFlowConfig", notes: ["MOCK DATA"], warnings: []
         },
         _wbMock: true
       };
@@ -5693,35 +5880,13 @@
     }
     wbSetEmptyVisible(!$("wbDashboard") || $("wbDashboard").hidden);
     wbSetMockBadge(false);
-    if ($("wbSimRun")) $("wbSimRun").onclick = runWbSimulation;
+    // what-if removed
     if ($("wbCompareClear")) $("wbCompareClear").onclick = function () {
       wbCompareSet = [];
       renderWbCompareMatrix();
       if (wbReport) renderWbRecs(wbReport);
     };
-    if ($("wbFloorMap")) {
-      $("wbFloorMap").addEventListener("click", wbHitMap);
-      window.addEventListener("resize", function () {
-        if (wbReport && $("wbDashboard") && !$("wbDashboard").hidden) {
-          wbMapNeedsDraw = true;
-          drawWbFloorMap(true);
-        }
-      });
-    }
-    if ($("wbTwinLink")) {
-      $("wbTwinLink").addEventListener("click", function (e) {
-        e.preventDefault();
-        var focus = wbSimConnectRec || wbFindRecByKey(wbSelectedRecKey);
-        var pocId = focus && focus.nozzlePocId != null ? String(focus.nozzlePocId) : "";
-        if (!pocId && $("wbStatus")) $("wbStatus").textContent = t("wbTwinNoSelection");
-        else if ($("wbStatus")) $("wbStatus").textContent = t("wbTwinFocusPending");
-        if (typeof switchTab === "function") switchTab("twin");
-        ensureTwinWorkbench().then(function (wb) {
-          if (!wb || !pocId || typeof wb.focusWorkbenchPoc !== "function") return;
-          return wb.focusWorkbenchPoc(pocId);
-        });
-      });
-    }
+    // Floor map / Twin Open / What-if Before-After removed from Workbench
     if ($("spareMatchBtn")) $("spareMatchBtn").onclick = runSpareMatch;
     if ($("spareMatchSearch")) $("spareMatchSearch").addEventListener("input", function () {
       renderSpareMatchRows(spareMatchRowsCache);

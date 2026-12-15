@@ -1371,6 +1371,7 @@ namespace PocTrace.Web
                 supplyMarginSlpm = report.SupplyMarginSlpm,
                 deficitUtilityCount = report.DeficitUtilityCount,
                 overallStatus = report.OverallStatusText,
+                overallSatisfactionRatePct = report.OverallSatisfactionRatePct,
                 warnings = report.Warnings,
                 dataQuality = report.DataQuality == null ? null : new
                 {
@@ -1410,6 +1411,45 @@ namespace PocTrace.Web
                     pocCount = e.PocCount,
                     demandSlpm = e.DemandSlpm
                 }).ToList(),
+                demandLines = (report.DemandLines ?? new List<WorkbenchDemandLine>()).Select(l => new
+                {
+                    equipmentId = l.EquipmentId.ToString("D"),
+                    tag = l.Tag,
+                    objectName = l.ObjectName,
+                    constructionCode = l.ConstructionCode,
+                    floorId = l.FloorId,
+                    equipPocId = l.EquipPocId.ToString("D"),
+                    equipPocName = l.EquipPocName,
+                    utility = l.Utility,
+                    equipSize = l.EquipSize,
+                    demandSlpm = l.DemandSlpm,
+                    slpmSource = l.SlpmSource,
+                    slpmTableMiss = l.SlpmTableMiss
+                }).ToList(),
+                assignments = (report.Assignments ?? new List<WorkbenchAssignmentRow>()).Select(a => new
+                {
+                    equipmentId = a.EquipmentId.ToString("D"),
+                    tag = a.Tag,
+                    objectName = a.ObjectName,
+                    constructionCode = a.ConstructionCode,
+                    floorId = a.FloorId,
+                    utility = a.Utility,
+                    equipPocId = a.EquipPocId.ToString("D"),
+                    equipPocName = a.EquipPocName,
+                    equipSize = a.EquipSize,
+                    equipSlpm = a.EquipSlpm,
+                    nozzlePocId = a.NozzlePocId == Guid.Empty ? null : a.NozzlePocId.ToString("D"),
+                    nozzleTag = a.NozzleTag,
+                    nozzleName = a.NozzleName,
+                    nozzleSize = a.NozzleSize,
+                    nozzleSlpm = a.NozzleSlpm,
+                    bdiMatched = a.BdiMatched,
+                    utMapped = a.UtMapped,
+                    distanceM = a.DistanceM,
+                    sizeCapacitySlots = a.SizeCapacitySlots,
+                    status = a.Status,
+                    alternatives = (a.Alternatives ?? new List<WorkbenchRecommendation>()).Select(MapRec).ToList()
+                }).ToList(),
                 floors = report.Floors.Select(f => new
                 {
                     floorId = f.FloorId,
@@ -1419,6 +1459,7 @@ namespace PocTrace.Web
                     localConnectedSlpm = f.LocalConnectedSlpm,
                     marginSlpm = f.MarginSlpm,
                     utilizationRatio = f.UtilizationRatio,
+                    satisfactionRatePct = f.SatisfactionRatePct,
                     affectedUtilityCount = f.AffectedUtilityCount,
                     status = f.StatusText,
                     hasUncertainFloorPoints = f.HasUncertainFloorPoints
@@ -1434,6 +1475,8 @@ namespace PocTrace.Web
                     remainingSpareSlpm = u.RemainingSpareSlpm,
                     deficitSlpm = u.DeficitSlpm,
                     marginSlpm = u.MarginSlpm,
+                    satisfactionRatePct = u.SatisfactionRatePct,
+                    bdiEligibleSlpm = u.BdiEligibleSlpm,
                     status = u.StatusText,
                     spareCandidateCount = u.SpareCandidateCount,
                     recommendations = u.Recommendations.Select(MapRec).ToList()
@@ -1445,6 +1488,7 @@ namespace PocTrace.Web
                     demandSlpm = d.DemandSlpm,
                     availableSpareSlpm = d.AvailableSpareSlpm,
                     deficitSlpm = d.DeficitSlpm,
+                    satisfactionRatePct = d.SatisfactionRatePct,
                     affectedEquipmentCount = d.AffectedEquipmentCount,
                     potentialSpareCount = d.PotentialSpareCount,
                     recommendationStatus = d.RecommendationStatus,
@@ -1469,6 +1513,9 @@ namespace PocTrace.Web
                 capacitySlpm = r.CapacitySlpm,
                 requiredSlpm = r.RequiredSlpm,
                 remainingAfterAllocSlpm = r.RemainingAfterAllocSlpm,
+                nozzleSize = r.NozzleSize,
+                equipSize = r.EquipSize,
+                bdiMatched = r.BdiMatched,
                 capacityVerified = r.CapacityVerified,
                 capacityNote = r.CapacityNote,
                 status = r.Status,

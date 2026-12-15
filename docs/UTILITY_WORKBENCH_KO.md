@@ -31,14 +31,16 @@
 
 기존 spare 자격·UT 호환·반경/BDI 유지. Top 3, 시나리오 내 용량 예약(DB 미기록). 거리는 3D 직선(배관 경로 길이 아님).
 
-## Phase 1 UX · Phase 7–10 마무리
+## UI (VOC 반영)
 
-- 스펙: `docs/UTILITY_INTELLIGENCE_UX_SPEC.md` · 릴리즈: `docs/UTILITY_INTELLIGENCE_RELEASE_NOTES_KO.md`
-- 검색: `#wbSearch` · Empty: `#wbEmptyState` · Mock: `localStorage.wbUiMock=1`
-- Rec/Compare: APPLY 없음 · Compare 최대 3
-- Map: Canvas 2D · Open Twin → 기존 Twin + POC 강조 시도
-- What-if: ΔXYZ 재분석 · Matching what-if와 분리 · SIMULATED only
-- Matching 상세: `#spareMatchDetail` (동일 Equipment ID)
+- 스펙/릴리즈: `UTILITY_INTELLIGENCE_UX_SPEC.md` · `UTILITY_INTELLIGENCE_RELEASE_NOTES_KO.md`
+- What-if Before/After · Floor map(2D) **제거** (설비 이동·맵 비업무)
+- 표시 문구: 설정 언어(ko/zh)
+- Overall Status: **층×UT 전부 BDI 만족**일 때만 충족(총합 여유 아님) · 만족율%
+- KPI 클릭: 설비 목록 / Size→SLPM 수요 상세(천단위 콤마) / 층×UT 상태
+- Floor: 설비 ObjectName–POC(size,SLPM)–노즐(size,SLPM) 할당 표 · 대안 찾기
+- Find Alternative: 전 층 + UT 매핑(BIM↔5D) + SizeCapacity · 동일 floor|UT 키만 보던 버그 수정
+- Matching 상세 표(`#spareMatchDetail`) 유지 · Workbench는 동일 규칙 요약 제공
 
 ## UI (Parts 10–16)
 
