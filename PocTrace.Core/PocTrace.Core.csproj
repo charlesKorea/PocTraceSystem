@@ -83,6 +83,13 @@
     <Compile Include="Engine\SpareNozzle\SlpmFlowConfig.cs" />
     <Compile Include="Engine\SpareNozzle\FloorBandConfig.cs" />
     <Compile Include="Engine\SpareNozzle\UtilityWorkbenchModels.cs" />
+    <Compile Include="Engine\SpareNozzle\WorkbenchAnalysisSupport.cs" />
+    <Compile Include="Engine\SpareNozzle\EquipmentDiscoveryService.cs" />
+    <Compile Include="Engine\SpareNozzle\FloorClassificationService.cs" />
+    <Compile Include="Engine\SpareNozzle\UtilityDemandAnalysisService.cs" />
+    <Compile Include="Engine\SpareNozzle\UtilitySupplyAnalysisService.cs" />
+    <Compile Include="Engine\SpareNozzle\UtilityBalanceAnalysisService.cs" />
+    <Compile Include="Engine\SpareNozzle\UtilityNozzleRecommendationService.cs" />
     <Compile Include="Engine\SpareNozzle\UtilityWorkbenchAnalyzer.cs" />
     <Compile Include="Engine\SpareNozzle\NearestSpareNozzleMatcher.cs" />
     <Compile Include="Engine\SpareNozzle\SpareNozzleExcelReport.cs" />

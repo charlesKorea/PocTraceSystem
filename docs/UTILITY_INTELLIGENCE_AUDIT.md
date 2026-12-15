@@ -70,7 +70,7 @@ Hitmap(`#panel-spare-heatmap`)은 **x2_m만**. Matching/Workbench는 **x1/x2/x2_
 | `SpareNozzleRules` | `SpareNozzleRules.cs` | spare 자격·UT·거리·SizeCapacity |
 | `SlpmFlowConfig` | `SlpmFlowConfig.cs` | Size→SLPM · margin · Admin JSON |
 | `FloorBandConfig` | `FloorBandConfig.cs` | Z밴드 층 · **ESTIMATED** |
-| `UtilityWorkbenchAnalyzer` | `UtilityWorkbenchAnalyzer.cs` | 선행 통합 분석기 (Phase 2–6 분리 대상) |
+| `UtilityWorkbenchAnalyzer` | `UtilityWorkbenchAnalyzer.cs` | Phase 2–6 façade (서비스 조합) |
 | `SpareNozzleExcel/HtmlReport` | 보고 | Matching 전용 |
 | TwinSceneBuilder | Twin | Scene/spaces |
 | `NozzleStartResolver` | ReverseTrace | **Spare에 재사용 금지** |
@@ -165,7 +165,7 @@ InstanceId, OwnerId, Outlet, ReferenceTag, Tag, PocName, Size, UtilityName, Util
 | Size→SLPM을 실수요로 오인 | 잘못된 SUFFICIENT | ESTIMATED / DATA INSUFFICIENT 강제 |
 | 노즐 SLPM 합 = 계통 공급 | 과대 공급 판정 | `LOCAL_NOZZLE_CAPACITY` 고정 문구 |
 | Z밴드 ≠ 실제 층 | 층 KPI 오류 | FloorBands 설정 + UNKNOWN |
-| WorkbenchAnalyzer 단일 거대 클래스 | Phase 위반·테스트 어려움 | Phase 2–6에서 서비스 분리 |
+| WorkbenchAnalyzer 단일 거대 클래스 | Phase 위반·테스트 어려움 | Phase 2–6에서 서비스 분리 **완료** |
 | 선행 UI가 Phase 순서 앞섬 | 리팩터 비용 | Phase 1은 **시각·IA 정리**, 로직은 단계 게이트 |
 | GraphCache 전체 POC 스캔 | VDI 성능 | 인덱스/캐시 세션 재사용 · map 상한 |
 | Matching 규칙 변경 | 회귀 | Rules 변경은 문서+승인 |
@@ -178,12 +178,12 @@ InstanceId, OwnerId, Outlet, ReferenceTag, Tag, PocName, Size, UtilityName, Util
 | Phase | 목표 | 현재 상태 | Phase 진입 시 원칙 |
 |-------|------|-----------|-------------------|
 | **0** | Audit | **본 문서** | 코드 변경 없음 |
-| **1** | UX shell only | `#wbShell` 존재 | Matching API 유지 · mock 분리 · UX_SPEC |
-| **2** | Equipment + floor | Analyzer에 내장 | `EquipmentDiscovery` / `FloorClassification` 분리 · 테스트 |
-| **3** | Demand | Size→SLPM 집계 | `UtilityDemandAnalysisService` · 실수요 아님 명시 |
-| **4** | Supply | local spare/connected | `UtilitySupplyAnalysisService` · upstream UNAVAILABLE |
-| **5** | Balance + deficit | floors/deficits UI | `UtilityBalanceAnalysisService` · 상태 4종 |
-| **6** | Recommend | Top3 in Analyzer | `UtilityNozzleRecommendationService` · Matcher 규칙 재사용 |
+| **1** | UX shell only | **완료** | Matching API 유지 · mock 분리 · UX_SPEC |
+| **2** | Equipment + floor | **분리됨** | `EquipmentDiscoveryService` / `FloorClassificationService` |
+| **3** | Demand | **분리됨** | `UtilityDemandAnalysisService` · 실수요 아님 명시 |
+| **4** | Supply | **분리됨** | `UtilitySupplyAnalysisService` · upstream UNAVAILABLE |
+| **5** | Balance + deficit | **분리됨** | `UtilityBalanceAnalysisService` · 상태 4종 |
+| **6** | Recommend | **분리됨** | `UtilityNozzleRecommendationService` · Matcher 규칙 재사용 |
 | **7** | Rec UI compare | **완료(UI)** | APPLY 없음 · Compare 행렬 보강 |
 | **8** | Map / Twin | **완료(UI)** | 2D map + Twin POC 강조 시도 · 신엔진 금지 |
 | **9** | What-if | **완료(UI)** | Matching what-if 유지 · 시뮬 read-only |
@@ -230,11 +230,13 @@ UtilityIntelligencePage (#panel-what-if / #wbShell)
 - `docs/UTILITY_INTELLIGENCE_UX_SPEC.md` (신규)
 - `.cursor/rules/web-portal-ui.mdc` (필요 시)
 
-### Phase 2–6 (예상)
-- `PocTrace.Core/Engine/SpareNozzle/*` (서비스 분리 · **csproj Compile Include**)
-- 가능하면 `UtilityWorkbenchAnalyzer` thin façade
-- `PortalService.cs` / `PortalServer.cs` (계약 안정 유지)
-- 단위 테스트 프로젝트(없으면 Core 내 테스트 전략 문서화)
+### Phase 2–6 (완료 · 코드)
+- `EquipmentDiscoveryService` · `FloorClassificationService`
+- `UtilityDemandAnalysisService` · `UtilitySupplyAnalysisService`
+- `UtilityBalanceAnalysisService` · `UtilityNozzleRecommendationService`
+- `WorkbenchAnalysisSupport` · `UtilityWorkbenchAnalyzer` façade
+- 문서: `docs/UTILITY_INTELLIGENCE_PHASE2_6_KO.md`
+- PortalService 계약 유지 · Release/SVDI **미검증**
 
 ### Phase 7–10 (완료 · UI/문서)
 - Rec/Compare · Map/Twin focus · What-if ΔXYZ · RELEASE_NOTES
@@ -256,12 +258,6 @@ Equipment Tag/Code, POC UT/Size/XYZ/Outlet/BDI, spare rules, UT compatibility, S
 ### Missing / estimated
 Official floor, BIM group membership, true demand flow, upstream supply, residual capacity field, pipe route length.
 
-### Safest plan
-1. **승인 후 Phase 1**: UX_SPEC + UI 구조 정리(로직 변경 최소).  
-2. Phase 2–6: Analyzer를 서비스로 분리하며 테스트·신뢰도 라벨 강화.  
-3. Phase 7–9: 기존 UI/맵/시뮬 다듬기.  
-4. Phase 10: 품질·문서·SVDI 미검증 명시.
-
-### Phase 0 STOP
-**애플리케이션 코드는 변경하지 않았다.**  
-**Phase 1은 명시적 승인 후에만 시작한다.**
+### Status (main 반영 후)
+Phase 0–10 코드·문서 반영 완료. SVDI·Release 빌드 **미검증**.  
+상세: `docs/UTILITY_INTELLIGENCE_RELEASE_NOTES_KO.md`.

@@ -15,6 +15,7 @@
 | `UTILITY_WORKBENCH_KO.md` | Utility Intelligence Workbench (Matching 위 분석 레이어) |
 | `UTILITY_INTELLIGENCE_AUDIT.md` | Utility Intelligence Phase 0 기술 감사 (데이터·위험·단계 계획) |
 | `UTILITY_INTELLIGENCE_UX_SPEC.md` | Utility Intelligence Phase 1 UX 스펙 (IA·와이어·상태·mock 분리) |
+| `UTILITY_INTELLIGENCE_PHASE2_6_KO.md` | Phase 2–6 Core 서비스 분리·테스트 전략 |
 | `UTILITY_INTELLIGENCE_RELEASE_NOTES_KO.md` | Phase 0–10 릴리즈 노트·한계·SVDI 체크 |
 | `DIGITAL_TWIN_FEASIBILITY_KO.md` | Digital Twin 설계서 ↔ 현재 코드 난이도·가능·오프라인 반입 |
 | `UPGRADE_IDEAS_10_DESIGN_KO.md` | Claude 업그레이드 아이디어 10가지 — 반영 가능 분석·설계 |
