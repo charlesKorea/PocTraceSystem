@@ -677,10 +677,11 @@
                     <tr>
                       <th data-sort-col="0" data-i18n="spareColEqpTag">Tag</th>
                       <th data-sort-col="1" data-i18n="spareColEqpName">Object Name</th>
-                      <th data-sort-col="2" data-i18n="spareColCode">건설코드</th>
-                      <th data-sort-col="3" data-i18n="wbColFloor">Floor</th>
-                      <th data-sort-col="4" data-i18n="wbColDemand">Demand</th>
-                      <th data-sort-col="5" data-i18n="spareColEqpPoc">POC</th>
+                      <th data-sort-col="2" data-i18n="wbColEquipInstanceId">설비 InstanceId</th>
+                      <th data-sort-col="3" data-i18n="spareColCode">건설코드</th>
+                      <th data-sort-col="4" data-i18n="wbColFloor">Floor</th>
+                      <th data-sort-col="5" data-i18n="wbColDemand">Demand</th>
+                      <th data-sort-col="6" data-i18n="spareColEqpPoc">POC</th>
                     </tr>
                   </thead>
                   <tbody id="wbEqRows"></tbody>
@@ -1184,6 +1185,7 @@
         wbColDemandSlpm: "수요SLPM",
         wbColUtSizePoc: "UT×Size POC수",
         wbColEquipPocId: "설비POC InstanceId",
+        wbColEquipInstanceId: "설비 InstanceId",
         wbColMappedOx: "노즐맵핑",
         wbColEquipPocCnt: "설비POC수량",
         wbColCodeNoz: "코드지정노즐수",
@@ -1721,6 +1723,7 @@
         wbColDemandSlpm: "需求SLPM",
         wbColUtSizePoc: "UT×Size POC数",
         wbColEquipPocId: "设备POC InstanceId",
+        wbColEquipInstanceId: "设备 InstanceId",
         wbColMappedOx: "喷嘴映射",
         wbColEquipPocCnt: "设备POC数",
         wbColCodeNoz: "带建设码喷嘴",
@@ -4717,12 +4720,177 @@
         + ("0" + (d.getMonth() + 1)).slice(-2)
         + ("0" + d.getDate()).slice(-2);
       var base = "nozzle_matching_" + wbEquipCodeForFile() + "_" + wbLicUser().replace(/\s+/g, "_") + "_" + yymmdd;
-      return suffix ? (base + "_" + suffix + ".xls") : (base + ".xls");
+      return suffix ? (base + "_" + suffix + ".xlsx") : (base + ".xlsx");
+    }
+    /** CRC-32 for store-method ZIP (OOXML xlsx). */
+    function wbCrc32(bytes) {
+      var table = wbCrc32._t;
+      if (!table) {
+        table = new Uint32Array(256);
+        for (var n = 0; n < 256; n++) {
+          var c = n;
+          for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+          table[n] = c >>> 0;
+        }
+        wbCrc32._t = table;
+      }
+      var crc = 0xFFFFFFFF;
+      for (var i = 0; i < bytes.length; i++) crc = table[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+    function wbUtf8Bytes(str) {
+      if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(str);
+      var out = [];
+      for (var i = 0; i < str.length; i++) {
+        var c = str.charCodeAt(i);
+        if (c < 0x80) out.push(c);
+        else if (c < 0x800) out.push(0xC0 | (c >> 6), 0x80 | (c & 0x3F));
+        else if (c >= 0xD800 && c <= 0xDBFF) {
+          var c2 = str.charCodeAt(++i);
+          var cp = 0x10000 + ((c & 0x3FF) << 10) + (c2 & 0x3FF);
+          out.push(0xF0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3F), 0x80 | ((cp >> 6) & 0x3F), 0x80 | (cp & 0x3F));
+        } else out.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 0x3F), 0x80 | (c & 0x3F));
+      }
+      return new Uint8Array(out);
+    }
+    function wbZipStore(files) {
+      var parts = [];
+      var central = [];
+      var offset = 0;
+      function u16(n) { return new Uint8Array([n & 255, (n >> 8) & 255]); }
+      function u32(n) {
+        return new Uint8Array([n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255]);
+      }
+      files.forEach(function (f) {
+        var nameBytes = wbUtf8Bytes(f.name);
+        var data = f.data;
+        var crc = wbCrc32(data);
+        var local = new Uint8Array(30 + nameBytes.length + data.length);
+        local.set([0x50, 0x4B, 0x03, 0x04], 0);
+        local.set(u16(20), 4);
+        local.set(u16(0), 6);
+        local.set(u16(0), 8);
+        local.set(u16(0), 10);
+        local.set(u16(0), 12);
+        local.set(u32(crc), 14);
+        local.set(u32(data.length), 18);
+        local.set(u32(data.length), 22);
+        local.set(u16(nameBytes.length), 26);
+        local.set(u16(0), 28);
+        local.set(nameBytes, 30);
+        local.set(data, 30 + nameBytes.length);
+        parts.push(local);
+        var cen = new Uint8Array(46 + nameBytes.length);
+        cen.set([0x50, 0x4B, 0x01, 0x02], 0);
+        cen.set(u16(20), 4);
+        cen.set(u16(20), 6);
+        cen.set(u16(0), 8);
+        cen.set(u16(0), 10);
+        cen.set(u16(0), 12);
+        cen.set(u16(0), 14);
+        cen.set(u32(crc), 16);
+        cen.set(u32(data.length), 20);
+        cen.set(u32(data.length), 24);
+        cen.set(u16(nameBytes.length), 28);
+        cen.set(u16(0), 30);
+        cen.set(u16(0), 32);
+        cen.set(u16(0), 34);
+        cen.set(u16(0), 36);
+        cen.set(u32(0), 38);
+        cen.set(u32(offset), 42);
+        cen.set(nameBytes, 46);
+        central.push(cen);
+        offset += local.length;
+      });
+      var centralSize = 0;
+      central.forEach(function (c) { centralSize += c.length; });
+      var end = new Uint8Array(22);
+      end.set([0x50, 0x4B, 0x05, 0x06], 0);
+      end.set(u16(0), 4);
+      end.set(u16(0), 6);
+      end.set(u16(files.length), 8);
+      end.set(u16(files.length), 10);
+      end.set(u32(centralSize), 12);
+      end.set(u32(offset), 16);
+      end.set(u16(0), 20);
+      var total = offset + centralSize + end.length;
+      var out = new Uint8Array(total);
+      var pos = 0;
+      parts.forEach(function (p) { out.set(p, pos); pos += p.length; });
+      central.forEach(function (c) { out.set(c, pos); pos += c.length; });
+      out.set(end, pos);
+      return out;
+    }
+    function wbXmlEsc(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+    function wbColName(n) {
+      var s = "";
+      var x = n;
+      while (x > 0) {
+        var m = (x - 1) % 26;
+        s = String.fromCharCode(65 + m) + s;
+        x = Math.floor((x - 1) / 26);
+      }
+      return s;
     }
     function wbDownloadTableExcel(tableEl, fileName) {
       if (!tableEl) return;
-      var html = "<html><head><meta charset=\"utf-8\"/></head><body>" + tableEl.outerHTML + "</body></html>";
-      var blob = new Blob(["\ufeff" + html], { type: "application/vnd.ms-excel;charset=utf-8;" });
+      var rows = [];
+      Array.prototype.forEach.call(tableEl.querySelectorAll("tr"), function (tr) {
+        var cells = [];
+        Array.prototype.forEach.call(tr.querySelectorAll("th,td"), function (td) {
+          cells.push((td.innerText || td.textContent || "").replace(/\r?\n/g, " ").trim());
+        });
+        if (cells.length) rows.push(cells);
+      });
+      if (!rows.length) return;
+      var maxCol = 0;
+      rows.forEach(function (r) { if (r.length > maxCol) maxCol = r.length; });
+      var sheet = [];
+      sheet.push('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>');
+      sheet.push('<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>');
+      rows.forEach(function (r, ri) {
+        sheet.push('<row r="' + (ri + 1) + '">');
+        for (var ci = 0; ci < maxCol; ci++) {
+          var ref = wbColName(ci + 1) + (ri + 1);
+          var v = wbXmlEsc(r[ci] != null ? r[ci] : "");
+          sheet.push('<c r="' + ref + '" t="inlineStr"><is><t>' + v + '</t></is></c>');
+        }
+        sheet.push("</row>");
+      });
+      sheet.push("</sheetData></worksheet>");
+      var contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        + '<Default Extension="xml" ContentType="application/xml"/>'
+        + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+        + '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+        + "</Types>";
+      var rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+        + "</Relationships>";
+      var wbXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        + 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        + '<sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>';
+      var wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+        + "</Relationships>";
+      var zip = wbZipStore([
+        { name: "[Content_Types].xml", data: wbUtf8Bytes(contentTypes) },
+        { name: "_rels/.rels", data: wbUtf8Bytes(rels) },
+        { name: "xl/workbook.xml", data: wbUtf8Bytes(wbXml) },
+        { name: "xl/_rels/workbook.xml.rels", data: wbUtf8Bytes(wbRels) },
+        { name: "xl/worksheets/sheet1.xml", data: wbUtf8Bytes(sheet.join("")) }
+      ]);
+      var blob = new Blob([zip], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      });
       var a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = fileName || wbExcelFileName();
@@ -4815,6 +4983,7 @@
       if (kind === "equipment") {
         var rows = (wbReport.equipment || []).map(function (e) {
           return "<tr><td>" + esc(wbProp(e, "tag") || "") + "</td><td>" + esc(wbProp(e, "name") || "") + "</td><td>"
+            + esc(wbProp(e, "equipmentId") || "") + "</td><td>"
             + esc(wbProp(e, "constructionCode") || "") + "</td><td>"
             + esc(wbProp(e, "sub1Name") || e.sub1 || "") + "</td><td>"
             + esc(wbProp(e, "sub2Name") || e.sub2 || "") + "</td><td>" + esc(wbProp(e, "floorId") || "") + "</td><td>"
@@ -4823,10 +4992,11 @@
         }).join("");
         var eqTbl = "<table class=\"wb-util-table spare-center-table\"><thead><tr>"
           + "<th>" + esc(t("spareColEqpTag")) + "</th><th>" + esc(t("spareColEqpName")) + "</th>"
+          + "<th>" + esc(t("wbColEquipInstanceId")) + "</th>"
           + "<th>" + esc(t("spareColCode")) + "</th><th>" + esc(t("spareColSub1")) + "</th>"
           + "<th>" + esc(t("spareColSub2")) + "</th><th>" + esc(t("wbColFloor")) + "</th>"
           + "<th>" + esc(t("wbColDemandSlpm")) + "</th><th>" + esc(t("spareColEqpPoc")) + "</th>"
-          + "</tr></thead><tbody>" + (rows || "<tr><td colspan=\"8\">—</td></tr>") + "</tbody></table>";
+          + "</tr></thead><tbody>" + (rows || "<tr><td colspan=\"9\">—</td></tr>") + "</tbody></table>";
         box.innerHTML = wbDetailShell(t("wbEquipDetailTitle"), eqTbl, "equipment");
         wbBindDetailExcel(box);
         return;
@@ -5736,8 +5906,10 @@
       tbody.innerHTML = "";
       ((data && data.equipment) || []).forEach(function (e) {
         var tr = document.createElement("tr");
+        var eqId = wbProp(e, "equipmentId") || "";
         tr.innerHTML = "<td>" + esc(e.tag || "") + "</td>"
           + "<td>" + esc(e.name || "") + "</td>"
+          + "<td>" + esc(eqId) + "</td>"
           + "<td>" + esc(e.constructionCode || "") + "</td>"
           + "<td>" + esc(e.floorId || "") + (e.floorUncertain ? " ?" : "") + "</td>"
           + "<td>" + esc(fmtNum(e.demandSlpm)) + "</td>"
@@ -6361,8 +6533,9 @@
         return res.blob().then(function (blob) {
           var a = document.createElement("a");
           a.href = URL.createObjectURL(blob);
-          a.download = wbExcelFileName(kind === "html" ? "report" : "report").replace(/\.xls$/i,
-            kind === "html" ? ".html" : ".xlsx");
+          a.download = kind === "html"
+            ? wbExcelFileName("report").replace(/\.xlsx$/i, ".html")
+            : wbExcelFileName("report");
           document.body.appendChild(a);
           a.click();
           setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 800);

@@ -60,9 +60,9 @@ namespace PocTrace.Core.Engine.SpareNozzle
             }
 
             var group = _equipment.ResolveGroup(request);
-            report.EquipmentCount = group.Count;
             if (group.Count == 0)
             {
+                report.EquipmentCount = 0;
                 report.Warnings.Add("EQUIPMENT_NOT_FOUND");
                 report.OverallStatus = WorkbenchSupplyStatus.DataInsufficient;
                 report.OverallStatusText = WorkbenchAnalysisSupport.StatusText(report.OverallStatus);
@@ -73,15 +73,27 @@ namespace PocTrace.Core.Engine.SpareNozzle
             double radius = SpareNozzleRules.ClampRadiusMm(request.RadiusMm);
 
             var demand = _demand.Analyze(group, request);
+            // Matching POC 0건 설비는 Demand에서 제외됨 → 설비수·표는 이 목록 기준
             report.Equipment = demand.Equipment;
+            report.EquipmentCount = demand.Equipment != null ? demand.Equipment.Count : 0;
             report.DemandLines = demand.DemandLines;
             report.MapPoints.AddRange(demand.MapPoints);
             report.Warnings.AddRange(demand.Warnings);
+            if (report.EquipmentCount == 0)
+            {
+                report.Warnings.Add("EQUIPMENT_NO_MATCHING_POC");
+                report.OverallStatus = WorkbenchSupplyStatus.DataInsufficient;
+                report.OverallStatusText = WorkbenchAnalysisSupport.StatusText(report.OverallStatus);
+                return report;
+            }
 
             var supply = _supply.Build();
             report.MapPoints.AddRange(supply.MapPoints);
 
-            _balance.Populate(report, request, group, demand, supply, utMap, radius);
+            // 할당·균형도 Matching POC 있는 설비만
+            var activeIds = new HashSet<Guid>(report.Equipment.Select(e => e.EquipmentId));
+            var activeGroup = group.Where(e => e != null && activeIds.Contains(e.InstanceId)).ToList();
+            _balance.Populate(report, request, activeGroup, demand, supply, utMap, radius);
 
             if (string.Equals(_floors.Confidence, "estimated", StringComparison.OrdinalIgnoreCase))
                 report.Warnings.Add("FLOOR_CLASSIFICATION_ESTIMATED_Z_BAND");

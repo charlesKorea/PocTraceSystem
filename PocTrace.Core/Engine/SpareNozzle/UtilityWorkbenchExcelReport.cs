@@ -59,18 +59,19 @@ namespace PocTrace.Core.Engine.SpareNozzle
         private static void WriteEquipment(ExcelPackage package, UtilityWorkbenchReport report)
         {
             var ws = package.Workbook.Worksheets.Add("설비목록");
-            Headers(ws, "Tag", "Object Name", "건설코드", "Subdivision1", "Subdivision2", "층", "수요SLPM", "POC수량");
+            Headers(ws, "Tag", "Object Name", "설비 InstanceId", "건설코드", "Subdivision1", "Subdivision2", "층", "수요SLPM", "POC수량");
             int r = 2;
             foreach (var e in report?.Equipment ?? new List<WorkbenchEquipmentItem>())
             {
                 ws.Cells[r, 1].Value = e.Tag;
                 ws.Cells[r, 2].Value = e.Name;
-                ws.Cells[r, 3].Value = e.ConstructionCode;
-                ws.Cells[r, 4].Value = e.Sub1Name;
-                ws.Cells[r, 5].Value = e.Sub2Name;
-                ws.Cells[r, 6].Value = e.FloorId;
-                ws.Cells[r, 7].Value = e.DemandSlpm;
-                ws.Cells[r, 8].Value = e.PocCount;
+                ws.Cells[r, 3].Value = e.EquipmentId == Guid.Empty ? "" : e.EquipmentId.ToString("D");
+                ws.Cells[r, 4].Value = e.ConstructionCode;
+                ws.Cells[r, 5].Value = e.Sub1Name;
+                ws.Cells[r, 6].Value = e.Sub2Name;
+                ws.Cells[r, 7].Value = e.FloorId;
+                ws.Cells[r, 8].Value = e.DemandSlpm;
+                ws.Cells[r, 9].Value = e.PocCount;
                 r++;
             }
         }

@@ -64,6 +64,9 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     .Where(p => p != null && SpareNozzleRules.IsMatchingTargetEquipPoc(p))
                     .ToList();
                 item.PocCount = pocs.Count;
+                // Matching 대상 POC 0건 설비는 수량·목록·수요·맵에서 제외
+                if (pocs.Count == 0)
+                    continue;
                 foreach (var poc in pocs)
                 {
                     string ut = (poc.UtilityName ?? "").Trim();

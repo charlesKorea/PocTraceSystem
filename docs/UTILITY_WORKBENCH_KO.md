@@ -34,8 +34,9 @@
 ## UI (VOC 반영 · Matching 2026-12)
 
 - What-if Before/After · Floor map(2D) · **상세 엔지니어링 표 제거**(Workbench로 통합)
-- KPI: 설비 수 / 수요 SLPM / **배치노즐수량** / 부족 UT / 상태 · 클릭 상세 + Excel(`nozzle_matching_{코드}_{lic}_yymmdd`)
-- 설비 목록: Subdivision1/2 · 수요SLPM · 수요 상세에서 size→slpm source 열 삭제
+- KPI: 설비 수 / 수요 SLPM / **배치노즐수량** / 부족 UT / 상태 · 클릭 상세 + Excel(`nozzle_matching_{코드}_{lic}_yymmdd.xlsx`)
+- Matching 대상 **POC 0** 설비는 수량·목록·수요·할당·층 집계에서 제외
+- 설비 목록: **설비 InstanceId** · Subdivision1/2 · 수요SLPM · 수요 상세에서 size→slpm source 열 삭제
 - 배치노즐 클릭: 층×UT BDI 충족/부족 + 설비POC수량·코드지정노즐수
 - `#wbDiagram`: 설비 사각형(Subdivision1 첫글자 M/S…) · 수요/BDI공급 가로 막대(솔리드) · 더나은 노즐 클릭→추천후보
 - 층별 균형: 설비수·POC수량·UT수량·수요량·만족율% · 설비 0이면 `-` · 전체 층 합계
