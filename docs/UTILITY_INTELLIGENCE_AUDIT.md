@@ -179,11 +179,11 @@ InstanceId, OwnerId, Outlet, ReferenceTag, Tag, PocName, Size, UtilityName, Util
 |-------|------|-----------|-------------------|
 | **0** | Audit | **본 문서** | 코드 변경 없음 |
 | **1** | UX shell only | `#wbShell` 존재 | Matching API 유지 · mock 분리 · UX_SPEC |
-| **2** | Equipment + floor | Analyzer에 내장 | `EquipmentDiscovery` / `FloorClassification` 분리 · 테스트 |
-| **3** | Demand | Size→SLPM 집계 | `UtilityDemandAnalysisService` · 실수요 아님 명시 |
-| **4** | Supply | local spare/connected | `UtilitySupplyAnalysisService` · upstream UNAVAILABLE |
-| **5** | Balance + deficit | floors/deficits UI | `UtilityBalanceAnalysisService` · 상태 4종 |
-| **6** | Recommend | Top3 in Analyzer | `UtilityNozzleRecommendationService` · Matcher 규칙 재사용 |
+| **2** | Equipment + floor | **분리됨** | `EquipmentDiscoveryService` / `FloorClassificationService` |
+| **3** | Demand | **분리됨** | `UtilityDemandAnalysisService` · 실수요 아님 명시 |
+| **4** | Supply | **분리됨** | `UtilitySupplyAnalysisService` · upstream UNAVAILABLE |
+| **5** | Balance + deficit | **분리됨** | `UtilityBalanceAnalysisService` · 상태 4종 |
+| **6** | Recommend | **분리됨** | `UtilityNozzleRecommendationService` · Matcher 규칙 재사용 |
 | **7** | Rec UI compare | cards/compare 존재 | APPLY 없음 · 문구 정리 |
 | **8** | Map / Twin | 2D map + Twin link | TraceSketch/Twin 재사용 · 3D 신엔진 금지 |
 | **9** | What-if | ΔXYZ re-analyze | 기존 what-if Matching 유지 · 시뮬 read-only |
@@ -230,11 +230,13 @@ UtilityIntelligencePage (#panel-what-if / #wbShell)
 - `docs/UTILITY_INTELLIGENCE_UX_SPEC.md` (신규)
 - `.cursor/rules/web-portal-ui.mdc` (필요 시)
 
-### Phase 2–6 (예상)
-- `PocTrace.Core/Engine/SpareNozzle/*` (서비스 분리 · **csproj Compile Include**)
-- 가능하면 `UtilityWorkbenchAnalyzer` thin façade
-- `PortalService.cs` / `PortalServer.cs` (계약 안정 유지)
-- 단위 테스트 프로젝트(없으면 Core 내 테스트 전략 문서화)
+### Phase 2–6 (완료 · 코드)
+- `EquipmentDiscoveryService` · `FloorClassificationService`
+- `UtilityDemandAnalysisService` · `UtilitySupplyAnalysisService`
+- `UtilityBalanceAnalysisService` · `UtilityNozzleRecommendationService`
+- `WorkbenchAnalysisSupport` · `UtilityWorkbenchAnalyzer` façade
+- 문서: `docs/UTILITY_INTELLIGENCE_PHASE2_6_KO.md`
+- PortalService 계약 유지 · Release/SVDI **미검증**
 
 ### Phase 7–10
 - Web UI · Twin 연동 · `DEVELOPER_HANDOFF_KO.md` · `UTILITY_INTELLIGENCE_RELEASE_NOTES_KO.md`

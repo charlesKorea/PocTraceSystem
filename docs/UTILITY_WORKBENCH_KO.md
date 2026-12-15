@@ -5,7 +5,8 @@
 ## 위치
 
 - Web: `#panel-what-if` ATM Step2 · `#wbShell` / `POST /api/spare/workbench`
-- Core: `UtilityWorkbenchAnalyzer` + `FloorBandConfig` + 기존 `NearestSpareNozzleMatcher` / `SlpmFlowConfig`
+- Core: `UtilityWorkbenchAnalyzer` façade + Phase 2–6 서비스 (`EquipmentDiscovery` · `FloorClassification` · Demand/Supply/Balance/Recommend) · `FloorBandConfig` · `NearestSpareNozzleMatcher` / `SlpmFlowConfig`
+- 분리 상세: `docs/UTILITY_INTELLIGENCE_PHASE2_6_KO.md`
 
 ## 정의 (검증된 범위)
 
