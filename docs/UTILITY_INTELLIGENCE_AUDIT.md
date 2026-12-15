@@ -70,7 +70,7 @@ Hitmap(`#panel-spare-heatmap`)은 **x2_m만**. Matching/Workbench는 **x1/x2/x2_
 | `SpareNozzleRules` | `SpareNozzleRules.cs` | spare 자격·UT·거리·SizeCapacity |
 | `SlpmFlowConfig` | `SlpmFlowConfig.cs` | Size→SLPM · margin · Admin JSON |
 | `FloorBandConfig` | `FloorBandConfig.cs` | Z밴드 층 · **ESTIMATED** |
-| `UtilityWorkbenchAnalyzer` | `UtilityWorkbenchAnalyzer.cs` | 선행 통합 분석기 (Phase 2–6 분리 대상) |
+| `UtilityWorkbenchAnalyzer` | `UtilityWorkbenchAnalyzer.cs` | Phase 2–6 façade (서비스 조합) |
 | `SpareNozzleExcel/HtmlReport` | 보고 | Matching 전용 |
 | TwinSceneBuilder | Twin | Scene/spaces |
 | `NozzleStartResolver` | ReverseTrace | **Spare에 재사용 금지** |
@@ -165,7 +165,7 @@ InstanceId, OwnerId, Outlet, ReferenceTag, Tag, PocName, Size, UtilityName, Util
 | Size→SLPM을 실수요로 오인 | 잘못된 SUFFICIENT | ESTIMATED / DATA INSUFFICIENT 강제 |
 | 노즐 SLPM 합 = 계통 공급 | 과대 공급 판정 | `LOCAL_NOZZLE_CAPACITY` 고정 문구 |
 | Z밴드 ≠ 실제 층 | 층 KPI 오류 | FloorBands 설정 + UNKNOWN |
-| WorkbenchAnalyzer 단일 거대 클래스 | Phase 위반·테스트 어려움 | Phase 2–6에서 서비스 분리 |
+| WorkbenchAnalyzer 단일 거대 클래스 | Phase 위반·테스트 어려움 | Phase 2–6에서 서비스 분리 **완료** |
 | 선행 UI가 Phase 순서 앞섬 | 리팩터 비용 | Phase 1은 **시각·IA 정리**, 로직은 단계 게이트 |
 | GraphCache 전체 POC 스캔 | VDI 성능 | 인덱스/캐시 세션 재사용 · map 상한 |
 | Matching 규칙 변경 | 회귀 | Rules 변경은 문서+승인 |
