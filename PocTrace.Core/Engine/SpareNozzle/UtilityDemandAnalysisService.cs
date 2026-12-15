@@ -92,7 +92,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
                         ConstructionCode = eq.ConstructionCode,
                         FloorId = floor,
                         EquipPocId = poc.InstanceId,
-                        EquipPocName = poc.Name,
+                        EquipPocName = poc.PocName,
                         Utility = ut,
                         EquipSize = poc.Size,
                         DemandSlpm = WorkbenchAnalysisSupport.Round(d),
