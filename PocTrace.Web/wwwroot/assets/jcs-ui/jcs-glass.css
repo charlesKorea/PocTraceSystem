@@ -1205,10 +1205,18 @@ tr.issue td { background: var(--chip); color: var(--text); white-space: pre-wrap
 .spare-kpi-chip.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
 #spareMatchTable tr.sla-over td { color: var(--danger); }
 
-/* Utility Intelligence Workbench */
+/* Utility Intelligence Workbench (Phase 1 UX) */
+:root {
+  --wb-spare: #38bdf8;
+  --wb-rec: #e8a23b;
+  --wb-navy-soft: color-mix(in srgb, var(--primary) 12%, var(--card-solid));
+}
 .wb-shell {
   margin-bottom: 14px;
   border-left: 3px solid var(--primary);
+  background:
+    linear-gradient(135deg, var(--wb-navy-soft) 0%, transparent 42%),
+    var(--card);
 }
 .wb-header {
   display: flex;
@@ -1216,7 +1224,14 @@ tr.issue td { background: var(--chip); color: var(--text); white-space: pre-wrap
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px 18px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
+}
+.wb-header-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: min(440px, 100%);
 }
 .wb-eyebrow {
   margin: 0 0 4px;
@@ -1228,19 +1243,20 @@ tr.issue td { background: var(--chip); color: var(--text); white-space: pre-wrap
 }
 .wb-title {
   margin: 0;
-  font-size: clamp(18px, 2.2vw, 22px);
+  font-size: clamp(22px, 2.6vw, 28px);
   letter-spacing: 0.04em;
   font-weight: 800;
   color: var(--text);
 }
 .wb-lead {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   color: var(--muted);
   font-size: 13px;
+  max-width: 42ch;
 }
 .wb-note {
   display: inline-block;
-  max-width: min(420px, 100%);
+  max-width: 100%;
   padding: 6px 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -1250,21 +1266,69 @@ tr.issue td { background: var(--chip); color: var(--text); white-space: pre-wrap
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
 }
-.wb-actions {
-  align-items: center;
-  margin-top: 0;
+.wb-mock-badge {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
 }
-.wb-actions #wbStatus {
+.wb-mock-badge[hidden] { display: none !important; }
+.wb-shell[data-wb-mock="1"] {
+  border-left-color: var(--warn);
+}
+.wb-search {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card-solid);
+  margin-bottom: 12px;
+}
+.wb-search-row {
+  align-items: flex-end;
   margin: 0;
-  flex: 1 1 180px;
+}
+.wb-search-row label {
+  min-width: 0;
+}
+.wb-status {
+  margin: 0;
+  min-height: 1.2em;
+}
+.wb-empty {
+  padding: 28px 18px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--chip) 70%, transparent);
+  text-align: left;
+}
+.wb-empty[hidden] { display: none !important; }
+.wb-empty-title {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+.wb-empty .hint { margin: 0; max-width: 56ch; }
+.wb-section {
+  min-width: 0;
+}
+.wb-section > .wb-panel-title {
+  margin-bottom: 10px;
 }
 .wb-dashboard[hidden] { display: none !important; }
 .wb-dashboard {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  margin-top: 8px;
-  padding-top: 12px;
+  gap: 16px;
+  margin-top: 4px;
+  padding-top: 14px;
   border-top: 1px solid var(--line);
 }
 .wb-kpis {
@@ -1276,8 +1340,8 @@ tr.issue td { background: var(--chip); color: var(--text); white-space: pre-wrap
   display: inline-flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 112px;
-  padding: 8px 12px;
+  min-width: 118px;
+  padding: 10px 14px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--chip);
@@ -1286,9 +1350,10 @@ tr.issue td { background: var(--chip); color: var(--text); white-space: pre-wrap
 }
 .wb-kpi-chip b {
   color: var(--text);
-  font-size: 18px;
+  font-size: clamp(22px, 2.4vw, 30px);
   font-variant-numeric: tabular-nums;
   font-weight: 700;
+  line-height: 1.15;
 }
 .wb-kpi-chip.wb-st-ok { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
 .wb-kpi-chip.wb-st-ok b { color: var(--ok); }
@@ -1357,16 +1422,21 @@ tr.issue td { background: var(--chip); color: var(--text); white-space: pre-wrap
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
 }
+@media (max-width: 1099px) {
+  .wb-split { grid-template-columns: minmax(0, 1fr); }
+  .wb-header-badges { align-items: flex-start; }
+  .wb-search-row { flex-wrap: wrap; }
+}
 .wb-panel {
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: color-mix(in srgb, var(--card-solid) 88%, transparent);
-  padding: 10px 12px;
+  background: color-mix(in srgb, var(--card-solid) 92%, transparent);
+  padding: 12px 14px;
   min-width: 0;
 }
 .wb-panel-title {
   margin: 0 0 8px;
-  font-size: 13px;
+  font-size: 14px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
@@ -1572,9 +1642,9 @@ tr.issue td { background: var(--chip); color: var(--text); white-space: pre-wrap
 }
 .wb-dot.eq { background: var(--ok); }
 .wb-dot.def { background: var(--danger); }
-.wb-dot.spare { background: var(--primary); }
+.wb-dot.spare { background: var(--wb-spare); }
 .wb-dot.conn { background: #9aa4b2; }
-.wb-dot.sel { background: #d97706; }
+.wb-dot.sel { background: var(--wb-rec); }
 .wb-twin-link {
   font-size: 11px;
   letter-spacing: 0.04em;

@@ -30,6 +30,13 @@
 
 기존 spare 자격·UT 호환·반경/BDI 유지. Top 3, 시나리오 내 용량 예약(DB 미기록). 거리는 3D 직선(배관 경로 길이 아님).
 
+## Phase 1 UX
+
+- 스펙: `docs/UTILITY_INTELLIGENCE_UX_SPEC.md`
+- 검색: `#wbSearch` (`#spareLookupKind` / `#spareKey` / `#wbAnalyzeBtn`)
+- Empty: `#wbEmptyState` · Mock: `localStorage.wbUiMock=1` + `#wbMockBadge`
+- Matching 상세는 `#spareMatchDetail` (동일 Equipment ID)
+
 ## UI (Parts 10–16)
 
 `#wbDashboard` 안 (floors/deficits 이후):
