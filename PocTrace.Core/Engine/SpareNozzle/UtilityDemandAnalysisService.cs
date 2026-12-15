@@ -50,6 +50,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     Tag = eq.Tag,
                     Name = eq.Name,
                     ConstructionCode = eq.ConstructionCode,
+                    Sub1Name = eq.Sub1Name,
+                    Sub2Name = eq.Sub2Name,
                     FloorId = eqFloor,
                     FloorUncertain = eqUncertain,
                     PosX = eq.PosX,

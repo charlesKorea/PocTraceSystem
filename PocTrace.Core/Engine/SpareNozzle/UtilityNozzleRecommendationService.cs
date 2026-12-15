@@ -8,7 +8,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
 {
     /// <summary>
     /// Top-N spare 추천. UT 매핑(BIM↔5D)·BDI·SizeCapacity·반경 규칙을 Matching과 동일하게 재사용.
-    /// 층 키 일치만으로 후보를 제한하지 않는다(호출측이 전층 UT호환 spare를 넘김).
+    /// 다른 설비 Construction-code(BDI)가 붙은 노즐은 제외. requireSameFloor=true면 동일 층만.
     /// </summary>
     public sealed class UtilityNozzleRecommendationService
     {
@@ -48,7 +48,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
             Dictionary<string, Dictionary<string, string>> utMap,
             double radiusMm,
             int take = 3,
-            bool preferBdiOnly = false)
+            bool preferBdiOnly = false,
+            bool requireSameFloor = false)
         {
             var result = new List<WorkbenchRecommendation>();
             if (seedEq == null || seedPoc == null || spares == null || spares.Count == 0)
@@ -60,6 +61,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
             double ey = seedPoc.PosY + request.OffsetY;
             double ez = seedPoc.PosZ + request.OffsetZ;
             double need = Math.Max(0, bucket.DemandSlpm);
+            string seedCode = (seedEq.ConstructionCode ?? "").Trim();
 
             var scored = new List<ScoredSpare>();
             foreach (var sp in spares)
@@ -69,9 +71,17 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 if (!SpareNozzleRules.UtNamesMatch(
                         seedPoc.UtilityName, sp.Poc.UtilityName, utMap, _cache.CompatibleUtilityNames))
                     continue;
+                if (requireSameFloor
+                    && !string.Equals(sp.FloorId, bucket.FloorId, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                string nozzleBdi = (sp.Poc.BimDesignInfo ?? "").Trim();
+                bool bdi = SpareNozzleRules.IsBdiConstructionMatch(seedEq.ConstructionCode, sp.Poc.BimDesignInfo);
+                // 다른 설비 Construction-code가 노즐 BDI로 붙어 있으면 추천 제외
+                if (nozzleBdi.Length > 0 && !bdi)
+                    continue;
 
                 double dist = SpareNozzleRules.Distance3D(ex, ey, ez, sp.Poc.PosX, sp.Poc.PosY, sp.Poc.PosZ);
-                bool bdi = SpareNozzleRules.IsBdiConstructionMatch(seedEq.ConstructionCode, sp.Poc.BimDesignInfo);
                 if (preferBdiOnly && !bdi)
                     continue;
                 if (!bdi && dist > radiusMm)
@@ -99,6 +109,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     why.Add("Same floor");
                 else
                     why.Add("Other floor");
+                if (seedCode.Length > 0 && bdi) why.Add("Seed BDI only");
                 if (slots > 0) why.Add("SizeCapacity=" + slots);
                 if (!capacityVerified) why.Add("SLPM unknown");
 

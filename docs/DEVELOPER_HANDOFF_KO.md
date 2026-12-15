@@ -4,7 +4,7 @@
 |------|------|
 | 기준 커밋 | `78bea18` (이후 작업은 `git log`로 확인) |
 | 스택 | .NET Framework 4.8 · C# 7.3 |
-| 검증 상태 | Cloud VM에 MSBuild·현장 드라이브·실 DB 없음 → **Release 빌드·SVDI 실기동 미검증** |
+| 검증 상태 | Windows MSBuild 환경 draft 검증됨(Save 후 신규 Agent). 현장 드라이브·실 DB·SVDI 실기동은 **미검증** |
 
 에이전트·새 채팅은 코드를 고치기 전에 이 문서와 `docs/README.md` 색인, `.cursor/rules/*.mdc`를 본다.
 

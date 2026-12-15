@@ -103,7 +103,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     "Floor from configurable Z bands (FloorBands.json), not Floor DB column.",
                     "Overall SUFFICIENT only when every floor×UT is BDI-satisfied (not total margin).",
                     "UT compatibility uses existing BIM group ↔ 5D UT mapping + TB_UTILITY_COMPATIBLE.",
-                    "Find Alternative searches all floors with UT mapping and SizeCapacity (not same-key only).",
+                    "Find Alternative: same floor only; excludes nozzles tagged with another equipment BDI.",
                     "Distance is 3D straight-line, not pipe route length.",
                     "Read-only analysis; DDW is never written."
                 }
