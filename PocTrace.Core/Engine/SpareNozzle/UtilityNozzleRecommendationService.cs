@@ -21,6 +21,22 @@ namespace PocTrace.Core.Engine.SpareNozzle
             _cache = cache;
         }
 
+        /// <summary>
+        /// .NET Framework Tuple.Create(8 args)는 T8이 Item8이 아니라 Rest(중첩)라 CS1503/CS1061이 난다.
+        /// 8필드 이상은 명시 클래스를 쓴다.
+        /// </summary>
+        private sealed class ScoredSpare
+        {
+            public int Score;
+            public WorkbenchSparePoint Spare;
+            public double DistanceMm;
+            public double RemainingSlpm;
+            public int SlotsLeft;
+            public bool BdiMatched;
+            public bool CapacityVerified;
+            public List<string> Why;
+        }
+
         public List<WorkbenchRecommendation> Rank(
             NodeInfo seedEq,
             PocData seedPoc,
@@ -45,7 +61,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
             double ez = seedPoc.PosZ + request.OffsetZ;
             double need = Math.Max(0, bucket.DemandSlpm);
 
-            var scored = new List<Tuple<int, WorkbenchSparePoint, double, double, int, bool, bool, List<string>>>();
+            var scored = new List<ScoredSpare>();
             foreach (var sp in spares)
             {
                 if (sp == null || sp.Poc == null || sp.Owner == null)
@@ -97,31 +113,41 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 if (score < 0) score = 0;
                 if (score > 100) score = 100;
 
-                scored.Add(Tuple.Create(score, sp, dist, remaining, slotsLeft, bdi, capacityVerified, why));
+                scored.Add(new ScoredSpare
+                {
+                    Score = score,
+                    Spare = sp,
+                    DistanceMm = dist,
+                    RemainingSlpm = remaining,
+                    SlotsLeft = slotsLeft,
+                    BdiMatched = bdi,
+                    CapacityVerified = capacityVerified,
+                    Why = why
+                });
             }
 
             scored = scored
-                .OrderByDescending(t => t.Item6) // BDI first
-                .ThenByDescending(t => t.Item1)
-                .ThenBy(t => t.Item3)
-                .ThenBy(t => t.Item2.Poc.InstanceId)
+                .OrderByDescending(t => t.BdiMatched)
+                .ThenByDescending(t => t.Score)
+                .ThenBy(t => t.DistanceMm)
+                .ThenBy(t => t.Spare.Poc.InstanceId)
                 .Take(Math.Max(1, take))
                 .ToList();
 
             int rank = 1;
             foreach (var t in scored)
             {
-                var sp = t.Item2;
-                double takeSlpm = t.Item7 && t.Item4 > 0
-                    ? Math.Min(t.Item4, need > 0 ? need : t.Item4)
+                var sp = t.Spare;
+                double takeSlpm = t.CapacityVerified && t.RemainingSlpm > 0
+                    ? Math.Min(t.RemainingSlpm, need > 0 ? need : t.RemainingSlpm)
                     : 0;
-                if (t.Item7)
-                    reservedSlpm[sp.Poc.InstanceId] = Math.Max(0, t.Item4 - takeSlpm);
-                reservedSlots[sp.Poc.InstanceId] = Math.Max(0, t.Item5 - 1);
+                if (t.CapacityVerified)
+                    reservedSlpm[sp.Poc.InstanceId] = Math.Max(0, t.RemainingSlpm - takeSlpm);
+                reservedSlots[sp.Poc.InstanceId] = Math.Max(0, t.SlotsLeft - 1);
 
-                string status = !t.Item7
+                string status = !t.CapacityVerified
                     ? "CAPACITY NOT VERIFIED"
-                    : (need > 0 && t.Item4 + 1e-9 < need ? "Capacity Warning" : "Suitable");
+                    : (need > 0 && t.RemainingSlpm + 1e-9 < need ? "Capacity Warning" : "Suitable");
                 result.Add(new WorkbenchRecommendation
                 {
                     Rank = rank++,
@@ -131,19 +157,19 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     Utility = sp.Poc.UtilityName,
                     FloorId = sp.FloorId,
                     FloorUncertain = sp.FloorUncertain,
-                    DistanceM = Math.Round(t.Item3 / 1000.0, 3),
+                    DistanceM = Math.Round(t.DistanceMm / 1000.0, 3),
                     FloorDeltaM = Math.Round(Math.Abs(sp.Poc.PosZ - ez) / 1000.0, 3),
                     CapacitySlpm = WorkbenchAnalysisSupport.Round(sp.CapacitySlpm),
                     RequiredSlpm = WorkbenchAnalysisSupport.Round(need),
-                    RemainingAfterAllocSlpm = WorkbenchAnalysisSupport.Round(Math.Max(0, t.Item4 - takeSlpm)),
+                    RemainingAfterAllocSlpm = WorkbenchAnalysisSupport.Round(Math.Max(0, t.RemainingSlpm - takeSlpm)),
                     NozzleSize = sp.Poc.Size,
                     EquipSize = seedPoc.Size,
-                    BdiMatched = t.Item6,
-                    CapacityVerified = t.Item7,
-                    CapacityNote = t.Item7 ? "Size→SLPM" : "SizeCapacity only",
+                    BdiMatched = t.BdiMatched,
+                    CapacityVerified = t.CapacityVerified,
+                    CapacityNote = t.CapacityVerified ? "Size→SLPM" : "SizeCapacity only",
                     Status = status,
-                    Score = t.Item1,
-                    Why = t.Item8,
+                    Score = t.Score,
+                    Why = t.Why,
                     DistanceKind = "3d-straight-line",
                     NozzleX = sp.Poc.PosX,
                     NozzleY = sp.Poc.PosY,
