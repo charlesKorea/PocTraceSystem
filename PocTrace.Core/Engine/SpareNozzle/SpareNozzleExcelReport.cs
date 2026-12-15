@@ -20,6 +20,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     "노즐Tag", "노즐Name", "노즐PocInstanceId", "노즐NumericId", "ConnTag", "노즐Size",
                     "노즐X", "노즐Y", "노즐Z",
                     "거리(m)", "점수", "SLA초과", "BDI매칭", "노즐BDI건설코드",
+                    "더나은조건", "대안노즐", "대안PocId", "대안Size", "대안거리(m)", "대안BDI",
+                    "설비SLPM", "노즐SLPM", "여유율", "유량NG",
                     "용량슬롯", "용량사용"
                 };
                 for (int c = 0; c < headers.Length; c++)
@@ -72,6 +74,20 @@ namespace PocTrace.Core.Engine.SpareNozzle
                         ws.Cells[row, col++].Value = r.SlaExceeded ? "Y" : "";
                         ws.Cells[row, col++].Value = r.BdiMatched ? "Y" : "";
                         ws.Cells[row, col++].Value = r.NozzleBdiConstructionCode;
+                        ws.Cells[row, col++].Value = r.BetterAltAvailable ? "Y" : "";
+                        ws.Cells[row, col++].Value = r.BetterAltNozzleName ?? r.BetterAltNozzleTag;
+                        ws.Cells[row, col++].Value = r.BetterAltNozzlePocId == System.Guid.Empty
+                            ? ""
+                            : r.BetterAltNozzlePocId.ToString();
+                        ws.Cells[row, col++].Value = r.BetterAltAvailable ? (object)r.BetterAltNozzleSize : "";
+                        ws.Cells[row, col++].Value = r.BetterAltAvailable
+                            ? (object)System.Math.Round(r.BetterAltDistanceM, 3)
+                            : "";
+                        ws.Cells[row, col++].Value = r.BetterAltNozzleBdi;
+                        ws.Cells[row, col++].Value = r.EquipSlpm < 0 ? "" : (object)r.EquipSlpm;
+                        ws.Cells[row, col++].Value = r.NozzleSlpm < 0 ? "" : (object)r.NozzleSlpm;
+                        ws.Cells[row, col++].Value = r.FlowMargin;
+                        ws.Cells[row, col++].Value = r.FlowNg ? "유량NG" : "";
                         ws.Cells[row, col++].Value = r.CapacitySlots;
                         ws.Cells[row, col++].Value = r.CapacityUsedAfter;
                         if (r.GrayExcluded)

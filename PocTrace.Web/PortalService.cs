@@ -1069,7 +1069,7 @@ namespace PocTrace.Web
             double offsetZ,
             double radiusMm)
         {
-            db = RequireSpareDb(db);
+            db = RequireMatchingDb(db);
             if (string.IsNullOrWhiteSpace(key))
                 throw new PortalInputException(Msg("설비 Tag 또는 건설코드를 입력하세요.", "请输入设备 Tag 或建设代码。"));
 
@@ -1090,7 +1090,7 @@ namespace PocTrace.Web
 
         public object RunSpareHeatmap(string db, string utility, string utilityGroup, double tileMm)
         {
-            db = RequireSpareDb(db);
+            db = RequireHitmapDb(db);
             EnsureCacheReady(db);
             var report = new NearestSpareNozzleMatcher(_services.CacheManager)
                 .BuildHeatmap(tileMm > 0 ? tileMm : SpareNozzleRules.DefaultTileMm, utility, utilityGroup);
@@ -1165,7 +1165,7 @@ namespace PocTrace.Web
 
         public object GetSpareMeta(string db)
         {
-            db = RequireSpareDb(db);
+            db = RequireHitmapDb(db);
             EnsureCacheReady(db);
             var meta = new NearestSpareNozzleMatcher(_services.CacheManager).BuildFilterMeta();
             return new
@@ -1189,7 +1189,7 @@ namespace PocTrace.Web
 
         public object PreviewSpareEquipment(string db, string lookupKind, string key)
         {
-            db = RequireSpareDb(db);
+            db = RequireMatchingDb(db);
             if (string.IsNullOrWhiteSpace(key))
                 throw new PortalInputException(Msg("설비 Tag 또는 건설코드를 입력하세요.", "请输入设备 Tag 或建设代码。"));
 
@@ -1286,7 +1286,7 @@ namespace PocTrace.Web
             double offsetZ,
             double radiusMm)
         {
-            db = RequireSpareDb(db);
+            db = RequireMatchingDb(db);
             if (string.IsNullOrWhiteSpace(key))
                 throw new PortalInputException(Msg("설비 Tag 또는 건설코드를 입력하세요.", "请输入设备 Tag 或建设代码。"));
             EnsureCacheReady(db);
@@ -1305,7 +1305,7 @@ namespace PocTrace.Web
 
         public byte[] BuildSpareHeatmapExcel(string db, string utility, string utilityGroup, double tileMm)
         {
-            db = RequireSpareDb(db);
+            db = RequireHitmapDb(db);
             EnsureCacheReady(db);
             var report = new NearestSpareNozzleMatcher(_services.CacheManager)
                 .BuildHeatmap(tileMm > 0 ? tileMm : SpareNozzleRules.DefaultTileMm, utility, utilityGroup);
@@ -1337,6 +1337,8 @@ namespace PocTrace.Web
                 skipped = report.SkippedCount,
                 unmatched = report.UnmatchedCount,
                 slaExceeded = report.SlaExceededCount,
+                flowNg = report.FlowNgCount,
+                betterAlt = report.BetterAltCount,
                 warnings = report.Warnings,
                 rows = report.Rows
                     .Select(r => new
@@ -1380,6 +1382,17 @@ namespace PocTrace.Web
                     slaExceeded = r.SlaExceeded,
                     bdiMatched = r.BdiMatched,
                     nozzleBdi = r.NozzleBdiConstructionCode,
+                    betterAlt = r.BetterAltAvailable,
+                    betterAltName = r.BetterAltNozzleName ?? r.BetterAltNozzleTag,
+                    betterAltPocId = r.BetterAltNozzlePocId == Guid.Empty ? null : r.BetterAltNozzlePocId.ToString(),
+                    betterAltNumericId = r.BetterAltNozzleNumericId == 0 ? (long?)null : r.BetterAltNozzleNumericId,
+                    betterAltSize = r.BetterAltNozzleSize,
+                    betterAltDistanceM = r.BetterAltAvailable ? Math.Round(r.BetterAltDistanceM, 3) : (double?)null,
+                    betterAltBdi = r.BetterAltNozzleBdi,
+                    equipSlpm = r.EquipSlpm,
+                    nozzleSlpm = r.NozzleSlpm,
+                    flowMargin = r.FlowMargin,
+                    flowNg = r.FlowNg,
                     capacitySlots = r.CapacitySlots,
                     capacityUsedAfter = r.CapacityUsedAfter
                 }).ToList()
@@ -2485,15 +2498,27 @@ namespace PocTrace.Web
             return db;
         }
 
-        /// <summary>Spare Hitmap / Nozzle Matching은 x2_m(DDW)만.</summary>
-        private static string RequireSpareDb(string db)
+        /// <summary>Hitmap만 x2_m(DDW). Matching은 모든 TargetDatabases(S5D x1/x2 포함).</summary>
+        private static string RequireHitmapDb(string db)
         {
             db = RequireDb(db);
             if (!string.Equals(db, "x2_m", StringComparison.OrdinalIgnoreCase))
                 throw new PortalInputException(Msg(
-                    "Spare Nozzle Hitmap / Nozzle Matching은 X2-M(x2_m) Cache만 지원합니다. 다른 Line은 지원 불가입니다.",
-                    "Spare Nozzle Hitmap / Nozzle Matching 仅支持 X2-M(x2_m) Cache。其他 Line 不可用。"));
+                    "Spare Nozzle Hitmap은 X2-M(x2_m) Cache만 지원합니다.",
+                    "Spare Nozzle Hitmap 仅支持 X2-M(x2_m) Cache。"));
             return db;
+        }
+
+        /// <summary>Nozzle Matching용. x1/x2/x2_2/x2_m.</summary>
+        private static string RequireMatchingDb(string db)
+        {
+            return RequireDb(db);
+        }
+
+        [Obsolete("Use RequireHitmapDb or RequireMatchingDb")]
+        private static string RequireSpareDb(string db)
+        {
+            return RequireHitmapDb(db);
         }
 
         private static string FreshnessBlock(string db)

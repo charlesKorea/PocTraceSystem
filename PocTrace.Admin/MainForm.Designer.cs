@@ -46,6 +46,8 @@
 
             this.btnDdwCache = new System.Windows.Forms.Button();
 
+            this.btnSlpmSettings = new System.Windows.Forms.Button();
+
             this.lblStatus = new System.Windows.Forms.Label();
 
             this.lblStepTime = new System.Windows.Forms.Label();
@@ -178,6 +180,30 @@
 
             // 
 
+            // btnSlpmSettings
+
+            // 
+
+            this.btnSlpmSettings.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+
+            this.btnSlpmSettings.ForeColor = System.Drawing.Color.DarkSlateBlue;
+
+            this.btnSlpmSettings.Location = new System.Drawing.Point(876, 16);
+
+            this.btnSlpmSettings.Name = "btnSlpmSettings";
+
+            this.btnSlpmSettings.Size = new System.Drawing.Size(160, 48);
+
+            this.btnSlpmSettings.TabIndex = 9;
+
+            this.btnSlpmSettings.Text = "SLPM 설정";
+
+            this.btnSlpmSettings.UseVisualStyleBackColor = true;
+
+            this.btnSlpmSettings.Click += new System.EventHandler(this.BtnSlpmSettings_Click);
+
+            // 
+
             // lblStatus
 
             // 
@@ -270,7 +296,7 @@
 
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
 
-            this.ClientSize = new System.Drawing.Size(884, 501);
+            this.ClientSize = new System.Drawing.Size(1060, 501);
 
             this.Controls.Add(this.txtLog);
 
@@ -279,6 +305,8 @@
             this.Controls.Add(this.progressBarMain);
 
             this.Controls.Add(this.lblStatus);
+
+            this.Controls.Add(this.btnSlpmSettings);
 
             this.Controls.Add(this.btnDdwCache);
 
@@ -290,7 +318,7 @@
 
             this.Controls.Add(this.btnStart);
 
-            this.MinimumSize = new System.Drawing.Size(900, 540);
+            this.MinimumSize = new System.Drawing.Size(1080, 540);
 
             this.Name = "MainForm";
 
@@ -317,6 +345,8 @@
         private System.Windows.Forms.Button btnCacheOnly;
 
         private System.Windows.Forms.Button btnDdwCache;
+
+        private System.Windows.Forms.Button btnSlpmSettings;
 
         private System.Windows.Forms.Label lblStatus;
 

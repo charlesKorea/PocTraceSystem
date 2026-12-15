@@ -80,6 +80,7 @@
     <Compile Include="Engine\ReverseTrace\ReverseTraceTerminal.cs" />
     <Compile Include="Engine\SpareNozzle\SpareNozzleRules.cs" />
     <Compile Include="Engine\SpareNozzle\SpareNozzleModels.cs" />
+    <Compile Include="Engine\SpareNozzle\SlpmFlowConfig.cs" />
     <Compile Include="Engine\SpareNozzle\NearestSpareNozzleMatcher.cs" />
     <Compile Include="Engine\SpareNozzle\SpareNozzleExcelReport.cs" />
     <Compile Include="Engine\SpareNozzle\SpareNozzleHtmlReport.cs" />

@@ -1,13 +1,13 @@
 # VOC: Spare Nozzle Hitmap / Nozzle Matching
 
-확정 본문: `docs/SPARE_NOZZLE_KO.md`. 질의 답변: `docs/VOC_Web_Spare_Open_Questions_KO.md`.
+확정 본문: `docs/SPARE_NOZZLE_KO.md`.
 
 ## 확정 요약
 
-- 라인 `GraphCache_x2_m`, 캐시 **v18+** (BIM_DESIGN_INFO + spaces + 콤비 Parent + utcompat).
-- Hitmap SPARE = POC `BimDesignInfo` 건설코드 `SPARE`. UT Group → UT **단일** 선택. Filter에서 empty 제외.
-- Matching: exhaust/foreline/**electric**/5d-vac·template·0,0,0·**POC없음**·POC Name **미사용** 제외. 제외 행은 KPI「제외」만. 미매칭에 UT Id·매핑 UT. UtMapping. 노즐 Poc InstanceId 열.
-- HTML Matching: top view, 구역선 없음.
-- 콤비: `GetPocsByOwner(부모)`에 부속 POC 포함.
+- **Hitmap** = `x2_m`만. **Matching** = x1/x2/x2_2/x2_m (GraphCache 유지).
+- Web ATM: Cache → 작업 (이전/다음). Matching 원형 Progress.
+- 설비 대상: Sub1≠`3-template`. Name `template`·Delete 제외. main/sub 필수 없음. UT Group exhaust/foreline/electric/5d-vac 제외 유지.
+- BDI 우선 매칭 + **더나은조건**(더 가까운 동일 UT spare) 열. 유량NG = JExporter SLPM×margin(`SlpmTables.json`, Admin 편집).
+- S5D BDI: `W5D_NOZZLEDATA.BIMDESIGNINFO` → POC SQL (`SqlQueries.GetSelectPocs`).
 - `NozzleStartResolver` **재사용 금지**.
-- 사이드바 그룹명: **노즐 분석**. history 링크에 `data-nav` 필수.
+- 사이드바 그룹명: **노즐 분석**.

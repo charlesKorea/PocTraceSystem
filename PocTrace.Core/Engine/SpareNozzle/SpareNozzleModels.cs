@@ -42,6 +42,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public int SkippedCount { get; set; }
         public int UnmatchedCount { get; set; }
         public int SlaExceededCount { get; set; }
+        public int FlowNgCount { get; set; }
+        public int BetterAltCount { get; set; }
         public List<SpareNozzleMatchRow> Rows { get; set; } = new List<SpareNozzleMatchRow>();
         public List<string> Warnings { get; set; } = new List<string>();
         public List<SpaceZone> Spaces { get; set; } = new List<SpaceZone>();
@@ -99,6 +101,23 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public bool BdiMatched { get; set; }
         /// <summary>매칭 노즐 POC의 BIM_DESIGN_INFO 전체 값.</summary>
         public string NozzleBdiConstructionCode { get; set; }
+
+        /// <summary>BDI 매칭보다 가까운 동일 UT 미사용 spare 후보가 있으면 true.</summary>
+        public bool BetterAltAvailable { get; set; }
+        public string BetterAltNozzleName { get; set; }
+        public string BetterAltNozzleTag { get; set; }
+        public Guid BetterAltNozzlePocId { get; set; }
+        public long BetterAltNozzleNumericId { get; set; }
+        public double BetterAltNozzleSize { get; set; }
+        public double BetterAltDistanceMm { get; set; }
+        public double BetterAltDistanceM { get; set; }
+        public string BetterAltNozzleBdi { get; set; }
+
+        public double EquipSlpm { get; set; } = -1;
+        public double NozzleSlpm { get; set; } = -1;
+        public double FlowMargin { get; set; }
+        /// <summary>설비 SLPM &gt; 노즐 SLPM × margin.</summary>
+        public bool FlowNg { get; set; }
     }
 
     public sealed class SpareEquipmentPreview

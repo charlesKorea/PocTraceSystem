@@ -123,7 +123,27 @@ namespace PocTrace.Core.Infrastructure.Data
                  FROM {dbName}.dbo.CompositeObjectItemLog E WITH(NOLOCK)
                  WHERE E.itemid = A.compositeitemid 
                    AND E.Module IS NOT NULL 
-                   AND E.Module <> '') AS ModuleName
+                   AND E.Module <> '') AS ModuleName,
+
+                -- S5D Nozzle Matching용 BDI (AFC가 5D에 반영된 W5D_NOZZLEDATA.BIMDESIGNINFO)
+                (SELECT MAX(NZ.BIMDESIGNINFO)
+                 FROM WEBDB.WEBDEV5D.W5D_NOZZLEDATA NZ WITH(NOLOCK)
+                 WHERE NZ.OPERATIONTYPE <> 2
+                   AND NZ.BIMDESIGNINFO IS NOT NULL
+                   AND LTRIM(RTRIM(CONVERT(nvarchar(256), NZ.BIMDESIGNINFO))) <> N''
+                   AND (
+                     LTRIM(RTRIM(CONVERT(nvarchar(64), NZ.COMPONENT_BIMID))) = CONVERT(nvarchar(36), A.InstanceID)
+                     OR (
+                       CHARINDEX(N'(', NZ.IDX) > 0
+                       AND CHARINDEX(N')', NZ.IDX) > CHARINDEX(N'(', NZ.IDX)
+                       AND SUBSTRING(
+                         NZ.IDX,
+                         CHARINDEX(N'(', NZ.IDX) + 1,
+                         CHARINDEX(N')', NZ.IDX) - CHARINDEX(N'(', NZ.IDX) - 1
+                       ) = CONVERT(nvarchar(36), A.InstanceID)
+                     )
+                   )
+                ) AS BimDesignInfo
 
             FROM {dbName}.dbo.ConnectionPointInstanceLog A WITH(NOLOCK)
             JOIN {dbName}.dbo.ObjectInstanceLog O WITH(NOLOCK) ON A.OwnerID = O.InstanceID

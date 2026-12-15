@@ -33,7 +33,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
             return EquipmentExcludeReason(node) == null;
         }
 
-        /// <summary>설비 단위 Matching 제외 사유. 대상이면 null.</summary>
+        /// <summary>설비 단위 Matching 제외 사유. 대상이면 null.
+        /// Subdivision1이 3-template이 아니면 대상(Name template·Delete 제외 유지). UT Group 제외는 POC 단위.</summary>
         public static string EquipmentExcludeReason(NodeInfo node)
         {
             if (node == null || node.Type != NodeType.Equipment)
@@ -42,9 +43,6 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 return "DeleteConstruction";
             if (IsTemplateExcluded(node))
                 return "TemplateExcluded";
-            string sub1 = node.Sub1Name ?? string.Empty;
-            if (!(ContainsIgnoreCase(sub1, "main") || ContainsIgnoreCase(sub1, "sub")))
-                return "Sub1NotMainOrSub";
             return null;
         }
 

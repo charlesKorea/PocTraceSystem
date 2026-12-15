@@ -184,6 +184,14 @@ namespace PocTrace.Admin
 
 
 
+        private void BtnSlpmSettings_Click(object sender, EventArgs e)
+        {
+            using (var form = new SlpmSettingsForm())
+            {
+                form.ShowDialog(this);
+            }
+        }
+
         private async void BtnDdwCache_Click(object sender, EventArgs e)
 
         {

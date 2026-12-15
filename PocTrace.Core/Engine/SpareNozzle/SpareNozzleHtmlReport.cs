@@ -50,7 +50,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
             {
                 "상태", "사유", "설비Tag", "설비Name", "건설코드", "Subdivision1", "Subdivision2",
                 "설비POC", "UT", "UT Id", "매핑 UT", "UT Group", "설비Size",
-                "POC_XYZ", "노즐Name", "노즐PocInstanceId", "노즐Numeric", "노즐Size", "거리(m)", "점수", "SLA", "BDI", "노즐BDI"
+                "POC_XYZ", "노즐Name", "노즐PocInstanceId", "노즐Numeric", "노즐Size", "거리(m)", "점수", "SLA", "BDI", "노즐BDI",
+                "더나은조건", "대안노즐", "대안거리(m)", "설비SLPM", "노즐SLPM", "유량NG"
             };
             for (int i = 0; i < heads.Length; i++)
                 sb.Append("<th>").Append(heads[i]).Append("</th>");
@@ -104,6 +105,20 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     sb.Append("<td>").Append(matched && r.SlaExceeded ? "Y" : "").Append("</td>");
                     sb.Append("<td>").Append(matched && r.BdiMatched ? "Y" : "").Append("</td>");
                     sb.Append("<td>").Append(Esc(r.NozzleBdiConstructionCode)).Append("</td>");
+                    sb.Append("<td>").Append(matched && r.BetterAltAvailable ? "Y" : "").Append("</td>");
+                    sb.Append("<td>").Append(matched && r.BetterAltAvailable
+                        ? Esc(r.BetterAltNozzleName ?? r.BetterAltNozzleTag)
+                        : "").Append("</td>");
+                    sb.Append("<td>").Append(matched && r.BetterAltAvailable
+                        ? r.BetterAltDistanceM.ToString("0.000", CultureInfo.InvariantCulture)
+                        : "").Append("</td>");
+                    sb.Append("<td>").Append(matched && r.EquipSlpm >= 0
+                        ? r.EquipSlpm.ToString("0.###", CultureInfo.InvariantCulture)
+                        : "").Append("</td>");
+                    sb.Append("<td>").Append(matched && r.NozzleSlpm >= 0
+                        ? r.NozzleSlpm.ToString("0.###", CultureInfo.InvariantCulture)
+                        : "").Append("</td>");
+                    sb.Append("<td>").Append(matched && r.FlowNg ? "유량NG" : "").Append("</td>");
                     sb.Append("</tr>");
 
                     if (!first) scene.Append(",");

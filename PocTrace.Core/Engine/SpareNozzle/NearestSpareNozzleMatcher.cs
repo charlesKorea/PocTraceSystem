@@ -121,6 +121,9 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     });
 
                     SpareNozzleMatchRow row = null;
+                    SpareCandidate matchedCand = null;
+                    double matchedDist = 0;
+                    bool matchedBdi = false;
                     for (int r = 0; r < ranked.Count; r++)
                     {
                         var cand = ranked[r].Item2;
@@ -136,6 +139,9 @@ namespace PocTrace.Core.Engine.SpareNozzle
                             continue;
 
                         capacityUsed[cand.Poc.InstanceId] = used + 1;
+                        matchedCand = cand;
+                        matchedDist = dist;
+                        matchedBdi = bdi;
                         row = MatchedRow(eq, poc, request, cand, dist, slots, used + 1, bdi);
                         break;
                     }
@@ -159,10 +165,17 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     }
                     else
                     {
+                        ApplyFlowCheck(row, poc, matchedCand);
+                        if (matchedBdi && matchedCand != null)
+                            FillBetterAlternative(row, ranked, matchedCand, matchedDist, capacityUsed, poc);
                         report.Rows.Add(row);
                         report.MatchedCount++;
                         if (row.SlaExceeded)
                             report.SlaExceededCount++;
+                        if (row.FlowNg)
+                            report.FlowNgCount++;
+                        if (row.BetterAltAvailable)
+                            report.BetterAltCount++;
                     }
                 }
             }
@@ -470,6 +483,65 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 NodeType type = _cache.GetNodeType(poc.OwnerId);
                 if (SpareNozzleRules.IsHitmapSparePoc(poc, type))
                     yield return poc;
+            }
+        }
+
+        private static void ApplyFlowCheck(SpareNozzleMatchRow row, PocData equipPoc, SpareCandidate cand)
+        {
+            if (row == null || equipPoc == null || cand == null || cand.Poc == null)
+                return;
+            var cfg = SlpmFlowConfig.Current();
+            row.FlowMargin = cfg.Margin;
+            row.EquipSlpm = cfg.GetSlpm(equipPoc.UtilityName, equipPoc.Size);
+            row.NozzleSlpm = cfg.GetSlpm(equipPoc.UtilityName, cand.Poc.Size);
+            row.FlowNg = cfg.IsFlowNg(row.EquipSlpm, row.NozzleSlpm);
+        }
+
+        /// <summary>
+        /// BDI 매칭 선택 후에도 동일 UT·미사용 spare가 더 가까우면 대안 열에 표시(본매칭은 유지).
+        /// </summary>
+        private static void FillBetterAlternative(
+            SpareNozzleMatchRow row,
+            List<Tuple<double, SpareCandidate, bool>> ranked,
+            SpareCandidate matched,
+            double matchedDist,
+            Dictionary<Guid, int> capacityUsed,
+            PocData equipPoc)
+        {
+            if (row == null || ranked == null || matched == null || matched.Poc == null || equipPoc == null)
+                return;
+
+            for (int i = 0; i < ranked.Count; i++)
+            {
+                var cand = ranked[i].Item2;
+                double dist = ranked[i].Item1;
+                if (cand == null || cand.Poc == null)
+                    continue;
+                if (cand.Poc.InstanceId == matched.Poc.InstanceId)
+                    continue;
+                if (!(dist + 1e-6 < matchedDist))
+                    continue;
+                if (!SpareNozzleRules.IsSpareBdi(cand.Poc.BimDesignInfo)
+                    && !SpareNozzleRules.IsSpareOrEmptyConn(cand.Poc.ReferenceTag))
+                    continue;
+                int slots = SpareNozzleRules.SizeCapacity(cand.Poc.Size, equipPoc.Size);
+                if (slots <= 0)
+                    continue;
+                int used;
+                capacityUsed.TryGetValue(cand.Poc.InstanceId, out used);
+                if (used >= 1)
+                    continue;
+
+                row.BetterAltAvailable = true;
+                row.BetterAltNozzleName = cand.Owner != null ? cand.Owner.Name : null;
+                row.BetterAltNozzleTag = cand.Owner != null ? cand.Owner.Tag : null;
+                row.BetterAltNozzlePocId = cand.Poc.InstanceId;
+                row.BetterAltNozzleNumericId = cand.Owner != null ? cand.Owner.InstanceNumericId : 0;
+                row.BetterAltNozzleSize = cand.Poc.Size;
+                row.BetterAltDistanceMm = dist;
+                row.BetterAltDistanceM = dist / 1000.0;
+                row.BetterAltNozzleBdi = cand.Poc.BimDesignInfo;
+                return;
             }
         }
 

@@ -1,51 +1,60 @@
 # Spare Nozzle Hitmap / Nozzle Matching
 
-기준: 2026-12-09 확정 답변. 상세 분석 초안은 아래 “이전 문서” 참고만.
+기준: 2026-12-15 확정 (훅업설계 사전 배관검토 UX).
 
 ## 범위
 
-- 캐시 키 **`x2_m`** (표시 X2-M). 다른 Line은 Web에서 비활성.
-- GraphCache **v16+** 필요 (POC `BimDesignInfo`, `spaces.bin`).
+| 기능 | Line | 비고 |
+|------|------|------|
+| **Hitmap** | **`x2_m`만** | Space·SPARE BDI 밀도. S5D 미사용. |
+| **Nozzle Matching** | **x1 / x2 / x2_2 / x2_m** | GraphCache 유지. S5D는 Admin POC SQL에 `W5D_NOZZLEDATA.BIMDESIGNINFO` 로드 후 Cache 재생성. |
+| GraphCache | Matching **v16+** BDI, Hitmap **spaces** | 기존 full GraphCache. 온디맨드 라이트 캐시 없음. |
+
 - `NozzleStartResolver` 재사용 금지.
+- Web ATM: Cache 단계 → 검색/실행 단계 (이전/다음). Matching 실행 중 원형 Progress, 완료 시 숨김.
 
 ## Hitmap
 
 - SPARE 판정: POC `BIM_DESIGN_INFO`의 건설코드 부분이 `SPARE` (형식 `SPARE_012`).
 - outlet 미연결, exhaust/foreline UT Group 제외, 좌표 0,0,0 제외.
 - 필터: **UT Group 단일 선택 → 그 Group 안 UT 단일 선택**. Filter 목록에서 **empty 제외**.
-- 색: spare 많을수록 녹, 적을수록 적. **색상 기준 표**(0~max 구간). 버튼·**마우스 휠** Zoom. 타일 클릭 → nozzle 상세 팝업(+CSV).
-- 구역: `TB_SPACE` → GraphCache `spaces.bin` (mm). 2D는 XY 박스, Z는 보관만. HTML 3D에도 Space 표시.
+- 구역: `TB_SPACE` → GraphCache `spaces.bin` (mm). **S5D Hitmap 없음.**
 
 ## Nozzle Matching
 
-- 제외: Sub1 `3-template`, Name에 `template`, POC XYZ `0,0,0`, Delete, Sub1에 main/sub 없음,
-  UT Group에 **exhaust / foreline / electric / 5d-vac**, **설비 POC 없음**, POC Name에 **미사용**.
-  KPI **제외** 필터로만 표에 표시(전체/매칭/미매칭에서는 숨김). Excel에는 제외 행 미포함.
-- 표: 노즐 POC InstanceId·UT Id·매핑 UT 열 포함.
-- UT 일치: 동일 이름 + **UtMapping.csv** (A→B, B→A, 동일 표준 UT) + GraphCache v18 **`TB_UTILITY_COMPATIBLE`** (`Utility_id_a`↔`b` 이름 쌍).
-- 미매칭: 해당 UT Id(utcompat 역조회)와 매핑 UT 이름/Id를 표에 표시, 로그에 poc·ut·utId·mapped 기록.
-- 표: UT Group·Subdivision1/2. 헤더 클릭 정렬. KPI 버튼으로 매칭/제외/미매칭/SLA 필터.
-- BDI: `TB_ATTRIBUTES` `BIM_DESIGN_INFO`, `OWNER_ID` = POC InstanceId.
-  - 건설코드 일치 시 **거리 제한 없이** 우선. Size 제외 유지. 노즐 POC 중복 매핑 없음.
-- 반경(비-BDI): 기본 50000 / min 1000 / max 500000 mm.
-- HTML: **Top view**(구역선 없음). 매칭/미매칭/SLA 버튼 필터.
+### 설비 대상
 
-## 콤비 설비 (GraphCache v17+ / UT호환 v18+)
+- Subdivision1이 **`3-template`이 아니면** 대상.
+- Name에 **`template` 포함** 제외 유지.
+- ConstructionCode **`delete`** 제외 유지.
+- Sub1 main/sub 필수 **삭제**.
+- UT Group 제외(POC): **exhaust / foreline / electric / 5d-vac** 동일 유지.
+- 기타: POC XYZ `0,0,0`, POC Name **미사용**, 설비 POC 없음.
 
-- `COMPOSITE_YN=1` 부모 + `PARENT_INSTANCE_ID` 부속.
-- `GetPocsByOwner(부모)` = 부모 POC ∪ 부속 POC. Trace·Matching 공통.
+### BDI · 더 나은 조건
+
+- 1차 매칭: BDI(설비 건설코드 = 노즐 BDI 건설코드) 우선, 없으면 반경 내 최근접.
+- BDI로 잡힌 뒤에도 **동일 UT·미사용 spare**가 더 가까우면 표 **더나은조건** 열에 노즐정보·직선거리 표시(본매칭은 유지).
+
+### 유량 (JExporter 호환)
+
+- 매칭 행: 설비POC Size→SLPM vs 노즐 Size→SLPM.
+- `설비SLPM > 노즐SLPM × margin` → **유량NG** (기본 margin **1.2**).
+- 표·여유율: `SharedCachePath\SlpmTables.json`. Admin **SLPM 설정**에서 수정.
+
+### 기타
+
+- UT 일치: 동일 이름 + UtMapping.csv + v18 `TB_UTILITY_COMPATIBLE`.
+- BDI 일치 시 거리 제한 없음. 반경(비-BDI): 기본 50000 mm.
+- KPI: 매칭/제외/미매칭/SLA/유량NG.
+
+## S5D Admin SQL
+
+- `SqlQueries.GetSelectPocs`: `WEBDB.WEBDEV5D.W5D_NOZZLEDATA.BIMDESIGNINFO` → `PocData.BimDesignInfo`.
+- Cache Only 재실행 후 Matching에서 BDI 사용. 조인 키(COMPONENT_BIMID/IDX)는 현장 스키마에 따라 조정 가능.
 
 ## 운영
 
-1. Admin **DDW Cache** → `GraphCache_x2_m` v16 (BIM_DESIGN_INFO + TB_SPACE 포함).
-2. Web을 공유 폴더의 같은 Core.dll로 실행.
-3. Line `x2_m`만 Hitmap / Matching 사용.
-
-## 이전 문서 (참고만)
-
-| 파일 | 상태 |
-|------|------|
-| `VOC_Nearest_Spare_Nozzle_Analysis_KO.md` | 초안 분석 → 본 문서로 대체 |
-| `VOC_Spare_Nozzle_Impl_Guide_KO.md` | 구현 가이드 초안 → 본 문서 |
-| `VOC_Web_UX_Review_KO.md` | UX 검토 → Web에 반영됨 |
-| `VOC_Web_Spare_Open_Questions_KO.md` | 질의 → **답변 반영 완료** |
+1. Admin Cache Only(x1/x2…) 또는 DDW Cache(x2_m).
+2. (선택) Admin SLPM 설정 저장.
+3. Web ATM: Line Cache → 다음 → 키 입력 → 매칭.
