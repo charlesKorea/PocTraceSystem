@@ -539,33 +539,58 @@
             <p id="spareMatchJobMsg" data-i18n="requestSent">요청을 보냈습니다.</p>
           </div>
         </section>
-        <article class="card wb-shell" id="wbShell">
+        <article class="card wb-shell" id="wbShell" data-wb-phase="1">
           <header class="wb-header">
             <div class="wb-header-text">
               <p class="wb-eyebrow">Workbench</p>
               <h2 class="wb-title" data-i18n="wbTitle">UTILITY INTELLIGENCE</h2>
               <p class="wb-lead" data-i18n="wbLead">Equipment Utility Demand &amp; Supply Analysis</p>
             </div>
-            <span class="wb-note" id="wbModelNote" data-i18n="wbModelNote">floor = Z-band estimated; supply = local spare SLPM not system</span>
+            <div class="wb-header-badges">
+              <span class="wb-note" id="wbModelNote" data-i18n="wbModelNote">floor = Z-band estimated; supply = local spare SLPM not system</span>
+              <span class="wb-mock-badge" id="wbMockBadge" hidden data-i18n="wbMockBadge">MOCK DATA</span>
+            </div>
           </header>
-          <div class="wb-actions row gap">
-            <button type="button" class="primary atm-primary" id="wbAnalyzeBtn" data-i18n="wbAnalyze">ANALYZE EQUIPMENT</button>
-            <p class="hint" id="wbStatus" aria-live="polite"></p>
+          <section class="wb-search" id="wbSearch" data-wb-section="search" aria-label="Equipment search">
+            <div class="wb-search-row row gap">
+              <label><span data-i18n="spareLookup">조회</span>
+                <select id="spareLookupKind">
+                  <option value="tag">Tag</option>
+                  <option value="construction" data-i18n="spareLookupConstruction">건설코드</option>
+                </select>
+              </label>
+              <label class="grow"><span data-i18n="spareKey">Equipment ID</span>
+                <input id="spareKey" type="text" list="spareRecentKeys" data-i18n-placeholder="spareKeyPh" placeholder="설비 Tag 또는 건설코드" autocomplete="off" />
+              </label>
+              <datalist id="spareRecentKeys"></datalist>
+              <button type="button" class="primary atm-primary" id="wbAnalyzeBtn" data-i18n="wbAnalyze">ANALYZE EQUIPMENT</button>
+            </div>
+            <p class="hint wb-status" id="wbStatus" aria-live="polite"></p>
+          </section>
+          <div class="wb-empty" id="wbEmptyState" data-wb-section="empty">
+            <p class="wb-empty-title" data-i18n="wbEmptyTitle">설비를 분석하세요</p>
+            <p class="hint" data-i18n="wbEmptyBody">Line Cache를 불러온 뒤 Equipment ID를 입력하고 ANALYZE EQUIPMENT를 실행합니다. Matching·Hitmap·Twin은 유지됩니다.</p>
           </div>
           <div class="wb-dashboard" id="wbDashboard" hidden>
-            <div class="wb-kpis" id="wbKpis" role="group" aria-label="KPI"></div>
-            <div class="wb-floors" id="wbFloorCards"></div>
+            <section class="wb-section" data-wb-section="kpi" aria-labelledby="wbKpiHeading">
+              <h3 class="wb-panel-title" id="wbKpiHeading" data-i18n="wbKpiSection">Overall KPI</h3>
+              <div class="wb-kpis" id="wbKpis" role="group" aria-label="KPI"></div>
+            </section>
+            <section class="wb-section" data-wb-section="floor" aria-labelledby="wbFloorHeading">
+              <h3 class="wb-panel-title" id="wbFloorHeading" data-i18n="wbFloorSection">Floor balance</h3>
+              <div class="wb-floors" id="wbFloorCards"></div>
+            </section>
             <div class="wb-split">
-              <section class="wb-panel">
+              <section class="wb-panel" data-wb-section="deficit">
                 <h3 class="wb-panel-title" data-i18n="wbDeficitTitle">Deficit</h3>
                 <div class="wb-deficit-list" id="wbDeficitList"></div>
               </section>
-              <section class="wb-panel">
+              <section class="wb-panel" data-wb-section="recommend">
                 <h3 class="wb-panel-title" data-i18n="wbRecTitle">Top candidates</h3>
                 <div class="wb-rec-panel" id="wbRecPanel"></div>
               </section>
             </div>
-            <section class="wb-panel wb-util-panel">
+            <section class="wb-panel wb-util-panel" data-wb-section="utility">
               <h3 class="wb-panel-title" data-i18n="wbUtilTitle">Utilities</h3>
               <div class="table-wrap wb-util-wrap">
                 <table id="wbUtilTable" class="wb-util-table spare-center-table">
@@ -583,14 +608,14 @@
                 </table>
               </div>
             </section>
-            <section class="wb-panel wb-compare" id="wbCompareSection">
+            <section class="wb-panel wb-compare" id="wbCompareSection" data-wb-section="compare">
               <div class="wb-panel-head">
                 <h3 class="wb-panel-title" data-i18n="wbCompareTitle">Compare</h3>
                 <button type="button" class="ghost" id="wbCompareClear" data-i18n="wbCompareClear">Clear</button>
               </div>
               <div class="wb-compare-matrix" id="wbCompareMatrix"></div>
             </section>
-            <section class="wb-panel wb-map" id="wbMapSection">
+            <section class="wb-panel wb-map" id="wbMapSection" data-wb-section="map">
               <div class="wb-panel-head">
                 <h3 class="wb-panel-title" data-i18n="wbMapTitle">Floor map (2D)</h3>
                 <button type="button" class="ghost wb-twin-link" id="wbTwinLink" data-nav="twin" data-i18n="wbOpenTwin">Open Twin</button>
@@ -601,7 +626,7 @@
               </div>
               <div class="wb-map-legend" id="wbMapLegend"></div>
             </section>
-            <section class="wb-panel wb-sim" id="wbSimPanel">
+            <section class="wb-panel wb-sim" id="wbSimPanel" data-wb-section="sim">
               <div class="wb-panel-head">
                 <h3 class="wb-panel-title" data-i18n="wbSimTitle">What-if Before / After</h3>
                 <button type="button" class="primary" id="wbSimRun" data-i18n="wbSimRun">RUN SIMULATION</button>
@@ -610,7 +635,7 @@
               <div class="wb-sim-grid" id="wbSimResults"></div>
             </section>
           </div>
-          <div class="wb-expandables" id="wbExpandables" hidden>
+          <div class="wb-expandables" id="wbExpandables" hidden data-wb-section="details">
             <details class="wb-details" id="wbEqDetails">
               <summary data-i18n="wbEqTitle">Equipment list</summary>
               <div class="table-wrap wb-eq-wrap">
@@ -639,17 +664,8 @@
           <h2 class="wb-detail-title" data-i18n="wbDetailTitle">상세 엔지니어링 데이터</h2>
           <p class="spare-line-guide" id="spareMatchLineGuide" hidden data-i18n="spareNeedCache">먼저 Line Cache를 불러오세요.</p>
           <p class="hint" data-i18n="whatIfBody">설비 Tag/건설코드로 빈 nozzle을 매칭합니다. exhaust/foreline/electric/5d-vac·template·0,0,0 제외. BDI 일치 시 거리 제한 없음.</p>
+          <p class="hint" data-i18n="wbMatchKeyHint">Equipment ID는 위 Workbench 검색란과 동일합니다.</p>
           <div class="row gap">
-            <label><span data-i18n="spareLookup">조회</span>
-              <select id="spareLookupKind">
-                <option value="tag">Tag</option>
-                <option value="construction" data-i18n="spareLookupConstruction">건설코드</option>
-              </select>
-            </label>
-            <label class="grow"><span data-i18n="spareKey">키</span>
-              <input id="spareKey" type="text" list="spareRecentKeys" data-i18n-placeholder="spareKeyPh" placeholder="설비 Tag 또는 건설코드" autocomplete="off" />
-            </label>
-            <datalist id="spareRecentKeys"></datalist>
             <button type="button" id="sparePreviewBtn" data-i18n="sparePreviewRun">main 좌표 불러오기</button>
           </div>
           <div class="row gap spare-main-coords">
@@ -1185,6 +1201,13 @@
         wbLead: "Equipment Utility Demand & Supply Analysis",
         wbModelNote: "floor = Z-band estimated; supply = local spare SLPM not system",
         wbAnalyze: "설비 분석",
+        wbEmptyTitle: "설비를 분석하세요",
+        wbEmptyBody: "Line Cache를 불러온 뒤 Equipment ID를 입력하고 ANALYZE EQUIPMENT를 실행합니다. Matching·Hitmap·Twin은 유지됩니다.",
+        wbKpiSection: "Overall KPI",
+        wbFloorSection: "Floor balance",
+        wbMockBadge: "MOCK DATA",
+        wbMockMode: "UI mock 모드 (localStorage.wbUiMock=1) · Matching API는 실호출",
+        wbMatchKeyHint: "Equipment ID는 위 Workbench 검색란과 동일합니다.",
         wbDetailTitle: "상세 엔지니어링 데이터",
         wbDeficitTitle: "Deficit",
         wbRecTitle: "Top candidates",
@@ -1650,6 +1673,13 @@
         wbLead: "Equipment Utility Demand & Supply Analysis",
         wbModelNote: "floor = Z-band estimated; supply = local spare SLPM not system",
         wbAnalyze: "设备分析",
+        wbEmptyTitle: "请分析设备",
+        wbEmptyBody: "加载 Line Cache 后输入 Equipment ID，再执行 ANALYZE EQUIPMENT。Matching·Hitmap·Twin 保持不变。",
+        wbKpiSection: "Overall KPI",
+        wbFloorSection: "Floor balance",
+        wbMockBadge: "MOCK DATA",
+        wbMockMode: "UI mock 模式 (localStorage.wbUiMock=1) · Matching API 仍走实调用",
+        wbMatchKeyHint: "Equipment ID 与上方 Workbench 搜索框相同。",
         wbDetailTitle: "详细工程数据",
         wbDeficitTitle: "Deficit",
         wbRecTitle: "Top candidates",
@@ -5098,6 +5128,62 @@
       wbMapNeedsDraw = true;
       drawWbFloorMap(true);
     }
+    function wbSetEmptyVisible(show) {
+      var empty = $("wbEmptyState");
+      if (empty) empty.hidden = !show;
+    }
+    function wbSetMockBadge(on) {
+      var badge = $("wbMockBadge");
+      if (badge) badge.hidden = !on;
+      var shell = $("wbShell");
+      if (shell) {
+        if (on) shell.setAttribute("data-wb-mock", "1");
+        else shell.removeAttribute("data-wb-mock");
+      }
+    }
+    function wbUiMockEnabled() {
+      try { return localStorage.getItem("wbUiMock") === "1"; } catch (e) { return false; }
+    }
+    /** Phase 1 UI prototype only — production path never uses this unless localStorage.wbUiMock=1 */
+    function wbBuildMockReport() {
+      return {
+        equipmentCount: 2,
+        totalDemandSlpm: 120,
+        localSpareSlpm: 80,
+        supplyMarginSlpm: -40,
+        deficitUtilityCount: 1,
+        overallStatus: "DEFICIT",
+        floors: [
+          { floorId: "1F", demandSlpm: 70, localSpareSlpm: 50, marginSlpm: -20, status: "DEFICIT" },
+          { floorId: "2F", demandSlpm: 50, localSpareSlpm: 30, marginSlpm: -20, status: "WARNING" }
+        ],
+        deficits: [
+          { floorId: "1F", utility: "CDA", demandSlpm: 70, localSpareSlpm: 50, marginSlpm: -20, status: "DEFICIT" }
+        ],
+        recommendations: [
+          {
+            rank: 1, nozzleName: "MOCK-NOZ-01", utility: "CDA", floorId: "1F",
+            distanceM: 12.4, availableCapacitySlpm: 60, requiredCapacitySlpm: 70,
+            remainingAfterAllocSlpm: -10, score: 0.72, eligibility: "ELIGIBLE",
+            reasons: ["MOCK · UI prototype only"]
+          }
+        ],
+        utilities: [
+          { utility: "CDA", floorId: "1F", demandSlpm: 70, localSpareSlpm: 50, marginSlpm: -20, status: "DEFICIT" },
+          { utility: "N2", floorId: "2F", demandSlpm: 50, localSpareSlpm: 30, marginSlpm: -20, status: "WARNING" }
+        ],
+        equipment: [
+          { tag: "EQ-MOCK-1", objectName: "Mock Tool", constructionCode: "BDI-M", floorId: "1F", demandSlpm: 70, pocName: "POC1" }
+        ],
+        mapPoints: [],
+        dataQuality: {
+          floorAssignment: "ESTIMATED", demandConversion: "ESTIMATED", spareCapacity: "LOCAL",
+          systemSupply: "N/A", distanceKind: "EUCLIDEAN", unit: "SLPM",
+          sizeToSlpmSource: "SlpmFlowConfig", notes: ["MOCK DATA — not from GraphCache"], warnings: []
+        },
+        _wbMock: true
+      };
+    }
     function renderWbDashboard(data, opts) {
       opts = opts || {};
       wbEnsureDashboard();
@@ -5116,10 +5202,14 @@
       if (!data) {
         dash.hidden = true;
         if (expand) expand.hidden = true;
+        wbSetEmptyVisible(true);
+        wbSetMockBadge(false);
         return;
       }
       dash.hidden = false;
       if (expand) expand.hidden = false;
+      wbSetEmptyVisible(false);
+      wbSetMockBadge(!!(data._wbMock || opts.mock));
       renderWbKpis(data);
       renderWbFiltered();
       if ($("wbStatus") && !opts.simStatus) {
@@ -5127,6 +5217,9 @@
           eq: data.equipmentCount != null ? data.equipmentCount : 0,
           def: data.deficitUtilityCount != null ? data.deficitUtilityCount : 0
         });
+        if (data._wbMock || opts.mock) {
+          $("wbStatus").textContent = t("wbMockMode") + " · " + $("wbStatus").textContent;
+        }
       }
     }
     function postWbWorkbench(body) {
@@ -5137,6 +5230,11 @@
       }).then(function (res) { return res.json().then(function (data) { return { res: res, data: data }; }); });
     }
     function runWbAnalyze() {
+      if (wbUiMockEnabled()) {
+        if ($("wbStatus")) $("wbStatus").textContent = "...";
+        renderWbDashboard(wbBuildMockReport(), { mock: true });
+        return;
+      }
       if (!isMatchLineSupported()) {
         if ($("wbStatus")) $("wbStatus").textContent = t("spareNeedCache");
         refreshSpareLineGate();
@@ -5156,6 +5254,7 @@
         .then(function (result) {
           if (!result.res.ok) {
             if ($("wbStatus")) $("wbStatus").textContent = (result.data && result.data.error) || t("requestFail");
+            wbSetEmptyVisible(!$("wbDashboard") || $("wbDashboard").hidden);
             return;
           }
           renderWbDashboard(result.data);
@@ -5542,6 +5641,16 @@
       });
     }
     if ($("wbAnalyzeBtn")) $("wbAnalyzeBtn").onclick = runWbAnalyze;
+    if ($("spareKey")) {
+      $("spareKey").addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          runWbAnalyze();
+        }
+      });
+    }
+    wbSetEmptyVisible(!$("wbDashboard") || $("wbDashboard").hidden);
+    wbSetMockBadge(false);
     if ($("wbSimRun")) $("wbSimRun").onclick = runWbSimulation;
     if ($("wbCompareClear")) $("wbCompareClear").onclick = function () {
       wbCompareSet = [];

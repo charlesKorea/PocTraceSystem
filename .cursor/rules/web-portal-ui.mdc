@@ -58,6 +58,13 @@ Hitmap/Matching 메뉴는 사이드바 **노즐 분석** 그룹에 둔다. Twin�
 
 - 공통: `assets/jcs-ui/jcs-glass.css` (앱 셸·사이드바·뷰 헤더 클래스).
 
+## Utility Intelligence (Nozzle Matching Workbench)
+
+- 스펙: `docs/UTILITY_INTELLIGENCE_UX_SPEC.md` · 감사: `docs/UTILITY_INTELLIGENCE_AUDIT.md`.
+- 셸: `#wbShell` — 검색(`#wbSearch`/`#spareKey`) → KPI → Floor → Deficit|Rec → Utility → Compare → Map → What-if → expandables. Matching 표는 `#spareMatchDetail` 유지.
+- Production ANALYZE = `POST /api/spare/workbench`. UI mock은 `localStorage.wbUiMock=1`일 때만 (`MOCK DATA` 배지). Matching Preview/Match API는 mock과 무관하게 실호출.
+- APPLY/CONNECT DB 쓰기 버튼 없음. Phase 1에서 Matching Core 규칙을 바꾸지 않는다.
+
 ## Twin 작업면 (설계 확정, 화면은 단계 구현)
 
 상세: `docs/SCS_POC_TRACE_UI_DESIGN_KO.md`.
