@@ -137,16 +137,30 @@ namespace PocTrace.Core.Engine.SpareNozzle
                         .FirstOrDefault();
                 }
 
-                // Find Alternative: 전층 UT호환 · SizeCapacity · BDI/반경 (SLPM=0도 SizeCapacity면 포함)
+                // Find Alternative: 동일 층 · UT호환 · 타설비 BDI 제외 · SizeCapacity
+                var sameFloorSpares = utSpares
+                    .Where(sp => sp != null
+                        && string.Equals(sp.FloorId, bucket.FloorId, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
                 var recs = _recommendations.Rank(
-                    seedEq, seedPoc, request, bucket, utSpares,
-                    reservedSlpm, reservedSlots, utMap, radiusMm, take: 5, preferBdiOnly: false);
+                    seedEq, seedPoc, request, bucket, sameFloorSpares,
+                    reservedSlpm, reservedSlots, utMap, radiusMm,
+                    take: 5, preferBdiOnly: false, requireSameFloor: true);
+
+                var floorUtAssign = assignments.Where(a =>
+                    string.Equals(a.FloorId, bucket.FloorId, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(a.Utility, bucket.Utility, StringComparison.OrdinalIgnoreCase)).ToList();
+                int codeTagged = localSpares.Count(s =>
+                    s != null && s.Poc != null && !string.IsNullOrWhiteSpace(s.Poc.BimDesignInfo));
 
                 var row = new WorkbenchUtilityRow
                 {
                     Utility = bucket.Utility,
                     FloorId = bucket.FloorId,
                     EquipmentCount = bucket.EquipmentIds.Count,
+                    EquipPocCount = floorUtAssign.Count,
+                    PlacedNozzleCount = floorUtAssign.Count(a => a.NozzlePocId != Guid.Empty),
+                    CodeTaggedNozzleCount = codeTagged,
                     DemandSlpm = WorkbenchAnalysisSupport.Round(demandSlpm),
                     LocalConnectedSlpm = WorkbenchAnalysisSupport.Round(connected),
                     LocalSpareSlpm = WorkbenchAnalysisSupport.Round(spareSum),
@@ -157,7 +171,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     BdiEligibleSlpm = WorkbenchAnalysisSupport.Round(bdiCovered),
                     Status = status,
                     StatusText = WorkbenchAnalysisSupport.StatusText(status),
-                    SpareCandidateCount = utSpares.Count,
+                    SpareCandidateCount = sameFloorSpares.Count,
                     Recommendations = recs
                 };
                 utilRows.Add(row);
@@ -187,14 +201,18 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 .ThenBy(d => d.Utility, StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
-            var floorIds = _floors.Config.Bands.Select(b => b.Id).Where(id => !string.IsNullOrWhiteSpace(id)).ToList();
+                var floorIds = _floors.Config.Bands.Select(b => b.Id).Where(id => !string.IsNullOrWhiteSpace(id)).ToList();
             foreach (string floorId in floorIds)
             {
                 var floorUtils = utilRows.Where(u => string.Equals(u.FloorId, floorId, StringComparison.OrdinalIgnoreCase)).ToList();
                 var floorEquip = report.Equipment.Where(e => string.Equals(e.FloorId, floorId, StringComparison.OrdinalIgnoreCase)).ToList();
+                var floorAssign = assignments.Where(a =>
+                    string.Equals(a.FloorId, floorId, StringComparison.OrdinalIgnoreCase)).ToList();
                 double demandSum = floorUtils.Sum(u => u.DemandSlpm);
                 double spareSum = floorUtils.Sum(u => u.LocalSpareSlpm);
                 double connSum = floorUtils.Sum(u => u.LocalConnectedSlpm);
+                double bdiSupply = floorUtils.Sum(u => u.BdiEligibleSlpm);
+                double deficitSupply = floorUtils.Sum(u => u.DeficitSlpm);
                 foreach (var sk in supply.SpareByFloorUt)
                 {
                     if (!sk.Key.StartsWith(floorId + "|", StringComparison.OrdinalIgnoreCase))
@@ -215,16 +233,23 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 var st = WorkbenchAnalysisSupport.ClassifyOverallFromUtRows(floorUtils);
                 if (demandSum <= 0 && spareSum <= 0 && floorEquip.Count == 0)
                     st = WorkbenchSupplyStatus.DataInsufficient;
+                int eqCount = floorEquip.Count;
                 report.Floors.Add(new WorkbenchFloorSummary
                 {
                     FloorId = floorId,
-                    EquipmentCount = floorEquip.Count,
+                    EquipmentCount = eqCount,
+                    PocCount = eqCount == 0 ? 0 : floorAssign.Count,
+                    UtCount = eqCount == 0 ? 0 : floorUtils.Select(u => u.Utility).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
                     DemandSlpm = WorkbenchAnalysisSupport.Round(demandSum),
                     LocalSpareSlpm = WorkbenchAnalysisSupport.Round(spareSum),
                     LocalConnectedSlpm = WorkbenchAnalysisSupport.Round(connSum),
                     MarginSlpm = WorkbenchAnalysisSupport.Round(floorMargin),
                     UtilizationRatio = spareSum > 0 ? WorkbenchAnalysisSupport.Round(demandSum / spareSum) : (demandSum > 0 ? 9.99 : 0),
-                    SatisfactionRatePct = floorSat,
+                    SatisfactionRatePct = eqCount == 0 ? 0 : floorSat,
+                    BdiSupplySlpm = WorkbenchAnalysisSupport.Round(bdiSupply),
+                    DeficitSupplySlpm = WorkbenchAnalysisSupport.Round(deficitSupply),
+                    BetterNozzleCount = floorAssign.Count(a => a.Alternatives != null && a.Alternatives.Count > 0),
+                    PlacedNozzleCount = floorAssign.Count(a => a.NozzlePocId != Guid.Empty),
                     AffectedUtilityCount = floorUtils.Count(u => u.Status == WorkbenchSupplyStatus.Deficit || u.Status == WorkbenchSupplyStatus.Warning),
                     Status = st,
                     StatusText = WorkbenchAnalysisSupport.StatusText(st),
@@ -237,6 +262,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
             report.LocalConnectedSlpm = WorkbenchAnalysisSupport.Round(report.Utilities.Sum(u => u.LocalConnectedSlpm));
             report.SupplyMarginSlpm = WorkbenchAnalysisSupport.Round(report.LocalSpareSlpm - report.TotalDemandSlpm);
             report.DeficitUtilityCount = report.Utilities.Count(u => u.Status == WorkbenchSupplyStatus.Deficit);
+            report.PlacedNozzleCount = assignments.Count(a => a.NozzlePocId != Guid.Empty);
+            report.BetterNozzleCount = assignments.Count(a => a.Alternatives != null && a.Alternatives.Count > 0);
             report.OverallStatus = WorkbenchAnalysisSupport.ClassifyOverallFromUtRows(report.Utilities);
             if (report.Warnings.Any(w => w.StartsWith("SLPM_TABLE_MISS", StringComparison.Ordinal))
                 && report.TotalDemandSlpm <= 0 && report.LocalSpareSlpm <= 0)
@@ -296,21 +323,24 @@ namespace PocTrace.Core.Engine.SpareNozzle
                         .Where(sp => SpareNozzleRules.UtNamesMatch(ut, sp.Poc.UtilityName, utMap, _cache.CompatibleUtilityNames))
                         .ToList();
 
-                    // 1차: BDI only, 2차: 전체(반경)
+                    // 1차: 동일층 BDI, 2차: 동일층 반경. 타설비 BDI 노즐·타층 추천 제외.
                     var primaryList = _recommendations.Rank(
                         eq, poc, request, bucket, utSpares,
-                        reservedSlpm, reservedSlots, utMap, radiusMm, take: 1, preferBdiOnly: true);
+                        reservedSlpm, reservedSlots, utMap, radiusMm,
+                        take: 1, preferBdiOnly: true, requireSameFloor: true);
                     if (primaryList.Count == 0)
                     {
                         primaryList = _recommendations.Rank(
                             eq, poc, request, bucket, utSpares,
-                            reservedSlpm, reservedSlots, utMap, radiusMm, take: 1, preferBdiOnly: false);
+                            reservedSlpm, reservedSlots, utMap, radiusMm,
+                            take: 1, preferBdiOnly: false, requireSameFloor: true);
                     }
                     var alts = _recommendations.Rank(
                         eq, poc, request, bucket, utSpares,
                         new Dictionary<Guid, double>(reservedSlpm),
                         new Dictionary<Guid, int>(reservedSlots),
-                        utMap, radiusMm, take: 3, preferBdiOnly: false);
+                        utMap, radiusMm,
+                        take: 3, preferBdiOnly: false, requireSameFloor: true);
 
                     var best = primaryList.FirstOrDefault();
                     var row = new WorkbenchAssignmentRow

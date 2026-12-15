@@ -176,7 +176,7 @@ namespace PocTrace.Web
             }
         }
 
-        private string CurrentUser()
+        public string CurrentUser()
         {
             return _license == null ? "" : (_license.UserName ?? "");
         }
@@ -1306,6 +1306,58 @@ namespace PocTrace.Web
             return SpareNozzleHtmlReport.Build(report);
         }
 
+        public UtilityWorkbenchReport RunUtilityWorkbenchInternal(
+            string db,
+            string lookupKind,
+            string key,
+            double offsetX,
+            double offsetY,
+            double offsetZ,
+            double radiusMm)
+        {
+            db = RequireMatchingDb(db);
+            if (string.IsNullOrWhiteSpace(key))
+                throw new PortalInputException(Msg("설비 Tag 또는 건설코드를 입력하세요.", "请输入设备 Tag 或建设代码。"));
+            EnsureCacheReady(db);
+            var request = new UtilityWorkbenchRequest
+            {
+                LookupKind = ParseSpareLookup(lookupKind),
+                Key = key.Trim(),
+                OffsetX = offsetX,
+                OffsetY = offsetY,
+                OffsetZ = offsetZ,
+                RadiusMm = SpareNozzleRules.ClampRadiusMm(radiusMm),
+                IncludePartialTagMatch = true
+            };
+            return new UtilityWorkbenchAnalyzer(_services.CacheManager).Analyze(request);
+        }
+
+        public byte[] BuildWorkbenchExcel(
+            string db,
+            string lookupKind,
+            string key,
+            double offsetX,
+            double offsetY,
+            double offsetZ,
+            double radiusMm)
+        {
+            return UtilityWorkbenchExcelReport.Build(
+                RunUtilityWorkbenchInternal(db, lookupKind, key, offsetX, offsetY, offsetZ, radiusMm));
+        }
+
+        public string BuildWorkbenchHtml(
+            string db,
+            string lookupKind,
+            string key,
+            double offsetX,
+            double offsetY,
+            double offsetZ,
+            double radiusMm)
+        {
+            return UtilityWorkbenchHtmlReport.Build(
+                RunUtilityWorkbenchInternal(db, lookupKind, key, offsetX, offsetY, offsetZ, radiusMm));
+        }
+
         private SpareNozzleMatchReport RunSpareMatchInternal(
             string db,
             string lookupKind,
@@ -1370,6 +1422,8 @@ namespace PocTrace.Web
                 localConnectedSlpm = report.LocalConnectedSlpm,
                 supplyMarginSlpm = report.SupplyMarginSlpm,
                 deficitUtilityCount = report.DeficitUtilityCount,
+                placedNozzleCount = report.PlacedNozzleCount,
+                betterNozzleCount = report.BetterNozzleCount,
                 overallStatus = report.OverallStatusText,
                 overallSatisfactionRatePct = report.OverallSatisfactionRatePct,
                 warnings = report.Warnings,
@@ -1403,6 +1457,8 @@ namespace PocTrace.Web
                     tag = e.Tag,
                     name = e.Name,
                     constructionCode = e.ConstructionCode,
+                    sub1 = e.Sub1Name,
+                    sub2 = e.Sub2Name,
                     floorId = e.FloorId,
                     floorUncertain = e.FloorUncertain,
                     posX = e.PosX,
@@ -1454,12 +1510,18 @@ namespace PocTrace.Web
                 {
                     floorId = f.FloorId,
                     equipmentCount = f.EquipmentCount,
+                    pocCount = f.PocCount,
+                    utCount = f.UtCount,
                     demandSlpm = f.DemandSlpm,
                     localSpareSlpm = f.LocalSpareSlpm,
                     localConnectedSlpm = f.LocalConnectedSlpm,
                     marginSlpm = f.MarginSlpm,
                     utilizationRatio = f.UtilizationRatio,
                     satisfactionRatePct = f.SatisfactionRatePct,
+                    bdiSupplySlpm = f.BdiSupplySlpm,
+                    deficitSupplySlpm = f.DeficitSupplySlpm,
+                    betterNozzleCount = f.BetterNozzleCount,
+                    placedNozzleCount = f.PlacedNozzleCount,
                     affectedUtilityCount = f.AffectedUtilityCount,
                     status = f.StatusText,
                     hasUncertainFloorPoints = f.HasUncertainFloorPoints
@@ -1469,6 +1531,9 @@ namespace PocTrace.Web
                     utility = u.Utility,
                     floorId = u.FloorId,
                     equipmentCount = u.EquipmentCount,
+                    equipPocCount = u.EquipPocCount,
+                    placedNozzleCount = u.PlacedNozzleCount,
+                    codeTaggedNozzleCount = u.CodeTaggedNozzleCount,
                     demandSlpm = u.DemandSlpm,
                     localConnectedSlpm = u.LocalConnectedSlpm,
                     localSpareSlpm = u.LocalSpareSlpm,

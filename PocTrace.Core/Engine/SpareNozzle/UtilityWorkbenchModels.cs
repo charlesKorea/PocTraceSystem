@@ -40,6 +40,10 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public double LocalConnectedSlpm { get; set; }
         public double SupplyMarginSlpm { get; set; }
         public int DeficitUtilityCount { get; set; }
+        /// <summary>할당된(배치) 노즐 POC 수.</summary>
+        public int PlacedNozzleCount { get; set; }
+        /// <summary>대안(추천)이 있는 할당 행 수.</summary>
+        public int BetterNozzleCount { get; set; }
         /// <summary>층×UT 전부 Sufficient일 때만 Sufficient. 총합 여유와 무관.</summary>
         public WorkbenchSupplyStatus OverallStatus { get; set; }
         public string OverallStatusText { get; set; }
@@ -89,6 +93,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public string Tag { get; set; }
         public string Name { get; set; }
         public string ConstructionCode { get; set; }
+        public string Sub1Name { get; set; }
+        public string Sub2Name { get; set; }
         public string FloorId { get; set; }
         public bool FloorUncertain { get; set; }
         public double PosX { get; set; }
@@ -145,12 +151,18 @@ namespace PocTrace.Core.Engine.SpareNozzle
     {
         public string FloorId { get; set; }
         public int EquipmentCount { get; set; }
+        public int PocCount { get; set; }
+        public int UtCount { get; set; }
         public double DemandSlpm { get; set; }
         public double LocalSpareSlpm { get; set; }
         public double LocalConnectedSlpm { get; set; }
         public double MarginSlpm { get; set; }
         public double UtilizationRatio { get; set; }
         public double SatisfactionRatePct { get; set; }
+        public double BdiSupplySlpm { get; set; }
+        public double DeficitSupplySlpm { get; set; }
+        public int BetterNozzleCount { get; set; }
+        public int PlacedNozzleCount { get; set; }
         public int AffectedUtilityCount { get; set; }
         public WorkbenchSupplyStatus Status { get; set; }
         public string StatusText { get; set; }
@@ -162,6 +174,10 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public string Utility { get; set; }
         public string FloorId { get; set; }
         public int EquipmentCount { get; set; }
+        public int EquipPocCount { get; set; }
+        public int PlacedNozzleCount { get; set; }
+        /// <summary>해당 층×UT spare 중 BimDesignInfo(설비코드)가 있는 노즐 수.</summary>
+        public int CodeTaggedNozzleCount { get; set; }
         public double DemandSlpm { get; set; }
         public double LocalConnectedSlpm { get; set; }
         public double LocalSpareSlpm { get; set; }

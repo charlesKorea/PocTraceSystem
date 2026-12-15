@@ -29,33 +29,21 @@
 
 ## 추천
 
-기존 spare 자격·UT 호환·반경/BDI 유지. Top 3, 시나리오 내 용량 예약(DB 미기록). 거리는 3D 직선(배관 경로 길이 아님).
+동일 층만 · 타설비 Construction-code(BDI)가 붙은 노즐 제외 · UT 호환·SizeCapacity·반경. Top-N, 시나리오 내 용량 예약(DB 미기록). 거리는 3D 직선.
 
-## UI (VOC 반영)
+## UI (VOC 반영 · Matching 2026-12)
 
-- 스펙/릴리즈: `UTILITY_INTELLIGENCE_UX_SPEC.md` · `UTILITY_INTELLIGENCE_RELEASE_NOTES_KO.md`
-- What-if Before/After · Floor map(2D) **제거** (설비 이동·맵 비업무)
-- 표시 문구: 설정 언어(ko/zh)
-- Overall Status: **층×UT 전부 BDI 만족**일 때만 충족(총합 여유 아님) · 만족율%
-- KPI 클릭: 설비 목록 / Size→SLPM 수요 상세(천단위 콤마) / 층×UT 상태
-- Floor: 설비 ObjectName–POC(size,SLPM)–노즐(size,SLPM) 할당 표 · 대안 찾기
-- Find Alternative: 전 층 + UT 매핑(BIM↔5D) + SizeCapacity · 동일 floor|UT 키만 보던 버그 수정
-- Matching 상세 표(`#spareMatchDetail`) 유지 · Workbench는 동일 규칙 요약 제공
+- What-if Before/After · Floor map(2D) · **상세 엔지니어링 표 제거**(Workbench로 통합)
+- KPI: 설비 수 / 수요 SLPM / **배치노즐수량** / 부족 UT / 상태 · 클릭 상세 + Excel(`nozzle_matching_{코드}_{lic}_yymmdd`)
+- 설비 목록: Subdivision1/2 · 수요SLPM · 수요 상세에서 size→slpm source 열 삭제
+- 배치노즐 클릭: 층×UT BDI 충족/부족 + 설비POC수량·코드지정노즐수
+- `#wbDiagram`: 층별 패널(설비 큐브·수요·BDI공급·부족·더나은노즐)
+- 층별 균형: 설비수·POC수량·UT수량·수요량·만족율% · 설비 0이면 `-` · 전체 층 합계
+- 할당 표: UT×Size POC수 · 맵핑 O/X · 노즐 InstanceId · 노즐 Name 삭제 · Excel
+- 부족: 가로 넓은 영역 · 후보 없음 강조색 · 추천은 아래 · COMPARE 시 비교영역 스크롤 · 기존 BDI vs 후보 차이
+- 종합 리포트: `POST /api/spare/workbench/excel|html` (시트/섹션 구분)
 
-## UI (Parts 10–16)
-
-`#wbDashboard` 안 (floors/deficits 이후):
-
-| ID / 영역 | 역할 |
-|-----------|------|
-| `#wbRecPanel` · `.wb-rec-card` | Rank·Nozzle·UT·Floor·Distance·Available/Required/Remaining·Score·Eligibility + VIEW LOCATION / COMPARE / SIMULATE CONNECTION (읽기 전용, **APPLY/CONNECT 없음**) |
-| `#wbCompareMatrix` · `#wbCompareClear` | 후보 최대 3개 비교 행렬 (Utility/Distance/Capacity/Floor/Status) |
-| `#wbFloorMap` | Canvas 2D XY · `mapPoints` + `wbFloorFilter` · equipment 녹/적, spare 청, connected 회, 선택 amber 점선 · `#wbTwinLink`는 Twin 내비만 (로드 강제 없음) |
-| `#wbSimPanel` · `#wbSimRun` | What-if: 현재 ΔXYZ로 workbench 재POST · `wbBaselineReport` vs 현재 · SIMULATED 배지 · DB 미기록 |
-| `#wbExpandables` · `#wbEqDetails` · `#wbQualityDetails` | 설비 목록 · dataQuality/warnings 배지 (CONFIRMED/ESTIMATED/UNAVAILABLE) |
-| `#spareMatchDetail` | Matching 엔지니어링 표 (기존 ID 유지, `#spareMatchEngDetails`로 접기 가능) |
-
-상태 변수: `wbReport`, `wbBaselineReport`, `wbCompareSet`, `wbSelectedRecKey`, `wbSimConnectRec`. 층 필터는 재조회 없이 클라이언트 필터·맵 재그림.
+상태 변수: `wbReport`, `wbCompareSet`, `wbCompareBaseline`, `wbSelectedRecKey`.
 
 ## 미구현 (후속)
 

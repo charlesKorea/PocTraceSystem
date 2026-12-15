@@ -535,6 +535,46 @@ namespace PocTrace.Web
                     return;
                 }
 
+                if (method == "POST" && path == "/api/spare/workbench/excel")
+                {
+                    var body = ReadJson(context.Request);
+                    byte[] wbXlsx = _portal.BuildWorkbenchExcel(
+                        Value(body, "db"),
+                        Value(body, "lookupKind"),
+                        Value(body, "key"),
+                        Num(body, "offsetX"),
+                        Num(body, "offsetY"),
+                        Num(body, "offsetZ"),
+                        Num(body, "radiusMm"));
+                    string code = Value(body, "key") ?? "equip";
+                    string user = (_portal.CurrentUser() ?? "user").Replace(" ", "_");
+                    string stamp = DateTime.Now.ToString("yyMMdd");
+                    WriteBytes(context, wbXlsx,
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        "nozzle_matching_" + code + "_" + user + "_" + stamp + ".xlsx");
+                    return;
+                }
+
+                if (method == "POST" && path == "/api/spare/workbench/html")
+                {
+                    var body = ReadJson(context.Request);
+                    string wbHtml = _portal.BuildWorkbenchHtml(
+                        Value(body, "db"),
+                        Value(body, "lookupKind"),
+                        Value(body, "key"),
+                        Num(body, "offsetX"),
+                        Num(body, "offsetY"),
+                        Num(body, "offsetZ"),
+                        Num(body, "radiusMm"));
+                    string codeH = Value(body, "key") ?? "equip";
+                    string userH = (_portal.CurrentUser() ?? "user").Replace(" ", "_");
+                    string stampH = DateTime.Now.ToString("yyMMdd");
+                    WriteBytes(context, Encoding.UTF8.GetBytes(wbHtml ?? ""),
+                        "text/html; charset=utf-8",
+                        "nozzle_matching_" + codeH + "_" + userH + "_" + stampH + ".html");
+                    return;
+                }
+
                 if (method == "POST" && path == "/api/spare/excel")
                 {
                     var body = ReadJson(context.Request);
