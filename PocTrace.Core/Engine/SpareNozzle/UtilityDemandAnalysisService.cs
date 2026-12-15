@@ -68,12 +68,11 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     if (pocUncertain) result.EquipFloorUncertain = true;
                     string ut = (poc.UtilityName ?? "").Trim();
                     if (ut.Length == 0) continue;
-                    double d = _slpm.GetSlpm(ut, poc.Size);
-                    if (d < 0)
-                    {
+                    double raw = _slpm.GetSlpm(ut, poc.Size);
+                    bool miss = raw < 0;
+                    double d = miss ? 0 : raw;
+                    if (miss)
                         result.Warnings.Add("SLPM_TABLE_MISS:" + ut);
-                        d = 0;
-                    }
                     item.DemandSlpm += d;
                     string key = WorkbenchAnalysisSupport.FloorUtKey(floor, ut);
                     WorkbenchDemandBucket bucket;
@@ -85,6 +84,21 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     bucket.DemandSlpm += d;
                     bucket.EquipmentIds.Add(eq.InstanceId);
                     if (pocUncertain) bucket.UncertainFloor = true;
+                    result.DemandLines.Add(new WorkbenchDemandLine
+                    {
+                        EquipmentId = eq.InstanceId,
+                        Tag = eq.Tag,
+                        ObjectName = eq.Name,
+                        ConstructionCode = eq.ConstructionCode,
+                        FloorId = floor,
+                        EquipPocId = poc.InstanceId,
+                        EquipPocName = poc.Name,
+                        Utility = ut,
+                        EquipSize = poc.Size,
+                        DemandSlpm = WorkbenchAnalysisSupport.Round(d),
+                        SlpmSource = SlpmFlowConfig.FileName,
+                        SlpmTableMiss = miss
+                    });
                 }
                 result.Equipment.Add(item);
                 result.MapPoints.Add(new WorkbenchMapPoint

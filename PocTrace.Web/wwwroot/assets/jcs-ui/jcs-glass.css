@@ -1347,6 +1347,28 @@ tr.issue td { background: var(--chip); color: var(--text); white-space: pre-wrap
   background: var(--chip);
   color: var(--muted);
   font-size: 12px;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+.wb-kpi-chip:hover {
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--line));
+}
+.wb-kpi-detail,
+.wb-floor-detail {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card-solid);
+}
+.wb-kpi-detail[hidden],
+.wb-floor-detail[hidden] { display: none !important; }
+.wb-subheading {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
 }
 .wb-kpi-chip b {
   color: var(--text);
