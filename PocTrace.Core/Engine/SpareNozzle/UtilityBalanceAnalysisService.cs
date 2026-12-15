@@ -322,7 +322,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
                         FloorId = floor,
                         Utility = ut,
                         EquipPocId = poc.InstanceId,
-                        EquipPocName = poc.Name,
+                        EquipPocName = poc.PocName,
                         EquipSize = poc.Size,
                         EquipSlpm = WorkbenchAnalysisSupport.Round(slpm),
                         Alternatives = alts
