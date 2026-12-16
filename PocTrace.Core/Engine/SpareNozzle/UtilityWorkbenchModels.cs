@@ -140,6 +140,9 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public double NozzleSize { get; set; }
         public double NozzleSlpm { get; set; }
         public bool BdiMatched { get; set; }
+        public Guid NozzleOwnerId { get; set; }
+        public string NozzleBdi { get; set; }
+        public string NozzleNumber { get; set; }
         public bool UtMapped { get; set; }
         public double DistanceM { get; set; }
         public int Score { get; set; }
@@ -179,6 +182,10 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public int PlacedNozzleCount { get; set; }
         /// <summary>해당 층×UT spare 중 BimDesignInfo(설비코드)가 있는 노즐 수.</summary>
         public int CodeTaggedNozzleCount { get; set; }
+        /// <summary>해당 층·호환 UT 중 BDI 건설코드가 SPARE 인 노즐 수.</summary>
+        public int SpareBdiNozzleCount { get; set; }
+        /// <summary>설비 POC UT에 대한 Mapping UT (호환·alias, 쉼표).</summary>
+        public string MappedUtilities { get; set; }
         public double DemandSlpm { get; set; }
         public double LocalConnectedSlpm { get; set; }
         public double LocalSpareSlpm { get; set; }
@@ -214,6 +221,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public string NozzleTag { get; set; }
         public string NozzleName { get; set; }
         public Guid NozzlePocId { get; set; }
+        public Guid NozzleOwnerId { get; set; }
+        public string NozzleBdi { get; set; }
         public string Utility { get; set; }
         public string FloorId { get; set; }
         public bool FloorUncertain { get; set; }

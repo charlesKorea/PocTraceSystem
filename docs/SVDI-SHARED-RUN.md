@@ -73,6 +73,10 @@ exe.config에 비밀번호가 남아 있으면 실행이 `config\db.secret`에 �
 
 동작: Web/UI/철거/노즐은 라이선스 확인 후 lock이 있으면 **Admin 제외** 한글+중문 팝업 후 종료(exit 4). Admin은 계속 사용 가능. 보조로 exe 옆·상위 `Maintenance.lock`/`MAINTENANCE.lock`도 인식한다.
 
+## 고객 시연 (`PocTrace.Web.exe` 옆 `test.lock`)
+
+`PocTrace.Web.exe`와 같은 폴더에 `test.lock`이 있으면 라이선스 파일 확인을 건너뛰고 **Admin**으로 기동한다. 시연이 끝나면 파일을 지운다. UI·철거·노즐·Admin에는 적용하지 않는다.
+
 ## 로그
 
 로직 로그는 **`D:\jHookLog\jHooklog_{라이선스사용자}_yyMMdd.log`** 한 파일에 남긴다(Serilog·메모리 로드·미배치 진단 포함). Web 실행 표시만 exe 폴더 `log\web-yyyyMMdd.log`를 유지하고, `open\` 및 그 외 exe\log 파일은 시작 시 지운다.

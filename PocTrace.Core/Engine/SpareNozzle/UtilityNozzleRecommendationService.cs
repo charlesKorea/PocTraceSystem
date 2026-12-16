@@ -165,6 +165,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     NozzleTag = sp.Owner.Tag,
                     NozzleName = sp.Owner.Name,
                     NozzlePocId = sp.Poc.InstanceId,
+                    NozzleOwnerId = sp.Owner.InstanceId,
+                    NozzleBdi = (sp.Poc.BimDesignInfo ?? "").Trim(),
                     Utility = sp.Poc.UtilityName,
                     FloorId = sp.FloorId,
                     FloorUncertain = sp.FloorUncertain,

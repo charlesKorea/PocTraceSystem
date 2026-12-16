@@ -65,7 +65,8 @@ namespace PocTrace.Web
             try
             {
                 TraceAppVersion.Current = TraceAppVersion.Display();
-                var lic = PocTraceLicense.Verify();
+                bool demoLock = WebDemoLock.IsPresent();
+                var lic = demoLock ? PocTraceLicense.BeginDemoAdmin() : PocTraceLicense.Verify();
                 if (!lic.Success)
                 {
                     Log.Error("License failed: {Code} {Error}", lic.ErrorCode, lic.Error);
@@ -73,6 +74,8 @@ namespace PocTrace.Web
                     Console.Error.WriteLine("앱 폴더에 Lic\\jlab.lic 를 두고 AccessApps에 PT 또는 AL 을 넣으세요.");
                     return 2;
                 }
+                if (demoLock)
+                    Log.Warning("test.lock — license check skipped, user={User} group=Admin", lic.UserName);
                 JHookLog.SetLicenseUser(lic.UserName);
                 // 라이선스 사용자명이 정해진 뒤 같은 날 파일로 다시 연다.
                 Log.CloseAndFlush();
@@ -198,6 +201,25 @@ namespace PocTrace.Web
         {
             bool parsed;
             return bool.TryParse(Setting(key, ""), out parsed) ? parsed : fallback;
+        }
+    }
+
+    /// <summary>PocTrace.Web.exe 실행 폴더의 test.lock 이면 시연용 Admin.</summary>
+    internal static class WebDemoLock
+    {
+        public const string FileName = "test.lock";
+
+        public static bool IsPresent()
+        {
+            try
+            {
+                string dir = AppDomain.CurrentDomain.BaseDirectory ?? ".";
+                return File.Exists(Path.Combine(dir, FileName));
+            }
+            catch
+            {
+                return false;
+            }
         }
     }
 }

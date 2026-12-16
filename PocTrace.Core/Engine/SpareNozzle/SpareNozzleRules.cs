@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using PocTrace.Core.Engine.Cache;
 using PocTrace.Core.Enums;
 using PocTrace.Core.Infrastructure;
@@ -293,6 +294,54 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// 설비 POC UT의 Mapping UT. TB_UTILITY_COMPATIBLE 양방향과 UT map alias를 모아 쉼표로 잇는다.
+        /// </summary>
+        public static string JoinMappedUtilityNames(
+            string utility,
+            Dictionary<string, Dictionary<string, string>> utMap,
+            IReadOnlyDictionary<string, HashSet<string>> compatibleNames)
+        {
+            string ut = (utility ?? string.Empty).Trim();
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (ut.Length == 0)
+                return "";
+            HashSet<string> compat;
+            if (compatibleNames != null
+                && compatibleNames.TryGetValue(ut, out compat)
+                && compat != null)
+            {
+                foreach (string name in compat)
+                {
+                    if (!string.IsNullOrWhiteSpace(name))
+                        names.Add(name.Trim());
+                }
+            }
+            if (utMap != null)
+            {
+                foreach (var group in utMap.Values)
+                {
+                    if (group == null)
+                        continue;
+                    string mapped;
+                    if (group.TryGetValue(ut, out mapped) && !string.IsNullOrWhiteSpace(mapped))
+                        names.Add(mapped.Trim());
+                    foreach (var kv in group)
+                    {
+                        if (kv.Key == null || string.IsNullOrWhiteSpace(kv.Value))
+                            continue;
+                        if (string.Equals(kv.Value.Trim(), ut, StringComparison.OrdinalIgnoreCase)
+                            && !string.IsNullOrWhiteSpace(kv.Key))
+                            names.Add(kv.Key.Trim());
+                    }
+                }
+            }
+            names.Remove(ut);
+            if (names.Count == 0)
+                return "";
+            return string.Join(", ", names.OrderBy(x => x, StringComparer.OrdinalIgnoreCase));
         }
 
         public static Dictionary<string, Dictionary<string, string>> ResolveUtMap(IGraphCache cache)

@@ -20,6 +20,13 @@ namespace PocTrace.Core.Licensing
             return Current;
         }
 
+        /// <summary>test.lock 시연. 라이선스 파일을 읽지 않고 Admin으로 고정한다.</summary>
+        public static LicenseResult BeginDemoAdmin()
+        {
+            Current = LicenseResult.DemoAdmin("DEMO");
+            return Current;
+        }
+
         public static LicenseResult VerifyAdmin()
         {
             LicenseResult lic = Verify();

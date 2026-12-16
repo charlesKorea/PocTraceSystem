@@ -152,6 +152,17 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     && string.Equals(a.Utility, bucket.Utility, StringComparison.OrdinalIgnoreCase)).ToList();
                 int codeTagged = localSpares.Count(s =>
                     s != null && s.Poc != null && !string.IsNullOrWhiteSpace(s.Poc.BimDesignInfo));
+                var spareBdiIds = new HashSet<Guid>();
+                foreach (var sp in utSpares)
+                {
+                    if (sp == null || sp.Poc == null || sp.Poc.InstanceId == Guid.Empty)
+                        continue;
+                    if (!string.Equals(sp.FloorId, bucket.FloorId, StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    if (!SpareNozzleRules.IsSpareBdi(sp.Poc.BimDesignInfo))
+                        continue;
+                    spareBdiIds.Add(sp.Poc.InstanceId);
+                }
 
                 var row = new WorkbenchUtilityRow
                 {
@@ -161,6 +172,9 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     EquipPocCount = floorUtAssign.Count,
                     PlacedNozzleCount = floorUtAssign.Count(a => a.NozzlePocId != Guid.Empty),
                     CodeTaggedNozzleCount = codeTagged,
+                    SpareBdiNozzleCount = spareBdiIds.Count,
+                    MappedUtilities = SpareNozzleRules.JoinMappedUtilityNames(
+                        bucket.Utility, utMap, _cache.CompatibleUtilityNames),
                     DemandSlpm = WorkbenchAnalysisSupport.Round(demandSlpm),
                     LocalConnectedSlpm = WorkbenchAnalysisSupport.Round(connected),
                     LocalSpareSlpm = WorkbenchAnalysisSupport.Round(spareSum),
@@ -359,10 +373,17 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     if (best != null)
                     {
                         row.NozzlePocId = best.NozzlePocId;
+                        row.NozzleOwnerId = best.NozzleOwnerId;
                         row.NozzleTag = best.NozzleTag;
                         row.NozzleName = best.NozzleName;
                         row.NozzleSize = best.NozzleSize;
                         row.NozzleSlpm = best.CapacitySlpm;
+                        row.NozzleBdi = best.NozzleBdi ?? "";
+                        string bdiCode;
+                        string bdiNum;
+                        row.NozzleNumber = SpareNozzleRules.TryParseBdi(row.NozzleBdi, out bdiCode, out bdiNum)
+                            ? bdiNum
+                            : "";
                         row.BdiMatched = best.BdiMatched;
                         row.UtMapped = true;
                         row.DistanceM = best.DistanceM;

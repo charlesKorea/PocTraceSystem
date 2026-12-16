@@ -12,6 +12,16 @@ namespace JLic
         public string Error { get; internal set; }
         public LicenseErrorCode ErrorCode { get; internal set; }
 
+        /// <summary>고객 시연. 파일 라이선스 검증 없이 Admin으로 통과시킨다.</summary>
+        public static LicenseResult DemoAdmin(string userName)
+        {
+            return Ok(
+                string.IsNullOrWhiteSpace(userName) ? "DEMO" : userName.Trim(),
+                "Admin",
+                new[] { "PT" },
+                null);
+        }
+
         internal static LicenseResult Ok(string userName, string group, string[] apps, DateTime? expire)
         {
             return new LicenseResult

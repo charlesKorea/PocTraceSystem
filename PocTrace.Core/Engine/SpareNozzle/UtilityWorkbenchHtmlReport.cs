@@ -51,8 +51,9 @@ namespace PocTrace.Core.Engine.SpareNozzle
 
             sb.Append("<h2>설비–POC–노즐 할당</h2><table><tr>");
             string[] ah = {
-                "Object Name", "설비POC InstanceId", "Tag", "층", "UT", "설비POC", "설비Size", "설비SLPM",
-                "맵핑", "노즐InstanceId", "노즐Size", "노즐SLPM", "BDI", "거리(m)", "상태"
+                "층", "오브젝트 이름", "설비 InstanceId", "UT", "POC Name", "설비POC InstanceId", "POC Size",
+                "노즐맵핑", "노즐 InstanceId", "노즐POC InstanceId", "노즐 Size", "노즐 번호",
+                "수요 SLPM", "공급 SLPM", "노즐 BDI", "직선거리", "상태"
             };
             foreach (var h in ah) sb.Append("<th>").Append(Esc(h)).Append("</th>");
             sb.Append("</tr>");
@@ -64,17 +65,23 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 .ThenBy(a => a.EquipPocId);
             foreach (var a in assignRows)
             {
-                sb.Append("<tr><td>").Append(Esc(a.ObjectName)).Append("</td><td>")
+                bool mapped = a.UtMapped && a.NozzlePocId != Guid.Empty;
+                sb.Append("<tr><td>").Append(Esc(a.FloorId)).Append("</td><td>")
+                    .Append(Esc(a.ObjectName)).Append("</td><td>")
+                    .Append(a.EquipmentId == Guid.Empty ? "" : Esc(a.EquipmentId.ToString("D")))
+                    .Append("</td><td>").Append(Esc(a.Utility))
+                    .Append("</td><td>").Append(Esc(a.EquipPocName)).Append("</td><td>")
                     .Append(a.EquipPocId == Guid.Empty ? "" : Esc(a.EquipPocId.ToString("D")))
-                    .Append("</td><td>").Append(Esc(a.Tag))
-                    .Append("</td><td>").Append(Esc(a.FloorId)).Append("</td><td>").Append(Esc(a.Utility))
-                    .Append("</td><td>").Append(Esc(a.EquipPocName)).Append("</td><td>").Append(N(a.EquipSize))
-                    .Append("</td><td>").Append(N(a.EquipSlpm)).Append("</td><td>")
-                    .Append(a.UtMapped && a.NozzlePocId != Guid.Empty ? "O" : "X").Append("</td><td>")
+                    .Append("</td><td>").Append(N(a.EquipSize)).Append("</td><td>")
+                    .Append(mapped ? "O" : "X").Append("</td><td>")
+                    .Append(a.NozzleOwnerId == Guid.Empty ? "" : Esc(a.NozzleOwnerId.ToString("D")))
+                    .Append("</td><td>")
                     .Append(a.NozzlePocId == Guid.Empty ? "" : Esc(a.NozzlePocId.ToString("D")))
                     .Append("</td><td>").Append(a.NozzlePocId == Guid.Empty ? "" : N(a.NozzleSize))
+                    .Append("</td><td>").Append(Esc(a.NozzleNumber))
+                    .Append("</td><td>").Append(N(a.EquipSlpm))
                     .Append("</td><td>").Append(a.NozzlePocId == Guid.Empty ? "" : N(a.NozzleSlpm))
-                    .Append("</td><td>").Append(a.BdiMatched ? "Y" : "N")
+                    .Append("</td><td>").Append(Esc(a.NozzleBdi))
                     .Append("</td><td>").Append(a.NozzlePocId == Guid.Empty ? "" : N(a.DistanceM))
                     .Append("</td><td>").Append(Esc(a.Status)).Append("</td></tr>");
             }
