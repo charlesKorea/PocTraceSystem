@@ -49,7 +49,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
             }
             sb.Append("</table>");
 
-            sb.Append("<h2>설비–POC–노즐 할당</h2><table><tr>");
+            sb.Append("<h2>POC별 지정 노즐 현황 및 Simulation</h2><table><tr>");
             string[] ah = {
                 "층", "오브젝트 이름", "설비 InstanceId", "UT", "POC Name", "설비POC InstanceId", "POC Size",
                 "노즐맵핑", "노즐 InstanceId", "노즐POC InstanceId", "노즐 Size", "노즐 번호",

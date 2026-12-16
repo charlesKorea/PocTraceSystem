@@ -150,6 +150,10 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 var floorUtAssign = assignments.Where(a =>
                     string.Equals(a.FloorId, bucket.FloorId, StringComparison.OrdinalIgnoreCase)
                     && string.Equals(a.Utility, bucket.Utility, StringComparison.OrdinalIgnoreCase)).ToList();
+                double assignedSupply = floorUtAssign.Where(a => a.NozzlePocId != Guid.Empty).Sum(a => a.NozzleSlpm);
+                double assignedSat = demandSlpm <= 0
+                    ? 100
+                    : WorkbenchAnalysisSupport.Round(100.0 * Math.Min(1.0, assignedSupply / demandSlpm));
                 int codeTagged = localSpares.Count(s =>
                     s != null && s.Poc != null && !string.IsNullOrWhiteSpace(s.Poc.BimDesignInfo));
                 var spareBdiIds = new HashSet<Guid>();
@@ -183,6 +187,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     MarginSlpm = WorkbenchAnalysisSupport.Round(margin),
                     SatisfactionRatePct = satPct,
                     BdiEligibleSlpm = WorkbenchAnalysisSupport.Round(bdiCovered),
+                    AssignedNozzleSlpm = WorkbenchAnalysisSupport.Round(assignedSupply),
+                    AssignedSatPct = assignedSat,
                     Status = status,
                     StatusText = WorkbenchAnalysisSupport.StatusText(status),
                     SpareCandidateCount = eligibleSpares.Count,
@@ -262,7 +268,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     SatisfactionRatePct = eqCount == 0 ? 0 : floorSat,
                     BdiSupplySlpm = WorkbenchAnalysisSupport.Round(bdiSupply),
                     DeficitSupplySlpm = WorkbenchAnalysisSupport.Round(deficitSupply),
-                    BetterNozzleCount = floorAssign.Count(a => a.Alternatives != null && a.Alternatives.Count > 0),
+                    BetterNozzleCount = floorAssign.Count(HasCloserSimulation),
                     PlacedNozzleCount = floorAssign.Count(a => a.NozzlePocId != Guid.Empty),
                     AffectedUtilityCount = floorUtils.Count(u => u.Status == WorkbenchSupplyStatus.Deficit || u.Status == WorkbenchSupplyStatus.Warning),
                     Status = st,
@@ -277,7 +283,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
             report.SupplyMarginSlpm = WorkbenchAnalysisSupport.Round(report.LocalSpareSlpm - report.TotalDemandSlpm);
             report.DeficitUtilityCount = report.Utilities.Count(u => u.Status == WorkbenchSupplyStatus.Deficit);
             report.PlacedNozzleCount = assignments.Count(a => a.NozzlePocId != Guid.Empty);
-            report.BetterNozzleCount = assignments.Count(a => a.Alternatives != null && a.Alternatives.Count > 0);
+            report.BetterNozzleCount = assignments.Count(HasCloserSimulation);
             report.OverallStatus = WorkbenchAnalysisSupport.ClassifyOverallFromUtRows(report.Utilities);
             if (report.Warnings.Any(w => w.StartsWith("SLPM_TABLE_MISS", StringComparison.Ordinal))
                 && report.TotalDemandSlpm <= 0 && report.LocalSpareSlpm <= 0)
@@ -375,7 +381,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
                         row.NozzlePocId = best.NozzlePocId;
                         row.NozzleOwnerId = best.NozzleOwnerId;
                         row.NozzleTag = best.NozzleTag;
-                        row.NozzleName = best.NozzleName;
+                        row.NozzleName = string.IsNullOrWhiteSpace(best.NozzleName) ? best.NozzleTag : best.NozzleName;
+                        row.NozzleUtility = best.Utility ?? "";
                         row.NozzleSize = best.NozzleSize;
                         row.NozzleSlpm = best.CapacitySlpm;
                         row.NozzleBdi = best.NozzleBdi ?? "";
@@ -400,6 +407,21 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 }
             }
             return rows;
+        }
+
+        /// <summary>삼우 BDI 노즐보다 직선거리가 짧은 후보가 있을 때만 Simulation 건수로 센다.</summary>
+        private static bool HasCloserSimulation(WorkbenchAssignmentRow row)
+        {
+            if (row == null || !row.BdiMatched || row.NozzlePocId == Guid.Empty || row.Alternatives == null)
+                return false;
+            foreach (var alt in row.Alternatives)
+            {
+                if (alt == null || alt.NozzlePocId == Guid.Empty || alt.NozzlePocId == row.NozzlePocId)
+                    continue;
+                if (alt.DistanceM + 1e-6 < row.DistanceM)
+                    return true;
+            }
+            return false;
         }
     }
 }

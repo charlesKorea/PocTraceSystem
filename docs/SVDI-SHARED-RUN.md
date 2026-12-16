@@ -75,7 +75,7 @@ exe.config에 비밀번호가 남아 있으면 실행이 `config\db.secret`에 �
 
 ## 고객 시연 (`PocTrace.Web.exe` 옆 `test.lock`)
 
-`PocTrace.Web.exe`와 같은 폴더에 `test.lock`이 있으면 라이선스 파일 확인을 건너뛰고 **Admin**으로 기동한다. 시연이 끝나면 파일을 지운다. UI·철거·노즐·Admin에는 적용하지 않는다.
+`PocTrace.Web.exe`와 같은 폴더, 그 상위 폴더, 또는 실행 시 작업 폴더에 `test.lock`(탐색기 숨은 확장자면 `test.lock.txt`)이 있으면 라이선스 파일 확인을 건너뛰고 **Admin**으로 기동한다. 콘솔에 `test.lock 시연` 한 줄이 남는다. exe 옆에 구형 `JLic.Core.dll`이 있으면 그 DLL이 임베드 복사보다 먼저 열리므로, 시연이 안 되면 그 파일만 지운다. 시연이 끝나면 lock 파일을 지운다. UI·철거·노즐·Admin에는 적용하지 않는다.
 
 ## 로그
 

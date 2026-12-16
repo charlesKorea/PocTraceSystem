@@ -137,6 +137,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public Guid NozzlePocId { get; set; }
         public string NozzleTag { get; set; }
         public string NozzleName { get; set; }
+        /// <summary>지정 노즐 POC UT. 설비 POC UT와 다를 수 있다.</summary>
+        public string NozzleUtility { get; set; }
         public double NozzleSize { get; set; }
         public double NozzleSlpm { get; set; }
         public bool BdiMatched { get; set; }
@@ -192,9 +194,13 @@ namespace PocTrace.Core.Engine.SpareNozzle
         public double RemainingSpareSlpm { get; set; }
         public double DeficitSlpm { get; set; }
         public double MarginSlpm { get; set; }
-        /// <summary>BDI+UT매핑 기준 수요 대비 할당 가능 비율 0–100.</summary>
+        /// <summary>BDI+UT매핑 기준 수요 대비 할당 가능 비율 0–100. 상태·층 만족율은 이 값.</summary>
         public double SatisfactionRatePct { get; set; }
         public double BdiEligibleSlpm { get; set; }
+        /// <summary>맵핑된 노즐 공급 SLPM 합(BDI·RADIUS). 지정노즐 표의 노즐 SLPM.</summary>
+        public double AssignedNozzleSlpm { get; set; }
+        /// <summary>AssignedNozzleSlpm / 수요. 지정노즐 표의 만족율.</summary>
+        public double AssignedSatPct { get; set; }
         public WorkbenchSupplyStatus Status { get; set; }
         public string StatusText { get; set; }
         public int SpareCandidateCount { get; set; }

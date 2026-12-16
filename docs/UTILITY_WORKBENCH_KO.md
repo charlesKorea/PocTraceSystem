@@ -35,11 +35,11 @@
 
 - What-if Before/After · Floor map(2D) · **상세 엔지니어링 표 제거**(Workbench로 통합)
 - KPI: 설비 수 / 수요 SLPM / **지정노즐수량** / 부족 UT / 상태 · 클릭 상세 + Excel(`nozzle_matching_{코드}_{lic}_yymmdd.xlsx`)
-- 지정노즐·부족 UT 상세: 설비 POC UT, Mapping UT(호환·alias), 층, 설비POC수량, 상태, 지정노즐수량, 수요SLPM, 노즐SLPM, 만족율, spare 노즐 수(해당 층·BDI=SPARE). 부족 UT는 상태 부족 행만.
-- 층별 맵핑: 게이지 문구는 설비 수요 유량 / 노즐 공급 유량. 더나은 노즐 왼쪽에 층별 유량 만족도(소수 1자리).
-- 층별 균형 카드 오른쪽 절반에 만족율 원형 그래프. 할당 Web 표는 층·오브젝트·UT·POC·맵핑·노즐번호·유량·BDI원문·거리·상태·대안찾기. InstanceId와 대안찾기는 Excel에서만/제외.
-- 후보 비교: 설비 UT 열을 삼우 지정 노즐 왼쪽에 고정. 맨 오른쪽은 후보를 더했을 때 수요 충족 여부.
-- Web.exe 옆 `test.lock`이면 라이선스 생략·Admin(시연). 조회 반경 칸 없음.
+- 지정노즐 상세: 설비 POC UT, Mapping UT(`미사용` 제외·`UT Group BIM` 우선), 층, 설비POC수량, 상태(BDI 기준), 지정노즐수량, 수요SLPM, **노즐SLPM=맵핑 노즐 공급 합(RADIUS 포함)**, 그 합 대비 만족율, spare 노즐 수. 상태 열과 노즐 SLPM은 기준이 다르다.
+- 층별 맵핑: 게이지 문구는 설비 수요 유량 / 노즐 공급 유량. Simulation(BDI보다 가까운 후보 수) 왼쪽에 층별 유량 만족도(소수 1자리, 가운데).
+- 층 카드 원형은 Cache 링과 같은 그라데이션, 안에 만족율%. 할당 제목은 POC별 지정 노즐 현황 및 Simulation. 상태 글자색 BDI 녹·RADIUS 황·UNMATCHED 연적. UNMATCHED 열은 노즐 증설 필요. 부족 패널은 삭제.
+- 후보 비교 제목 Nozzle Compare Simulation. 삼우 지정·선택 노즐은 Object Name. 설비 UT와 노즐 UT가 매핑 포함해서 다르면 UT불일치.
+- Web `test.lock`(exe·상위·작업폴더)이면 라이선스 생략·Admin. 조회 반경 칸 없음.
 - Matching 대상 **POC 0** 설비는 수량·목록·수요·할당·층 집계에서 제외
 - 설비 목록: **설비 InstanceId** · Subdivision1/2 · 수요SLPM · 수요 상세에서 size→slpm source 열 삭제
 - 배치노즐 클릭: 층×UT BDI 충족/부족 + 설비POC수량·코드지정노즐수

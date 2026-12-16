@@ -1,3 +1,6 @@
+using System;
+using System.Reflection;
+using System.Runtime.Serialization;
 using JLic;
 using PocTrace.Core.Infrastructure;
 
@@ -20,11 +23,64 @@ namespace PocTrace.Core.Licensing
             return Current;
         }
 
-        /// <summary>test.lock 시연. 라이선스 파일을 읽지 않고 Admin으로 고정한다.</summary>
+        /// <summary>
+        /// test.lock 시연. 라이선스 파일을 읽지 않는다.
+        /// exe 옆의 구형 JLic.Core.dll에 DemoAdmin이 없어도 Admin 결과를 만든다.
+        /// </summary>
         public static LicenseResult BeginDemoAdmin()
         {
-            Current = LicenseResult.DemoAdmin("DEMO");
+            Current = CreateDemoAdmin();
             return Current;
+        }
+
+        private static LicenseResult CreateDemoAdmin()
+        {
+            MethodInfo demo = typeof(LicenseResult).GetMethod(
+                "DemoAdmin",
+                BindingFlags.Public | BindingFlags.Static);
+            if (demo != null)
+            {
+                try
+                {
+                    var made = demo.Invoke(null, new object[] { "DEMO" }) as LicenseResult;
+                    if (made != null && made.Success && made.HasGroup("Admin"))
+                        return made;
+                }
+                catch (TargetInvocationException)
+                {
+                }
+                catch (MissingMethodException)
+                {
+                }
+            }
+
+            var lic = (LicenseResult)FormatterServices.GetUninitializedObject(typeof(LicenseResult));
+            SetProp(lic, "Success", true);
+            SetProp(lic, "UserName", "DEMO");
+            SetProp(lic, "Group", "Admin");
+            SetProp(lic, "Apps", new[] { AppCode });
+            SetProp(lic, "ExpireDate", null);
+            SetProp(lic, "Error", "");
+            try
+            {
+                SetProp(lic, "ErrorCode", LicenseErrorCode.None);
+            }
+            catch (MissingMethodException)
+            {
+            }
+            if (!lic.Success || !lic.HasGroup("Admin"))
+                throw new InvalidOperationException(
+                    "test.lock은 찾았지만 시연 Admin을 만들지 못했습니다. exe 폴더의 JLic.Core.dll을 지우세요.");
+            return lic;
+        }
+
+        private static void SetProp(object target, string name, object value)
+        {
+            PropertyInfo prop = target.GetType().GetProperty(name, BindingFlags.Public | BindingFlags.Instance);
+            MethodInfo setter = prop == null ? null : prop.GetSetMethod(true);
+            if (setter == null)
+                throw new MissingMethodException(target.GetType().FullName, name);
+            setter.Invoke(target, new[] { value });
         }
 
         public static LicenseResult VerifyAdmin()

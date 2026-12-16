@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Configuration;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Windows.Forms;
 using PocTrace.Core.Composition;
 using PocTrace.Core.Infrastructure;
@@ -65,17 +67,27 @@ namespace PocTrace.Web
             try
             {
                 TraceAppVersion.Current = TraceAppVersion.Display();
-                bool demoLock = WebDemoLock.IsPresent();
-                var lic = demoLock ? PocTraceLicense.BeginDemoAdmin() : PocTraceLicense.Verify();
+                string demoLockPath;
+                bool demoLock = WebDemoLock.TryFind(out demoLockPath);
+                JLic.LicenseResult lic;
+                if (demoLock)
+                {
+                    Console.WriteLine("test.lock 시연: 라이선스 확인을 건너뛰고 Admin으로 시작합니다.");
+                    Console.WriteLine(demoLockPath);
+                    lic = PocTraceLicense.BeginDemoAdmin();
+                }
+                else
+                    lic = PocTraceLicense.Verify();
                 if (!lic.Success)
                 {
                     Log.Error("License failed: {Code} {Error}", lic.ErrorCode, lic.Error);
                     Console.Error.WriteLine("라이선스 오류: " + lic.Error);
                     Console.Error.WriteLine("앱 폴더에 Lic\\jlab.lic 를 두고 AccessApps에 PT 또는 AL 을 넣으세요.");
+                    Console.Error.WriteLine("시연은 PocTrace.Web.exe와 같은 폴더(또는 그 상위·실행 폴더)에 test.lock 을 두세요.");
                     return 2;
                 }
                 if (demoLock)
-                    Log.Warning("test.lock — license check skipped, user={User} group=Admin", lic.UserName);
+                    Log.Warning("test.lock {Path} — license check skipped, user={User} group=Admin", demoLockPath, lic.UserName);
                 JHookLog.SetLicenseUser(lic.UserName);
                 // 라이선스 사용자명이 정해진 뒤 같은 날 파일로 다시 연다.
                 Log.CloseAndFlush();
@@ -204,22 +216,79 @@ namespace PocTrace.Web
         }
     }
 
-    /// <summary>PocTrace.Web.exe 실행 폴더의 test.lock 이면 시연용 Admin.</summary>
+    /// <summary>
+    /// PocTrace.Web.exe 옆 test.lock 이면 시연용 Admin.
+    /// BaseDirectory만 보면 바로가기·상위 폴더·숨은 .txt 확장자를 놓친다.
+    /// </summary>
     internal static class WebDemoLock
     {
-        public const string FileName = "test.lock";
-
-        public static bool IsPresent()
+        public static bool TryFind(out string path)
         {
+            path = null;
             try
             {
-                string dir = AppDomain.CurrentDomain.BaseDirectory ?? ".";
-                return File.Exists(Path.Combine(dir, FileName));
+                foreach (string dir in CandidateDirs())
+                {
+                    if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir))
+                        continue;
+                    foreach (string name in new[] { "test.lock", "test.lock.txt" })
+                    {
+                        string candidate = Path.Combine(dir, name);
+                        if (!File.Exists(candidate))
+                            continue;
+                        path = candidate;
+                        return true;
+                    }
+                }
             }
             catch
             {
-                return false;
+                path = null;
             }
+            return false;
+        }
+
+        private static IEnumerable<string> CandidateDirs()
+        {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var dirs = new List<string>();
+            Add(dirs, seen, AppDomain.CurrentDomain.BaseDirectory);
+            Add(dirs, seen, Directory.GetCurrentDirectory());
+            try
+            {
+                string loc = Assembly.GetExecutingAssembly().Location;
+                Add(dirs, seen, Path.GetDirectoryName(loc));
+            }
+            catch { }
+            try
+            {
+                string exe = Process.GetCurrentProcess().MainModule.FileName;
+                Add(dirs, seen, Path.GetDirectoryName(exe));
+            }
+            catch { }
+            int n = dirs.Count;
+            for (int i = 0; i < n; i++)
+            {
+                try
+                {
+                    var parent = Directory.GetParent(dirs[i]);
+                    if (parent != null)
+                        Add(dirs, seen, parent.FullName);
+                }
+                catch { }
+            }
+            return dirs;
+        }
+
+        private static void Add(List<string> dirs, HashSet<string> seen, string dir)
+        {
+            if (string.IsNullOrWhiteSpace(dir))
+                return;
+            string full;
+            try { full = Path.GetFullPath(dir); }
+            catch { return; }
+            if (seen.Add(full))
+                dirs.Add(full);
         }
     }
 }

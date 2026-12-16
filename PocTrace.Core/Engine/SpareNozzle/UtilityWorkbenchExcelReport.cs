@@ -49,7 +49,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
             Row("수요 SLPM", report.TotalDemandSlpm);
             Row("배치노즐수량", report.PlacedNozzleCount);
             Row("부족 UT", report.DeficitUtilityCount);
-            Row("더나은노즐수", report.BetterNozzleCount);
+            Row("Simulation", report.BetterNozzleCount);
             Row("상태", report.OverallStatusText);
             Row("BDI만족율%", report.OverallSatisfactionRatePct);
             Row("분석시각UTC", report.AnalyzedUtc.ToString("u"));
@@ -97,7 +97,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
         private static void WriteFloors(ExcelPackage package, UtilityWorkbenchReport report)
         {
             var ws = package.Workbook.Worksheets.Add("층별균형");
-            Headers(ws, "층", "설비수", "POC수량", "UT수량", "수요량", "만족율%", "노즐공급SLPM", "부족SLPM", "지정노즐", "더나은노즐", "상태");
+            Headers(ws, "층", "설비수", "POC수량", "UT수량", "수요량", "만족율%", "노즐공급SLPM", "부족SLPM", "지정노즐", "Simulation", "상태");
             int r = 2;
             foreach (var f in report?.Floors ?? new List<WorkbenchFloorSummary>())
             {
@@ -133,8 +133,8 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 ws.Cells[r, 5].Value = u.StatusText;
                 ws.Cells[r, 6].Value = u.PlacedNozzleCount;
                 ws.Cells[r, 7].Value = u.DemandSlpm;
-                ws.Cells[r, 8].Value = u.BdiEligibleSlpm;
-                ws.Cells[r, 9].Value = u.SatisfactionRatePct;
+                ws.Cells[r, 8].Value = u.AssignedNozzleSlpm;
+                ws.Cells[r, 9].Value = u.AssignedSatPct;
                 ws.Cells[r, 10].Value = u.SpareBdiNozzleCount;
                 r++;
             }

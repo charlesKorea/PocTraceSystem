@@ -339,9 +339,22 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 }
             }
             names.Remove(ut);
-            if (names.Count == 0)
+            var visible = new List<string>();
+            var bim = new List<string>();
+            foreach (string name in names)
+            {
+                if (string.IsNullOrWhiteSpace(name))
+                    continue;
+                if (name.IndexOf("미사용", StringComparison.OrdinalIgnoreCase) >= 0)
+                    continue;
+                visible.Add(name);
+                if (name.IndexOf("ut group bim", StringComparison.OrdinalIgnoreCase) >= 0)
+                    bim.Add(name);
+            }
+            var pick = bim.Count > 0 ? bim : visible;
+            if (pick.Count == 0)
                 return "";
-            return string.Join(", ", names.OrderBy(x => x, StringComparer.OrdinalIgnoreCase));
+            return string.Join(", ", pick.OrderBy(x => x, StringComparer.OrdinalIgnoreCase));
         }
 
         public static Dictionary<string, Dictionary<string, string>> ResolveUtMap(IGraphCache cache)

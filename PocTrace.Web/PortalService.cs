@@ -1498,6 +1498,7 @@ namespace PocTrace.Web
                     nozzleOwnerId = a.NozzleOwnerId == Guid.Empty ? null : a.NozzleOwnerId.ToString("D"),
                     nozzleTag = a.NozzleTag,
                     nozzleName = a.NozzleName,
+                    nozzleUtility = a.NozzleUtility,
                     nozzleSize = a.NozzleSize,
                     nozzleSlpm = a.NozzleSlpm,
                     nozzleBdi = a.NozzleBdi,
@@ -1547,6 +1548,8 @@ namespace PocTrace.Web
                     marginSlpm = u.MarginSlpm,
                     satisfactionRatePct = u.SatisfactionRatePct,
                     bdiEligibleSlpm = u.BdiEligibleSlpm,
+                    assignedNozzleSlpm = u.AssignedNozzleSlpm,
+                    assignedSatPct = u.AssignedSatPct,
                     status = u.StatusText,
                     spareCandidateCount = u.SpareCandidateCount,
                     recommendations = u.Recommendations.Select(MapRec).ToList()

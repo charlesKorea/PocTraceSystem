@@ -52,14 +52,14 @@
 
 - 설비·노즐 **동일층 필수 아님**. 인접층(1F↔2F, 2F↔3F) 허용.
 - **1F↔3F만 맵핑 불가** (`FloorBandConfig.AreFloorsMappable`).
-- 층별 맵핑 만족도: 설비 사각형(Sub1 첫글자) · 수요/BDI공급 막대 · 더나은 노즐 클릭→추천.
+- 층별 맵핑 만족도: 설비 사각형(Sub1 첫글자) · 수요/노즐공급 막대 · Simulation은 BDI 노즐보다 가까운 후보만 집계.
 - 설비 층·수량 집계는 **설비 InstanceId + 설비 좌표**. POC 좌표로 층을 나누지 않음.
 - Matching 대상 **설비 POC 수 0**인 인스턴스는 설비 수·층 집계·설비목록·수요·할당 등 **모든 Workbench 표에서 제외**.
 - 설비 목록에 **설비 InstanceId** 열. 다운로드 파일 확장자는 **`.xlsx`**.
 - 지정노즐/부족 UT 표의 spare 노즐 수는 해당 층·호환 UT 중 BDI가 `SPARE`인 노즐. Mapping UT는 `TB_UTILITY_COMPATIBLE`과 UT alias.
 - 할당 Web 표는 InstanceId를 빼고, Excel에 설비·설비POC·노즐·노즐POC Id를 넣는다. 대안찾기 열은 Excel에서 뺀다.
-- `PocTrace.Web.exe` 옆 `test.lock`이면 라이선스 없이 Admin.
-- 할당·부족 대안찾기는 후보 없을 때 disable. 부족 UI는 노랑 계열.
+- `PocTrace.Web.exe` 옆·상위·작업 폴더 `test.lock`이면 라이선스 없이 Admin. 구형 `JLic.Core.dll`이 옆에 있으면 지운다.
+- 할당 Find는 후보 없을 때 disable. UNMATCHED는 노즐 증설 필요. 부족 패널은 할당 표와 겹쳐 제거.
 - 할당 Excel: Object Name 옆 설비POC InstanceId, 동일 오브젝트 내 맵핑 O 우선. UT×Size 집계열 없음.
 
 ## S5D Admin SQL
