@@ -23,7 +23,7 @@
       <img class="mark" src="/assets/jcs-ui/brand/mark.png" width="40" height="40" alt="" />
       <div class="sidebar-brand">
         <span class="sidebar-title">M-Link</span>
-        <span class="sidebar-sub" data-i18n="brandSub">Pipe 검수</span>
+        <span class="sidebar-sub" id="brandSub" data-i18n="brandSub">Pipe 검수</span>
         <span class="ver" id="appVersion">1.003</span>
       </div>
     </div>
@@ -982,6 +982,7 @@
         navSpare: "노즐 분석",
         navSpareHeatmap: "Spare Nozzle Hitmap",
         navWhatIf: "Nozzle Matching",
+        navHookup: "훅업설계사",
         navTwinGroup: "Digital Twin",
         navTwin: "3D Twin (x2_m)",
         spareColSub1: "Subdivision1",
@@ -1544,6 +1545,7 @@
         navSpare: "管嘴分析",
         navSpareHeatmap: "Spare Nozzle Hitmap",
         navWhatIf: "Nozzle Matching",
+        navHookup: "配管设计",
         navTwinGroup: "Digital Twin",
         navTwin: "3D Twin (x2_m)",
         spareColSub1: "Subdivision1",
@@ -2776,7 +2778,10 @@
       $("nozzleBtn").disabled = lock;
       $("db").disabled = busy;
       var linePick = typeof selectedLine === "function" ? selectedLine() : null;
-      if ($("loadCacheBtn")) $("loadCacheBtn").disabled = busy || !linePick || !linePick.allowed;
+      if ($("loadCacheBtn")) {
+        var matchCache = activeTab === "what-if";
+        $("loadCacheBtn").disabled = !!busy || (!matchCache && (!linePick || !linePick.allowed));
+      }
       $("demoCheck").disabled = busy;
       $("demoClearFile").disabled = busy;
       $("demoFile").disabled = busy;
@@ -3007,6 +3012,24 @@
       var spareLabel = $("navSpareLabel");
       var twinLabel = $("navTwinLabel");
       var adminOk = !!(lic.ok && (lic.isAdmin || lic.canTwin || lic.canSpare));
+      if (lic.ok && lic.demoLock) {
+        document.querySelectorAll(".sidebar-nav .nav-item, .sidebar-nav .sidebar-label").forEach(function (el) {
+          el.hidden = el.getAttribute("data-nav") !== "what-if";
+        });
+        if (spareMatch) spareMatch.hidden = false;
+        if ($("brandSub")) $("brandSub").textContent = t("navHookup");
+        if (lic.version && $("appVersion")) $("appVersion").textContent = lic.version;
+        var demoLine = $("licenseLine");
+        if (demoLine) {
+          demoLine.textContent = fill(t("licenseOk"), {
+            user: lic.userName || "DEMO",
+            group: t("navHookup"),
+            extra: t("navWhatIf")
+          });
+        }
+        if (activeTab !== "what-if") switchTab("what-if");
+        return;
+      }
       if (demoTab) demoTab.hidden = !lic.canDemo;
       if (nozzleTab) nozzleTab.hidden = !lic.canNozzle;
       if (spareHeat) spareHeat.hidden = !adminOk;
@@ -3591,6 +3614,8 @@
       if (activeTab === "trace" && (pipeStep === 4 || pipeStep === 6) && job && job.state !== "running")
         show = false;
       if (activeTab === "trace" && pipeStep === 2 && job && job.kind === "load" && job.state !== "running")
+        show = false;
+      if (activeTab === "what-if" && job && job.kind === "load")
         show = false;
       card.hidden = !show;
       if (!show) return;
@@ -5933,9 +5958,9 @@
         { label: t("wbRecDist"), get: function (r) { return fmtNum(wbProp(r, "distanceM")); }, base: baseVal("dist"), equip: "—", highlight: "dist" },
         { label: t("wbRecCap"), get: function (r) { return fmtNum(wbProp(r, "capacitySlpm")); }, base: baseVal("cap"), equip: "—" },
         { label: t("wbRecScore"), get: function (r) { return wbProp(r, "score") != null ? wbProp(r, "score") : ""; }, base: baseVal("score"), equip: "—", highlight: "score" },
-        { label: t("wbDiffDist"), get: distDiff, base: "—", equip: "—" },
-        { label: t("wbDiffCap"), get: capDiff, base: "—", equip: "—" },
-        { label: t("wbDiffScore"), get: scoreDiff, base: "—", equip: "—" },
+        { label: t("wbDiffDist"), get: distDiff, base: "—", equip: "—", band: "first" },
+        { label: t("wbDiffCap"), get: capDiff, base: "—", equip: "—", band: "mid" },
+        { label: t("wbDiffScore"), get: scoreDiff, base: "—", equip: "—", band: "last" },
         { label: t("wbColStatus"), get: function (r) { return wbAssignStatusLabel(wbProp(r, "status") || ""); }, base: base && wbProp(base, "status") ? wbAssignStatusLabel(wbProp(base, "status")) : "—", equip: "—" }
       ];
       var meetText = cols.map(meetLine).join(" · ");
@@ -5951,7 +5976,11 @@
       html += "<table class=\"wb-compare-table\"><thead><tr><th></th>"
         + "<th class=\"wb-compare-equip-col\">" + esc(t("wbCompareEquipUt")) + "</th>"
         + "<th class=\"wb-compare-base-col\">" + esc(t("wbCompareBaseline"));
-      if (base) html += "<small>" + esc(wbNozzleObjectName(base)) + "</small>";
+      if (base) {
+        html += "<small>" + esc(wbNozzleObjectName(base));
+        if (baseScore != null) html += " · " + esc(t("wbRecScore")) + " " + esc(baseScore);
+        html += "</small>";
+      }
       else if (baseScore != null) html += "<small>" + esc(t("wbRecScore")) + " " + esc(baseScore) + "</small>";
       html += "</th>";
       cols.forEach(function (r) {
@@ -5961,7 +5990,14 @@
       html += "<th class=\"wb-compare-meet-col\">" + esc(t("wbCompareMeet")) + "</th>";
       html += "</tr></thead><tbody>";
       rows.forEach(function (row, ri) {
-        html += "<tr" + (row.highlight ? " class=\"wb-compare-row-" + row.highlight + "\"" : "") + ">"
+        var rowCls = "";
+        if (row.highlight) rowCls += " wb-compare-row-" + row.highlight;
+        if (row.band) {
+          rowCls += " wb-compare-diff";
+          if (row.band === "first") rowCls += " wb-compare-diff-first";
+          if (row.band === "last") rowCls += " wb-compare-diff-last";
+        }
+        html += "<tr" + (rowCls ? " class=\"" + rowCls.trim() + "\"" : "") + ">"
           + "<th scope=\"row\">" + esc(row.label) + "</th>";
         html += cell(row.equip != null ? row.equip : "—", "wb-compare-equip");
         var baseCls = "";
@@ -6897,6 +6933,8 @@
       });
     }
     function switchTab(name) {
+      if (lastLicense && lastLicense.demoLock)
+        name = "what-if";
       if ((name === "demolition" && !canUseExtra("demolition")) || (name === "nozzle" && !canUseExtra("nozzle")))
         name = "trace";
       if ((name === "spare-heatmap" || name === "what-if" || name === "twin") && !canUseAdminTools()) {

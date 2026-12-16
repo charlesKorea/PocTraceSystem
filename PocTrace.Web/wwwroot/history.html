@@ -412,6 +412,16 @@
     async function boot() {
       applyChrome();
       try {
+        var licRes = await fetch("/api/license");
+        if (licRes.ok) {
+          var lic = await licRes.json();
+          if (lic && lic.demoLock) {
+            window.location.replace("/#what-if");
+            return;
+          }
+        }
+      } catch (err) { /* 시연 lock이 아니면 기록을 연다 */ }
+      try {
         var pref = await fetch("/api/prefs");
         if (pref.ok) {
           var data = await pref.json();

@@ -660,6 +660,8 @@ tr.issue td { background: var(--chip); color: var(--text); white-space: pre-wrap
   text-transform: uppercase;
   color: var(--muted);
 }
+.sidebar-nav .nav-item[hidden],
+.sidebar-nav .sidebar-label[hidden] { display: none !important; }
 .nav-item {
   display: flex;
   align-items: center;
@@ -1823,6 +1825,24 @@ button.wb-diagram-side-item.wb-better-btn:hover {
 .wb-compare-row-dist th,
 .wb-compare-row-score th {
   font-weight: 800;
+}
+.wb-compare-table tr.wb-compare-diff th,
+.wb-compare-table tr.wb-compare-diff td {
+  background: color-mix(in srgb, var(--primary) 12%, var(--card-solid));
+}
+.wb-compare-table tr.wb-compare-diff-first th,
+.wb-compare-table tr.wb-compare-diff-first td {
+  border-top: 2px solid var(--primary);
+}
+.wb-compare-table tr.wb-compare-diff-last th,
+.wb-compare-table tr.wb-compare-diff-last td {
+  border-bottom: 2px solid var(--primary);
+}
+.wb-compare-table tr.wb-compare-diff th:first-child {
+  border-left: 2px solid var(--primary);
+}
+.wb-compare-table tr.wb-compare-diff td:last-child {
+  border-right: 2px solid var(--primary);
 }
 .wb-panel-head {
   display: flex;

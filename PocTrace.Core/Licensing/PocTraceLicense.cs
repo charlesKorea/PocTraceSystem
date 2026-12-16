@@ -17,6 +17,9 @@ namespace PocTrace.Core.Licensing
 
         public static LicenseResult Current { get; private set; }
 
+        /// <summary>test.lock 시연. 화면은 Nozzle Matching만 연다.</summary>
+        public static bool DemoLockActive { get; private set; }
+
         public static LicenseResult Verify()
         {
             Current = LicenseApi.VerifyAnyApp(AcceptedAppCodes);
@@ -29,6 +32,7 @@ namespace PocTrace.Core.Licensing
         /// </summary>
         public static LicenseResult BeginDemoAdmin()
         {
+            DemoLockActive = true;
             Current = CreateDemoAdmin();
             return Current;
         }
@@ -134,6 +138,7 @@ namespace PocTrace.Core.Licensing
                 // 노즐 분석(Spare)·Digital Twin은 Admin 그룹만
                 canSpare = admin,
                 canTwin = admin,
+                demoLock = DemoLockActive,
                 version = TraceAppVersion.Display()
             };
         }

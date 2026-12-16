@@ -39,7 +39,7 @@
 - 층별 맵핑: 게이지 문구는 설비 수요 유량 / 노즐 공급 유량. Simulation(BDI보다 가까운 후보 수) 왼쪽에 층별 유량 만족도(소수 1자리, 가운데).
 - 층 카드 원형은 Cache 링과 같은 그라데이션, 안에 만족율%. 할당 제목은 POC별 지정 노즐 현황 및 Simulation. 표 상단 UT 버튼은 해당 UT 행만 남긴다. 상태 글자색 BDI 녹·Use Better 황·UNMATCHED 연적. UNMATCHED 열은 노즐 증설 필요. 부족 패널은 삭제.
 - 후보 비교 제목 Nozzle Compare Simulation. 삼우 지정·선택 노즐은 Object Name. 설비 UT와 노즐 UT가 매핑 포함해서 다르면 UT불일치.
-- Web `test.lock`(exe·상위·작업폴더)이면 라이선스 생략·Admin. 조회 반경 칸 없음.
+- Web `test.lock`(exe·상위·작업폴더)이면 라이선스 생략·Admin이고 메뉴는 Nozzle Matching만. 조회 반경 칸 없음. 비교 표의 삼우 지정 노즐 점수는 후보와 같은 연결 점수이며, 거리·용량·점수 차이 행은 테두리로 구분한다.
 - Matching 대상 **POC 0** 설비는 수량·목록·수요·할당·층 집계에서 제외
 - 설비 목록: **설비 InstanceId** · Subdivision1/2 · 수요SLPM · 수요 상세에서 size→slpm source 열 삭제
 - 배치노즐 클릭: 층×UT BDI 충족/부족 + 설비POC수량·코드지정노즐수

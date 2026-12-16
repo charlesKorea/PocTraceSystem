@@ -1506,6 +1506,7 @@ namespace PocTrace.Web
                     bdiMatched = a.BdiMatched,
                     utMapped = a.UtMapped,
                     distanceM = a.DistanceM,
+                    score = a.Score,
                     sizeCapacitySlots = a.SizeCapacitySlots,
                     status = a.Status,
                     alternatives = (a.Alternatives ?? new List<WorkbenchRecommendation>()).Select(MapRec).ToList()
