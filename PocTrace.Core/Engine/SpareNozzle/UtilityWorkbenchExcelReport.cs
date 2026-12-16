@@ -174,7 +174,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
                 ws.Cells[r, 14].Value = a.NozzlePocId == Guid.Empty ? (object)"" : a.NozzleSlpm;
                 ws.Cells[r, 15].Value = a.NozzleBdi ?? "";
                 ws.Cells[r, 16].Value = a.NozzlePocId == Guid.Empty ? (object)"" : a.DistanceM;
-                ws.Cells[r, 17].Value = a.Status;
+                ws.Cells[r, 17].Value = WorkbenchAnalysisSupport.AssignStatusLabel(a.Status);
                 r++;
             }
         }

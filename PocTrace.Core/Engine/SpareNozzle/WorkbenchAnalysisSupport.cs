@@ -35,6 +35,14 @@ namespace PocTrace.Core.Engine.SpareNozzle
             return WorkbenchSupplyStatus.Deficit;
         }
 
+        /// <summary>화면·엑셀에 보이는 할당 상태. 내부 값은 RADIUS를 유지한다.</summary>
+        public static string AssignStatusLabel(string status)
+        {
+            if (string.Equals(status, "RADIUS", StringComparison.OrdinalIgnoreCase))
+                return "Use Better";
+            return status ?? "";
+        }
+
         public static string StatusText(WorkbenchSupplyStatus status)
         {
             switch (status)

@@ -598,7 +598,8 @@
                   <h4 class="wb-subheading" data-i18n="wbAssignTitle">POC별 지정 노즐 현황 및 Simulation</h4>
                   <button type="button" class="ghost wb-xlsx-btn" id="wbAssignExcelBtn" data-i18n="wbExcelDl">Excel</button>
                 </div>
-                <p class="hint" data-i18n="wbAssignHint">BDI=삼우 건설코드 일치 · RADIUS=반경 안 비BDI 지정 · UNMATCHED=노즐 증설 필요</p>
+                <p class="hint" data-i18n="wbAssignHint">BDI=삼우 건설코드 일치 · Use Better=반경 안 비BDI 지정 · UNMATCHED=노즐 증설 필요</p>
+                <div class="wb-ut-bar" id="wbAssignUtBar" role="group" aria-label="UT"></div>
                 <div class="table-wrap">
                   <table class="wb-util-table spare-center-table spare-sortable" id="wbAssignTable">
                     <thead>
@@ -1218,14 +1219,15 @@
         wbColEquipSize: "설비Size",
         wbColNozSize: "노즐Size",
         wbAssignTitle: "POC별 지정 노즐 현황 및 Simulation",
-        wbAssignHint: "BDI=삼우 건설코드 일치 · RADIUS=반경 안 비BDI 지정 · UNMATCHED=노즐 증설 필요",
+        wbAssignHint: "BDI=삼우 건설코드 일치 · Use Better=반경 안 비BDI 지정 · UNMATCHED=노즐 증설 필요",
+        wbUtAll: "전체",
         wbSimCol: "Simulation",
         wbFindBtn: "Find",
         wbNeedNozzle: "노즐 증설 필요",
         wbUtJudge: "UT 판정",
         wbUtMatch: "UT일치",
         wbUtMismatch: "UT불일치",
-        wbKpiSupplyNote: "노즐 SLPM·만족율은 맵핑된 노즐 공급 합(BDI·RADIUS)입니다. 상태 열은 삼우 BDI 충족만 계산합니다.",
+        wbKpiSupplyNote: "노즐 SLPM·만족율은 맵핑된 노즐 공급 합(BDI·Use Better)입니다. 상태 열은 삼우 BDI 충족만 계산합니다.",
         wbRecCriteria: "기준: 인접층 허용(1F↔3F 불가) · 타설비 BDI 제외 · UT 매핑 · SizeCapacity · 비BDI는 반경 내",
         wbDiagramSupply: "공급 SLPM",
         wbDiagramGaugeDemand: "설비 수요 유량",
@@ -1779,14 +1781,15 @@
         wbColEquipSize: "设备Size",
         wbColNozSize: "喷嘴Size",
         wbAssignTitle: "POC指定喷嘴现状及 Simulation",
-        wbAssignHint: "BDI=三宇建设代码一致 · RADIUS=半径内非BDI指定 · UNMATCHED=需增设喷嘴",
+        wbAssignHint: "BDI=三宇建设代码一致 · Use Better=半径内非BDI指定 · UNMATCHED=需增设喷嘴",
+        wbUtAll: "全部",
         wbSimCol: "Simulation",
         wbFindBtn: "Find",
         wbNeedNozzle: "需增设喷嘴",
         wbUtJudge: "UT判定",
         wbUtMatch: "UT一致",
         wbUtMismatch: "UT不一致",
-        wbKpiSupplyNote: "喷嘴 SLPM·满足率是已映射喷嘴供给合计(BDI·RADIUS)。状态列只按三宇 BDI 计算。",
+        wbKpiSupplyNote: "喷嘴 SLPM·满足率是已映射喷嘴供给合计(BDI·Use Better)。状态列只按三宇 BDI 计算。",
         wbRecCriteria: "规则: 允许邻层(禁止1F↔3F) · 排除他设备 BDI · UT 映射 · SizeCapacity · 非BDI 需在半径内",
         wbDiagramSupply: "供应 SLPM",
         wbDiagramGaugeDemand: "设备需求流量",
@@ -4178,6 +4181,7 @@
     var wbCompareBaseline = null;
     var wbBaselineReport = null; // unused (what-if removed); kept for compat
     var wbFloorFilter = "";
+    var wbAssignUtFilter = "";
     var wbSelectedDeficitKey = "";
     var wbCompareSet = [];
     var wbSelectedRecKey = "";
@@ -5375,6 +5379,32 @@
         return String(wbProp(a, "equipPocId") || "").localeCompare(String(wbProp(b, "equipPocId") || ""));
       });
     }
+    function wbAssignStatusLabel(status) {
+      if (String(status || "").toUpperCase() === "RADIUS") return "Use Better";
+      return status || "";
+    }
+    function paintWbAssignUtBar(uts) {
+      var bar = $("wbAssignUtBar");
+      if (!bar) return;
+      var html = "<button type=\"button\" class=\"wb-ut-btn" + (wbAssignUtFilter ? "" : " on")
+        + "\" data-ut=\"\">" + esc(t("wbUtAll")) + "</button>";
+      uts.forEach(function (ut) {
+        var on = wbAssignUtFilter && String(ut).toLowerCase() === String(wbAssignUtFilter).toLowerCase();
+        html += "<button type=\"button\" class=\"wb-ut-btn" + (on ? " on" : "")
+          + "\" data-ut=\"" + esc(ut) + "\">" + esc(ut) + "</button>";
+      });
+      bar.innerHTML = html;
+      bar.querySelectorAll(".wb-ut-btn").forEach(function (btn) {
+        btn.onclick = function () {
+          var ut = btn.getAttribute("data-ut") || "";
+          if (!ut || (wbAssignUtFilter && ut.toLowerCase() === String(wbAssignUtFilter).toLowerCase()))
+            wbAssignUtFilter = "";
+          else
+            wbAssignUtFilter = ut;
+          renderWbAssignments(wbReport);
+        };
+      });
+    }
     function renderWbAssignments(data) {
       var wrap = $("wbFloorDetail");
       var tbody = $("wbAssignRows");
@@ -5383,6 +5413,25 @@
       if (wbFloorFilter) {
         list = list.filter(function (a) {
           return String(wbProp(a, "floorId") || "") === String(wbFloorFilter);
+        });
+      }
+      var utSeen = {};
+      var uts = [];
+      list.forEach(function (a) {
+        var ut = String(wbProp(a, "utility") || "").trim();
+        if (!ut) return;
+        var key = ut.toLowerCase();
+        if (utSeen[key]) return;
+        utSeen[key] = 1;
+        uts.push(ut);
+      });
+      uts.sort(function (a, b) { return a.localeCompare(b, undefined, { sensitivity: "base", numeric: true }); });
+      if (wbAssignUtFilter && !utSeen[String(wbAssignUtFilter).toLowerCase()])
+        wbAssignUtFilter = "";
+      paintWbAssignUtBar(uts);
+      if (wbAssignUtFilter) {
+        list = list.filter(function (a) {
+          return String(wbProp(a, "utility") || "").toLowerCase() === String(wbAssignUtFilter).toLowerCase();
         });
       }
       list = wbSortAssignments(list);
@@ -5423,7 +5472,7 @@
           + "<td>" + esc(wbProp(a, "nozzleBdi") || "—") + "</td>"
           + "<td>" + esc(hasNoz ? fmtNum(wbProp(a, "distanceM")) : "—") + "</td>"
           + "<td><span class=\"wb-status-pill " + wbStatusClass(statusText) + "\">"
-          + esc(statusText) + "</span></td>"
+          + esc(wbAssignStatusLabel(statusText)) + "</span></td>"
           + findCell;
         tbody.appendChild(tr);
       });
@@ -5483,7 +5532,7 @@
               hasNoz ? fmtNum(wbProp(a, "nozzleSlpm")) : "",
               wbProp(a, "nozzleBdi") || "",
               hasNoz ? fmtNum(wbProp(a, "distanceM")) : "",
-              wbProp(a, "status") || ""
+              wbAssignStatusLabel(wbProp(a, "status") || "")
             ]);
           });
           wbDownloadAoAExcel(aoa, wbExcelFileName("assign"));
@@ -5887,7 +5936,7 @@
         { label: t("wbDiffDist"), get: distDiff, base: "—", equip: "—" },
         { label: t("wbDiffCap"), get: capDiff, base: "—", equip: "—" },
         { label: t("wbDiffScore"), get: scoreDiff, base: "—", equip: "—" },
-        { label: t("wbColStatus"), get: function (r) { return wbProp(r, "status") || ""; }, base: base && wbProp(base, "status") ? wbProp(base, "status") : "—", equip: "—" }
+        { label: t("wbColStatus"), get: function (r) { return wbAssignStatusLabel(wbProp(r, "status") || ""); }, base: base && wbProp(base, "status") ? wbAssignStatusLabel(wbProp(base, "status")) : "—", equip: "—" }
       ];
       var meetText = cols.map(meetLine).join(" · ");
       var html = "";
@@ -6292,6 +6341,7 @@
       if (!opts.keepBaseline) {
         wbBaselineReport = data || null;
         wbFloorFilter = "";
+        wbAssignUtFilter = "";
         wbSelectedDeficitKey = "";
         wbCompareSet = [];
         wbSelectedRecKey = "";

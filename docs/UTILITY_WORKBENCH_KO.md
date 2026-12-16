@@ -35,9 +35,9 @@
 
 - What-if Before/After · Floor map(2D) · **상세 엔지니어링 표 제거**(Workbench로 통합)
 - KPI: 설비 수 / 수요 SLPM / **지정노즐수량** / 부족 UT / 상태 · 클릭 상세 + Excel(`nozzle_matching_{코드}_{lic}_yymmdd.xlsx`)
-- 지정노즐 상세: 설비 POC UT, Mapping UT(`미사용` 제외·`UT Group BIM` 우선), 층, 설비POC수량, 상태(BDI 기준), 지정노즐수량, 수요SLPM, **노즐SLPM=맵핑 노즐 공급 합(RADIUS 포함)**, 그 합 대비 만족율, spare 노즐 수. 상태 열과 노즐 SLPM은 기준이 다르다.
+- 지정노즐 상세: 설비 POC UT, Mapping UT(`미사용` 제외·`UT Group BIM` 우선), 층, 설비POC수량, 상태(BDI 기준), 지정노즐수량, 수요SLPM, **노즐SLPM=맵핑 노즐 공급 합(Use Better 포함)**, 그 합 대비 만족율, spare 노즐 수. 상태 열과 노즐 SLPM은 기준이 다르다. 화면 상태 RADIUS는 **Use Better**로 표시한다.
 - 층별 맵핑: 게이지 문구는 설비 수요 유량 / 노즐 공급 유량. Simulation(BDI보다 가까운 후보 수) 왼쪽에 층별 유량 만족도(소수 1자리, 가운데).
-- 층 카드 원형은 Cache 링과 같은 그라데이션, 안에 만족율%. 할당 제목은 POC별 지정 노즐 현황 및 Simulation. 상태 글자색 BDI 녹·RADIUS 황·UNMATCHED 연적. UNMATCHED 열은 노즐 증설 필요. 부족 패널은 삭제.
+- 층 카드 원형은 Cache 링과 같은 그라데이션, 안에 만족율%. 할당 제목은 POC별 지정 노즐 현황 및 Simulation. 표 상단 UT 버튼은 해당 UT 행만 남긴다. 상태 글자색 BDI 녹·Use Better 황·UNMATCHED 연적. UNMATCHED 열은 노즐 증설 필요. 부족 패널은 삭제.
 - 후보 비교 제목 Nozzle Compare Simulation. 삼우 지정·선택 노즐은 Object Name. 설비 UT와 노즐 UT가 매핑 포함해서 다르면 UT불일치.
 - Web `test.lock`(exe·상위·작업폴더)이면 라이선스 생략·Admin. 조회 반경 칸 없음.
 - Matching 대상 **POC 0** 설비는 수량·목록·수요·할당·층 집계에서 제외

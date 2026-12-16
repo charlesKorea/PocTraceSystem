@@ -83,7 +83,7 @@ namespace PocTrace.Core.Engine.SpareNozzle
                     .Append("</td><td>").Append(a.NozzlePocId == Guid.Empty ? "" : N(a.NozzleSlpm))
                     .Append("</td><td>").Append(Esc(a.NozzleBdi))
                     .Append("</td><td>").Append(a.NozzlePocId == Guid.Empty ? "" : N(a.DistanceM))
-                    .Append("</td><td>").Append(Esc(a.Status)).Append("</td></tr>");
+                    .Append("</td><td>").Append(Esc(WorkbenchAnalysisSupport.AssignStatusLabel(a.Status))).Append("</td></tr>");
             }
             sb.Append("</table>");
 

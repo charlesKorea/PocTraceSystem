@@ -1494,6 +1494,28 @@ tr.issue td { background: var(--chip); color: var(--text); white-space: pre-wrap
 .wb-status-pill.wb-st-warn { background: var(--warn-bg); color: var(--warn); }
 .wb-status-pill.wb-st-deficit { background: var(--warn-bg); color: var(--warn); }
 .wb-status-pill.wb-st-na { background: var(--chip); color: var(--muted); }
+.wb-ut-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+.wb-ut-btn {
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--chip);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.wb-ut-btn.on {
+  background: var(--primary);
+  color: var(--primary-ink);
+  border-color: transparent;
+}
 #wbAssignTable tr.wb-asg-bdi td { color: #15803d; }
 #wbAssignTable tr.wb-asg-radius td { color: #a16207; }
 #wbAssignTable tr.wb-asg-unmatched td { color: #e11d48; }
