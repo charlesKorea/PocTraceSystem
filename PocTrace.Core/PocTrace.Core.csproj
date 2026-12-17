@@ -148,6 +148,7 @@
     <Compile Include="Infrastructure\Diagnostics\MemoryLoadLog.cs" />
     <Compile Include="Infrastructure\GlobalConfig.cs" />
     <Compile Include="Infrastructure\LineNames.cs" />
+    <Compile Include="Infrastructure\EquipmentSub1Scope.cs" />
     <Compile Include="Infrastructure\SchemaKind.cs" />
     <Compile Include="Infrastructure\SqlIdentifier.cs" />
     <Compile Include="Infrastructure\UtMapAlias.cs" />

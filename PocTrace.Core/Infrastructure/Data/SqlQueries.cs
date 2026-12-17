@@ -213,8 +213,8 @@ namespace PocTrace.Core.Infrastructure.Data
                       WHERE operationType < 2";
         }
 
-        // [New] 전체 설비(Equipment) 목록 조회용 (스케줄러 전용)
-        // 1-% (Main Tool) + 6-% (GCS) — VOC: Stick/GCS도 Full Trace 대상
+        // 일배치 EQP ID 목록. 1-과 6-만 뽑는다. 2·3·4는 1과 같은 Tag, 7은 6과 별개라 목록에 넣지 않는다.
+        // 그 Tag의 POC는 TraceEngine이 Sub1 1-부터 7-까지 찾는다. x2_m도 같은 접두사를 쓴다.
         public static string GetSelectAllEquipments(string dbName)
         {
             return $@"

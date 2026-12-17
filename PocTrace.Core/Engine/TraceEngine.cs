@@ -374,44 +374,7 @@ namespace PocTrace.Core.Engine
     {
       if (node == null)
         return false;
-      if (DdwLine.IsCacheKey(_cache.DbName))
-      {
-        if (node.Type == NodeType.Equipment || IsFacility(node.Sub1Name))
-          return true;
-        // 구캐시: Classify가 Fitting을 먼저 태워 type=Fitting으로 남은 설비(model_type 50594049, sub1=environment 등)
-        if (DdwTypeCodes.IsEquipmentModelTypeCode(node.ModelType))
-        {
-          string sub = node.Sub1Name ?? "";
-          if (sub.IndexOf("GRATING", StringComparison.OrdinalIgnoreCase) >= 0
-              || string.Equals(sub, "BIM", StringComparison.OrdinalIgnoreCase))
-            return false;
-          if (node.Type != NodeType.Equipment)
-          {
-            JHookLog.Write(
-              "Placement",
-              "treat ModelType equipment as realEq despite Type=" + node.Type
-              + " modelType=" + node.ModelType
-              + " sub1=" + sub
-              + " tag=" + (node.Tag ?? "")
-              + " code=" + (node.ConstructionCode ?? ""));
-          }
-          return true;
-        }
-        return false;
-      }
-      if (string.IsNullOrEmpty(node.Sub1Name))
-        return false;
-
-      return node.Sub1Name.StartsWith("1-") ||
-             node.Sub1Name.StartsWith("2-") ||
-             node.Sub1Name.StartsWith("4-") ||
-             node.Sub1Name.StartsWith("6-");
-    }
-
-    private static bool IsFacility(string sub1)
-    {
-      return !string.IsNullOrEmpty(sub1)
-        && sub1.StartsWith("7-", StringComparison.OrdinalIgnoreCase);
+      return EquipmentSub1Scope.IsPocLookup(node.Sub1Name);
     }
   }
 }

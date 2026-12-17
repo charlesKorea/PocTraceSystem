@@ -5,24 +5,35 @@ window.PocTrace = window.PocTrace || {};
   const T = window.T;
   let currentModalPocs = [];
 
+PT.setResultFilter = function (mode) {
+    PT.state.resultFilter = mode || 'ALL';
+    if (PT.state.dataTableInstance) PT.state.dataTableInstance.draw();
+};
+
 PT.initGrid = function(eqList, dbName) {
     if (PT.state.fabSearchFn) {
         const idx = $.fn.dataTable.ext.search.indexOf(PT.state.fabSearchFn);
         if (idx >= 0) $.fn.dataTable.ext.search.splice(idx, 1);
     }
+    const failCount = (eqList || []).filter(e => e.Result === 'FAIL').length;
+    if (!PT.state.resultFilter)
+        PT.state.resultFilter = failCount > 0 ? 'FAIL' : 'ALL';
     PT.state.fabSearchFn = function (settings, data, dataIndex) {
-        if (!PT.state.fabPick) return true;
         const table = document.getElementById('mainTable');
         if (!table || settings.nTable !== table) return true;
         const row = new $.fn.dataTable.Api(settings).row(dataIndex).data();
-        return !!(row && row.FabProcess === PT.state.fabPick);
+        if (!row) return false;
+        if (PT.state.fabPick && row.FabProcess !== PT.state.fabPick) return false;
+        const mode = PT.state.resultFilter || 'ALL';
+        if (mode === 'PASS' || mode === 'FAIL') return row.Result === mode;
+        if (mode === 'HU') return (Number(row.HookupFail) || 0) > 0;
+        return true;
     };
     $.fn.dataTable.ext.search.push(PT.state.fabSearchFn);
 
     if (PT.state.dataTableInstance) { PT.state.dataTableInstance.destroy(); $('#mainTable').empty(); }
 
     const excelLink = `./Excel/${dbName}_Error_Detail.xlsx`;
-    const failCount = (eqList || []).filter(e => e.Result === 'FAIL').length;
     const colKey = 'poc_cols_detail_' + String(dbName || 'line');
 
     PT.state.dataTableInstance = $('#mainTable').DataTable({
@@ -43,15 +54,7 @@ PT.initGrid = function(eqList, dbName) {
                 `<h5 class="m-0 fw-bold text-dark"><i class="bi bi-table" aria-hidden="true"></i> ${T('header_detail')}</h5>`
             );
 
-            const passCount = (eqList || []).filter(e => e.Result === 'PASS').length;
-            const allCount = (eqList || []).length;
-            $("div.dt-result-filter").html(
-                '<div class="filter-chips" id="result-filter-group" role="group" aria-label="' + T('header_res') + '">' +
-                '<button type="button" class="filter-chip fail' + (failCount > 0 ? ' active' : '') + '" data-filter="FAIL">' + T('filter_fail') + ' ' + failCount + '</button>' +
-                '<button type="button" class="filter-chip' + (failCount > 0 ? '' : ' active') + '" data-filter="ALL">' + T('filter_all') + ' ' + allCount + '</button>' +
-                '<button type="button" class="filter-chip pass" data-filter="PASS">' + T('filter_pass') + ' ' + passCount + '</button>' +
-                '</div>'
-            );
+            $("div.dt-result-filter").empty();
 
             $("div.btn-excel-wrapper").html(`
                 <a href="${excelLink}" class="btn btn-success btn-sm fw-bold">
@@ -68,18 +71,7 @@ PT.initGrid = function(eqList, dbName) {
                 });
             }
 
-            // 기본: FAIL만 표시 (조치 루프) — 컬럼 prefs와 무관
-            if (failCount > 0) {
-                api.column(3).search('FAIL').draw();
-            }
-
-            $('#result-filter-group').off('click').on('click', 'button', function() {
-                const mode = $(this).data('filter');
-                $('#result-filter-group button').removeClass('active');
-                $(this).addClass('active');
-                api.search('');
-                api.column(3).search(mode === 'ALL' ? '' : String(mode)).draw();
-            });
+            api.draw();
         },
         
         columns: [

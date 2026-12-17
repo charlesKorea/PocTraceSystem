@@ -236,7 +236,7 @@ namespace PocTrace.Admin.Jobs
                     if (ddwEquips != null)
                     {
                         allEquips = ddwEquips;
-                        Log.Information("[DDW] {Db} 단계 equipment {Count}행 (Sub1 1- 또는 6-)", dbName, allEquips.Count);
+                        Log.Information("[DDW] {Db} 단계 equipment {Count}행 (EQP ID는 Sub1 1-·6-)", dbName, allEquips.Count);
                     }
                     else
                     {
@@ -512,12 +512,21 @@ namespace PocTrace.Admin.Jobs
                         .GroupBy(e => e.Tag.Trim(), StringComparer.OrdinalIgnoreCase)
                         .ToDictionary(g => g.Key, g => g.First().Process ?? "-", StringComparer.OrdinalIgnoreCase);
 
+                    var hookupFailByTag = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
                     foreach (var hv in hookupValidationResults)
                     {
                         string proc = "-";
-                        if (!string.IsNullOrWhiteSpace(hv.EquipmentTag) &&
-                            processByTag.TryGetValue(hv.EquipmentTag.Trim(), out var mapped))
+                        string hookupTag = (hv.EquipmentTag ?? "").Trim();
+                        if (hookupTag.Length > 0 &&
+                            processByTag.TryGetValue(hookupTag, out var mapped))
                             proc = mapped;
+                        if (hookupTag.Length > 0 &&
+                            !string.Equals(hv.Status, "OK", StringComparison.OrdinalIgnoreCase))
+                        {
+                            int prevFail;
+                            hookupFailByTag.TryGetValue(hookupTag, out prevFail);
+                            hookupFailByTag[hookupTag] = prevFail + 1;
+                        }
 
                         ProcessStatDto ps;
                         if (!reportDto.ProcessStats.TryGetValue(proc, out ps))
@@ -530,6 +539,14 @@ namespace PocTrace.Admin.Jobs
                             ps.HookupPass++;
                         else
                             ps.HookupFail++;
+                    }
+                    for (int eqIndex = 0; eqIndex < reportDto.Equipments.Count; eqIndex++)
+                    {
+                        var eqRow = reportDto.Equipments[eqIndex];
+                        int hookupFails;
+                        string eqTag = (eqRow.Tag ?? "").Trim();
+                        if (eqTag.Length > 0 && hookupFailByTag.TryGetValue(eqTag, out hookupFails))
+                            eqRow.HookupFail = hookupFails;
                     }
 
                     // [디버그] HookupStats 로그
@@ -907,7 +924,7 @@ namespace PocTrace.Admin.Jobs
             return await GraphQueryProviders.CreateFromConfig().LoadAsync(conn, dbName, null).ConfigureAwait(false);
         }
 
-        /// <summary>S5D 일배치와 같이 Sub1이 1- 또는 6- 인 설비만 추적한다.</summary>
+        /// <summary>EQP ID 목록은 Sub1 1-과 6-만. POC 확장은 TraceEngine이 1-부터 7-까지 한다.</summary>
         private static List<EquipmentInfo> SelectDdwDailyEquipments(IList<NodeInfo> nodes)
         {
             var list = new List<EquipmentInfo>();
@@ -922,9 +939,7 @@ namespace PocTrace.Admin.Jobs
                 string tag = (node.Tag ?? "").Trim();
                 if (tag.Length == 0)
                     continue;
-                string sub = node.Sub1Name ?? "";
-                if (!sub.StartsWith("1-", StringComparison.OrdinalIgnoreCase)
-                    && !sub.StartsWith("6-", StringComparison.OrdinalIgnoreCase))
+                if (!EquipmentSub1Scope.IsDailyTagSource(node.Sub1Name))
                     continue;
                 string code = node.ConstructionCode ?? "";
                 if (code.IndexOf("Delete", StringComparison.OrdinalIgnoreCase) >= 0)

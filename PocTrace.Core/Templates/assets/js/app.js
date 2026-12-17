@@ -104,6 +104,19 @@ $(document).ready(function () {
         if (typeof PT.renderTopErrorTrend === 'function')
             PT.renderTopErrorTrend(args.errorStats, args.history, $(this).data('range'));
     });
+    $(document).on('click', '#result-filter-group button', function() {
+        $('#result-filter-group button').removeClass('active');
+        $(this).addClass('active');
+        if (typeof PT.setResultFilter === 'function') PT.setResultFilter($(this).data('filter'));
+    });
+    $(document).on('toggle', '#exec-fold', function() {
+        if (!this.open) return;
+        setTimeout(function () {
+            (PT.state.charts || []).forEach(function (chart) {
+                if (chart && !chart.isDisposed()) chart.resize();
+            });
+        }, 0);
+    });
 });
 
 
@@ -134,39 +147,119 @@ function applyNavAlias() {
 // ==========================================
 // 2. Summary Page (Executive Dashboard)
 // ==========================================
+function historyRows(history) {
+    return (history || []).filter(function (row) { return row && row.Date; })
+        .slice().sort(function (a, b) { return String(a.Date).localeCompare(String(b.Date)); });
+}
+
+function statQp(row) {
+    if (!row) return null;
+    if (row.AvgPassRate != null && row.AvgPassRate !== '') return Number(row.AvgPassRate);
+    if (row.RatePoc != null && row.RatePoc !== '') return Number(row.RatePoc);
+    return null;
+}
+
+function signedPoint(value) {
+    if (value == null || isNaN(value)) return '';
+    const rounded = (Math.round(value * 10) / 10).toFixed(1);
+    return (value > 0 ? '+' : '') + rounded + '%p';
+}
+
+function latestHistoryDate(historyMap) {
+    let latest = '';
+    Object.keys(historyMap || {}).forEach(function (key) {
+        historyRows(historyMap[key]).forEach(function (row) {
+            if (String(row.Date) > latest) latest = String(row.Date);
+        });
+    });
+    return latest;
+}
+
+function topErrorText(historyMap) {
+    const totals = {};
+    Object.keys(historyMap || {}).forEach(function (key) {
+        const rows = historyRows(historyMap[key]);
+        const last = rows.length ? rows[rows.length - 1] : null;
+        const stats = last && last.ErrorTypeStats ? last.ErrorTypeStats : {};
+        Object.keys(stats).forEach(function (name) {
+            const title = String(name || '').replace(/\s+/g, ' ').trim();
+            if (!title || title === '+') return;
+            totals[title] = (totals[title] || 0) + (Number(stats[title]) || 0);
+        });
+    });
+    return Object.keys(totals).map(function (name) { return { name: name, value: totals[name] }; })
+        .filter(function (item) { return item.value > 0; })
+        .sort(function (a, b) { return b.value - a.value; })
+        .slice(0, 2);
+}
+
 function renderSummaryPage(data, historyMap) {
-    $('#meta-date').text('Integrated Dashboard');
-    
-    // [Fix 2] Header Date Display
-    const today = new Date().toLocaleDateString();
-    // [Point 2] Layout with Executive Charts
+    const asof = latestHistoryDate(historyMap);
+    const generated = (typeof SUMMARY_META !== 'undefined' && SUMMARY_META && SUMMARY_META.genDate) ? SUMMARY_META.genDate : '';
+    $('#meta-date').text((asof ? (T('meta_asof') + ' ' + asof) : '') + (generated ? (' · ' + T('meta_gen') + ' ' + generated) : ''));
+
+    const live = (data || []).filter(function (db) { return db && !db.Failed; });
+    let diffSum = 0;
+    let diffCount = 0;
+    let qpSum = 0;
+    const dropped = [];
+    live.forEach(function (db) {
+        const qp = Number(db.AvgPassRate);
+        if (!isNaN(qp)) qpSum += qp;
+        const rows = historyRows(historyMap[db.DbName]);
+        const prev = rows.length >= 2 ? statQp(rows[rows.length - 2]) : null;
+        if (prev != null && !isNaN(qp)) {
+            diffSum += (qp - prev);
+            diffCount++;
+            if (qp < prev) dropped.push(getLineName(db.DbName));
+        }
+    });
+    const portfolio = live.length ? (qpSum / live.length) : 0;
+    const delta = diffCount ? (diffSum / diffCount) : null;
+    const deltaText = delta == null ? '' : (T('exec_vs') + ' ' + signedPoint(delta));
+    const droppedText = dropped.length ? (T('exec_dropped') + ' ' + dropped.join(', ')) : T('exec_flat');
+    const tops = topErrorText(historyMap);
+    const topText = tops.length
+        ? (T('exec_top') + ' ' + tops.map(function (item) { return item.name + ' ' + formatNum(item.value); }).join(' · '))
+        : T('chart_error_top_empty');
+    const brief = T('exec_point') + ' ' + portfolio.toFixed(1) + '% ' + deltaText;
+
     const html = `
-        <div class="row" id="summary-cards"></div>
-        
-        <div class="row mt-4">
-            <div class="col-md-8">
-                <div class="chart-container-wrapper">
-                    <div class="d-flex justify-content-between align-items-start mb-2 flex-wrap gap-2">
-                        <h5 class="fw-bold text-dark mb-0"><i class="bi bi-graph-up-arrow"></i> ${T('chart_trend_comparative')}</h5>
-                        <div class="btn-group" role="group" id="comp-trend-buttons">
-                            <button type="button" class="btn btn-outline-secondary btn-sm active" data-mode="day">Daily</button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm" data-mode="week">Weekly</button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm" data-mode="month">Monthly</button>
-                        </div>
-                    </div>
-                    <div id="compLineChart" class="chart-body-lg"></div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="chart-container-wrapper">
-                    <div class="d-flex justify-content-between">
-                        <h5 class="fw-bold text-dark mb-3"><i class="bi bi-bar-chart-fill"></i> ${T('chart_throughput')}</h5>
-                        <span class="badge bg-light text-dark border align-self-start">${today}</span>
-                    </div>
-                    <div id="throughputChart" class="chart-body-lg"></div>
-                </div>
-            </div>
+        <section class="exec-brief">
+            <h2 class="exec-title">${brief}</h2>
+            <p class="exec-sub">${droppedText}</p>
+            <p class="exec-sub">${topText}</p>
+        </section>
+        <div class="print-sheet">
+            <h1>${brief}</h1>
+            <p>${droppedText}</p>
+            <p>${topText}</p>
         </div>
+        <div class="row screen-block" id="summary-cards"></div>
+        <details class="exec-fold screen-block" id="exec-fold">
+            <summary>${T('exec_fold')}</summary>
+            <div class="row mt-3">
+                <div class="col-md-8">
+                    <div class="chart-container-wrapper">
+                        <div class="d-flex justify-content-between align-items-start mb-2 flex-wrap gap-2">
+                            <h5 class="fw-bold mb-0">${T('chart_trend_comparative')}</h5>
+                            <div class="btn-group" role="group" id="comp-trend-buttons">
+                                <button type="button" class="btn btn-outline-secondary btn-sm active" data-mode="day">Daily</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" data-mode="week">Weekly</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" data-mode="month">Monthly</button>
+                            </div>
+                        </div>
+                        <div id="compLineChart" class="chart-body-lg"></div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="chart-container-wrapper">
+                        <h5 class="fw-bold mb-3">${T('chart_throughput')}</h5>
+                        <div id="throughputChart" class="chart-body-lg"></div>
+                    </div>
+                </div>
+            </div>
+        </details>
     `;
     $('#main-container').html(html);
 
@@ -190,75 +283,27 @@ function renderSummaryPage(data, historyMap) {
             return;
         }
         const lineName = getLineName(db.DbName);
-        const totalEq = db.TotalEquip || 0;
-        const passEq = db.PassEquipCount || 0;
-        const eqRate = totalEq > 0 ? ((passEq / totalEq) * 100).toFixed(1) : 0;
-
         const totalPoc = db.TotalPoc || 0;
-        const passPoc = db.PassPocCount || 0;
-        const pocPassRate = totalPoc > 0 ? ((passPoc / totalPoc) * 100).toFixed(1) : 0;
-        const failPoc = db.FailPocCount || 0;
-        const pocFailRate = totalPoc > 0 ? ((failPoc / totalPoc) * 100).toFixed(1) : 0;
-
-                // [수정] Calculate Trend (vs Yesterday) - AvgPassRate 기준
-        let trendHtml = `<span class="trend-badge trend-neutral">-</span>`;
-        const history = historyMap[db.DbName];
-        if (history && history.length >= 2) {
-            const yesterday = history[history.length - 2];
-            // AvgPassRate가 있으면 사용, 없으면 RatePoc
-            const prevRate = yesterday.AvgPassRate || yesterday.RatePoc;
-            const currentRate = db.AvgPassRate || pocPassRate;
-            const diff = (currentRate - prevRate).toFixed(1);
-            
-            if (diff > 0) trendHtml = `<span class="trend-badge trend-up">↑${diff}%</span>`;
-            else if (diff < 0) trendHtml = `<span class="trend-badge trend-down">↓${Math.abs(diff)}%</span>`;
-            else trendHtml = `<span class="trend-badge trend-neutral">- 0.0%</span>`;
-        }
-        
-                        // [수정] Line 카드: POC PASS% -> Quality Point(%), Avg Pass 기준 trend
-        // AvgPassRate = (POC Pass% + Hookup Pass%) / 2
-        const avgPassRate = db.AvgPassRate || pocPassRate;
-        const hookupPassRate = db.HookupPassRate || 0;
-        const hookupTotal = db.HookupTotal || 0;
-        const hookupPass = db.HookupPass || 0;
-        
-        // POC Pass% (기존 값)
-        const pocPassPercent = totalPoc > 0 ? ((db.PassPocCount / totalPoc) * 100).toFixed(1) : 0;
-        
-        let cardHtml = `
-            <div class="col-md-6 col-lg-4 mb-4">
-                <div class="card shadow-sm h-100 border-top border-4 border-primary">
-                    <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                        <h5 class="fw-bold text-primary mb-0">${lineName}</h5>
-                        <a href="report_${db.DbName}.html" class="btn btn-sm btn-outline-dark">${T('btn_view')} <i class="bi bi-arrow-right"></i></a>
-                    </div>
-                    <div class="card-body">
-                        <div class="mb-3 text-center">
-                            <label class="small text-muted fw-bold">${T('label_quality_point')}</label>
-                            <div class="d-flex justify-content-center align-items-center">
-                                <span class="kpi-highlight text-primary">${avgPassRate}%</span>
-                                ${trendHtml}
-                            </div>
-                            <div class="small text-muted">${T('lbl_diff')}</div>
-                        </div>
-                        <hr>
-                                                <div class="row text-center">
-                            <div class="col-6 border-end">
-                                <label class="small text-muted fw-bold">${T('label_hu_no')} Pass(%)</label>
-                                <div class="metric-num">${hookupPassRate}%</div>
-                                <div class="small text-muted">${formatNum(hookupPass)}/${formatNum(hookupTotal)}</div>
-                            </div>
-                            <div class="col-6">
-                                <label class="small text-muted fw-bold">POC Pass(%)</label>
-                                <div class="metric-num">${pocPassPercent}%</div>
-                                <div class="small text-muted">${formatNum(db.PassPocCount)}/${formatNum(totalPoc)}</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `;
-        $('#summary-cards').append(cardHtml);
+        const pocPassPercent = totalPoc > 0 ? ((db.PassPocCount / totalPoc) * 100).toFixed(1) : '0.0';
+        const avgPassRate = db.AvgPassRate || pocPassPercent;
+        const rows = historyRows(historyMap[db.DbName]);
+        const prev = rows.length >= 2 ? statQp(rows[rows.length - 2]) : null;
+        const currentRate = Number(avgPassRate);
+        const down = prev != null && !isNaN(currentRate) && currentRate < prev;
+        const spark = rows.slice(-14).map(function (row) { return statQp(row); }).filter(function (value) { return value != null && !isNaN(value); });
+        const deltaLabel = prev == null || isNaN(currentRate) ? '' : signedPoint(currentRate - prev);
+        const sparkId = 'spark-' + String(db.DbName || '').replace(/[^a-zA-Z0-9_-]/g, '');
+        $('#summary-cards').append(`
+            <div class="col-12 col-md-6 col-xl-3 mb-3">
+                <a class="line-card ${down ? 'is-down' : 'is-quiet'}" href="report_${db.DbName}.html">
+                    <div class="line-card-head"><span>${lineName}</span><span>${deltaLabel}</span></div>
+                    <div class="line-card-qp">${avgPassRate}%</div>
+                    <div class="line-card-metrics"><span>POC ${pocPassPercent}%</span><span>${T('label_issues')} ${formatNum(db.TotalIssues || 0)}</span></div>
+                    <div class="spark" id="${sparkId}"></div>
+                </a>
+            </div>`);
+        if (window.PocTrace && typeof window.PocTrace.renderSparkline === 'function')
+            window.PocTrace.renderSparkline(document.getElementById(sparkId), spark, down);
     });
 
     // Charts Generation
@@ -270,135 +315,108 @@ function renderSummaryPage(data, historyMap) {
 // ==========================================
 function renderDetailPage(dto, meta, history) {
     const lineName = getLineName(meta.dbName);
-    const dbName = meta.dbName; // ?��? 링크??
-    $('#meta-date').text(`Generated: ${meta.genDate}`);
     document.title = `Report [${lineName}]`;
+    const rows = historyRows(history);
+    const asof = rows.length ? rows[rows.length - 1].Date : '';
+    $('#meta-date').text((asof ? (T('meta_asof') + ' ' + asof) : '') + (meta.genDate ? (' · ' + T('meta_gen') + ' ' + meta.genDate) : ''));
 
-    const eqList = dto.Equipments;
-    
-    // Stats Calculation (?��? C#?�서 계산??값이지�?JS?�서 ?�확??가??
-    const totalEq = eqList.length;
+    const eqList = dto.Equipments || [];
     const passEq = eqList.filter(e => e.Result === 'PASS').length;
-    const eqRate = totalEq > 0 ? ((passEq / totalEq) * 100).toFixed(1) : 0;
-    
-    // POC Stats (DTO???�함??
-    const totalPoc = eqList.reduce((sum, e) => sum + e.TotalPoc, 0);
-    const passPoc = eqList.reduce((sum, e) => sum + e.PassPoc, 0);
-    const pocRate = totalPoc > 0 ? ((passPoc / totalPoc) * 100).toFixed(1) : 0;
-    const totalIssues = eqList.reduce((sum, e) => sum + e.IssueCount, 0);
-    const issueRate = totalPoc > 0 ? ((totalIssues / totalPoc) * 100).toFixed(1) : 0;
-
-
-            // [신규] Hookup Stats 계산
+    const failEq = eqList.length - passEq;
+    const huEq = eqList.filter(e => (Number(e.HookupFail) || 0) > 0).length;
+    const totalPoc = eqList.reduce((sum, e) => sum + (e.TotalPoc || 0), 0);
+    const passPoc = eqList.reduce((sum, e) => sum + (e.PassPoc || 0), 0);
+    const pocRate = totalPoc > 0 ? ((passPoc / totalPoc) * 100) : 0;
+    const totalIssues = eqList.reduce((sum, e) => sum + (e.IssueCount || 0), 0);
     const hookupStats = dto.HookupStats || {};
     const totalHookup = hookupStats.TotalObjects || 0;
     const okHookup = hookupStats.OK || 0;
-    const hookupPassRate = totalHookup > 0 ? ((okHookup / totalHookup) * 100).toFixed(1) : 0;
-    const hookupErrorCount = (hookupStats.MISSING || 0) + (hookupStats.MISMATCH || 0);
+    const hookupPassRate = totalHookup > 0 ? ((okHookup / totalHookup) * 100) : 0;
+    const qp = totalHookup > 0 ? ((pocRate + hookupPassRate) / 2) : pocRate;
+    const prev = rows.length >= 2 ? statQp(rows[rows.length - 2]) : null;
+    const deltaText = prev == null ? '' : (T('exec_vs') + ' ' + signedPoint(qp - prev));
+    const brief = lineName + ' · ' + T('label_quality_point') + ' ' + qp.toFixed(1) + '% ' + deltaText
+        + ' · POC ' + pocRate.toFixed(1) + '% · ' + T('label_issues') + ' ' + formatNum(totalIssues);
+    const ranked = Object.keys(dto.ErrorStats || {}).map(function (name) {
+        return { name: String(name).trim(), value: Number(dto.ErrorStats[name]) || 0 };
+    }).filter(function (item) { return item.name && item.name !== '+' && item.value > 0; })
+      .sort(function (a, b) { return b.value - a.value; }).slice(0, 2);
+    const topText = ranked.length
+        ? (T('exec_top') + ' ' + ranked.map(function (item) { return item.name + ' ' + formatNum(item.value); }).join(' · '))
+        : T('chart_error_top_empty');
+    const filterMode = failEq > 0 ? 'FAIL' : 'ALL';
+    if (window.PocTrace) window.PocTrace.state.resultFilter = filterMode;
+    const chip = function (mode, label, count, extra) {
+        return '<button type="button" class="filter-chip ' + (extra || '') + (filterMode === mode ? ' active' : '') + '" data-filter="' + mode + '">' + label + ' ' + formatNum(count) + '</button>';
+    };
 
-    // [수정] KPI 카드 4개: Total Eq, POC Pass, Hookup Pass, Issues
     const html = `
-        <div class="row mb-4">
-             <div class="col-12 mb-3"><h3 class="fw-bold">${lineName} Report</h3></div>
-             <div class="col-md-3"><div class="kpi-card total" id="card-1"></div></div>
-             <div class="col-md-3"><div class="kpi-card pass" id="card-2"></div></div>
-             <div class="col-md-3"><div class="kpi-card hookup" id="card-3"></div></div>
-             <div class="col-md-3"><div class="kpi-card fail" id="card-4"></div></div>
+        <section class="exec-brief">
+            <div class="exec-head">
+                <h2 class="exec-title">${brief}</h2>
+                <div class="filter-chips" id="result-filter-group">
+                    ${chip('FAIL', T('filter_fail'), failEq, 'fail')}
+                    ${chip('ALL', T('filter_all'), eqList.length, '')}
+                    ${chip('PASS', T('filter_pass'), passEq, 'pass')}
+                    ${chip('HU', T('filter_hu'), huEq, '')}
+                </div>
+            </div>
+            <p class="exec-sub">${topText}</p>
+        </section>
+        <div class="print-sheet">
+            <h1>${brief}</h1>
+            <p>${topText}</p>
+            <p>${prev != null && qp < prev ? lineName : T('exec_flat')}</p>
         </div>
-
-        <div class="row mb-4">
-            <div class="col-12">
-                <div class="chart-container-wrapper position-relative">
-                    <div class="d-flex justify-content-between mb-2">
-                         <h5 class="fw-bold">${T('chart_trend_dual')}</h5>
-                                             <div class="btn-group" role="group" id="trend-buttons">
-                            <button type="button" class="btn btn-outline-secondary btn-sm active" data-mode="day">Daily</button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm" data-mode="week">Weekly</button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm" data-mode="month">Monthly</button>
-                         </div>
+        <div class="chart-container-wrapper screen-block mb-4">
+            <!--
+            H/U No 검증 공간. 상위 2개 오류 추이가 이 칸을 쓴다.
+            <h5 class="fw-bold">${T('label_hu_validation')}</h5>
+            <div id="pieChartHookup" class="chart-body"></div>
+            -->
+            <div class="d-flex justify-content-between align-items-start mb-2 flex-wrap gap-2">
+                <h5 class="fw-bold mb-0">${T('chart_error_top')}</h5>
+                <div class="btn-group" role="group" id="error-top-range">
+                    <button type="button" class="btn btn-outline-secondary btn-sm active" data-range="week">${T('chart_error_range_week')}</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-range="month">${T('chart_error_range_month')}</button>
+                </div>
+            </div>
+            <p class="text-muted small mb-1" id="errorTopHint"></p>
+            <div id="errorTopTrend" class="chart-body-trend"></div>
+        </div>
+        <div class="screen-block">
+            <div class="chart-container-wrapper position-relative mb-4">
+                <div class="d-flex justify-content-between mb-2">
+                    <h5 class="fw-bold">${T('chart_trend_dual')}</h5>
+                    <div class="btn-group" role="group" id="trend-buttons">
+                        <button type="button" class="btn btn-outline-secondary btn-sm active" data-mode="day">Daily</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-mode="week">Weekly</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-mode="month">Monthly</button>
                     </div>
-                    <div id="lineChart" class="chart-trend-lg"></div>
                 </div>
+                <div id="lineChart" class="chart-trend-lg"></div>
             </div>
-        </div>
-
-                        <div class="row mb-4">
-            <div class="col-md-5">
-                <div class="chart-container-wrapper">
-                    <h5 class="fw-bold">${T('chart_error')}</h5>
-                    <div id="pieChartError" class="chart-body"></div>
-                </div>
+            <div class="chart-container-wrapper mb-4">
+                <h5 class="fw-bold">${T('chart_error')}</h5>
+                <div id="pieChartError" class="chart-body"></div>
             </div>
-            <div class="col-md-7">
-                <div class="chart-container-wrapper">
-                    <!--
-                    H/U No 검증 공간. 상위 2개 오류 추이가 이 칸을 쓴다.
-                    <h5 class="fw-bold"><i class="bi bi-check-circle"></i> ${T('label_hu_validation')}</h5>
-                    <div id="pieChartHookup" class="chart-body"></div>
-                    -->
-                    <div class="d-flex justify-content-between align-items-start mb-2 flex-wrap gap-2">
-                        <h5 class="fw-bold mb-0">${T('chart_error_top')}</h5>
-                        <div class="btn-group" role="group" id="error-top-range">
-                            <button type="button" class="btn btn-outline-secondary btn-sm" data-range="week" data-i18n="chart_error_range_week">${T('chart_error_range_week')}</button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm active" data-range="month" data-i18n="chart_error_range_month">${T('chart_error_range_month')}</button>
-                        </div>
+            <div class="chart-container-wrapper mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="fw-bold mb-0">${T('chart_process')}</h5>
+                    <div class="btn-group" role="group" id="process-mode">
+                        <button type="button" class="btn btn-outline-secondary btn-sm active" data-mode="top">${T('proc_top3')}</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-mode="all">${T('proc_all')}</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-mode="nine">${T('proc_nine')}</button>
                     </div>
-                    <p class="text-muted small mb-1" id="errorTopHint"></p>
-                    <div id="errorTopTrend" class="chart-body-trend"></div>
                 </div>
+                <div id="barChart" class="chart-body-lg"></div>
             </div>
+            <div class="card shadow-sm"><div class="card-body"><table id="mainTable" class="table table-hover w-100"></table></div></div>
         </div>
-        
-        <div class="row mb-4">
-            <div class="col-12">
-                <div class="chart-container-wrapper">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h5 class="fw-bold mb-0">${T('chart_process')}</h5>
-                        <div class="btn-group" role="group" id="process-mode">
-                            <button type="button" class="btn btn-outline-secondary btn-sm active" data-mode="all">${T('proc_all')}</button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm" data-mode="nine">${T('proc_nine')}</button>
-                        </div>
-                    </div>
-                    <div id="barChart" class="chart-body-lg"></div>
-                </div>
-            </div>
-        </div>
-        
-        <div class="row"><div class="col-12"><div class="card shadow-sm"><div class="card-body"><table id="mainTable" class="table table-hover w-100"></table></div></div></div></div>
     `;
     $('#main-container').html(html);
-
-                // KPI Cards Injection (Applying T() and Layout)
-        // [수정] 4개 카드: Total Eq, POC Pass, Hookup Pass, Issues + Error Badge + 그라데이션
-    const eqErrorCount = totalEq - passEq;
-    const pocErrorCount = totalPoc - passPoc;
-
-    $('#card-1').html(`
-        <div class="kpi-label">${T('kpi_total_eq')}</div>
-        <div class="kpi-value">${formatNum(totalEq)}</div>
-        <div class="kpi-sub-text">${T('kpi_target')}</div>
-        ${eqErrorCount > 0 ? `<div class="mt-1"><span class="status-badge fail">${formatNum(eqErrorCount)} Err</span></div>` : ''}
-    `);
-    $('#card-2').html(`
-        <div class="kpi-label">${T('card_poc_pass_rate')}</div>
-        <div class="kpi-value">${pocRate}%</div>
-        <div class="kpi-sub-text">${formatNum(passPoc)} / ${formatNum(totalPoc)}</div>
-        ${pocErrorCount > 0 ? `<div class="mt-1"><span class="status-badge fail">${formatNum(pocErrorCount)} Err</span></div>` : ''}
-    `);
-    const hookupCardContent = totalHookup > 0
-        ? `<div class="kpi-label">H/U Number Pass(%)</div><div class="kpi-value">${hookupPassRate}%</div><div class="kpi-sub-text">${formatNum(okHookup)} / ${formatNum(totalHookup)}</div>${hookupErrorCount > 0 ? `<div class="mt-1"><span class="status-badge fail">${formatNum(hookupErrorCount)} Err</span></div>` : ''}`
-        : `<div class="kpi-label">H/U Number Pass(%)</div><div class="kpi-value text-muted">-</div><div class="kpi-sub-text">No Data</div>`;
-    $('#card-3').html(hookupCardContent);
-    $('#card-4').html(`
-        <div class="kpi-label">${T('card_issue_fail')}</div>
-        <div class="kpi-value text-danger">${formatNum(totalIssues)}</div>
-        <div class="kpi-sub-text">${issueRate}% Rate</div>
-    `);
-
-    // ?�역 변?�에 ?�스?�리 ?�??(?�터링용)
-    window.currentHistory = history; 
-
-    initDetailCharts(dto, history); // dto ?�째�??��?
-    initGrid(dto.Equipments, meta.dbName); // [Fix 3] Remove Length from Grid
-
+    window.currentHistory = history;
+    if (window.PocTrace) window.PocTrace.state.processMode = 'top';
+    initDetailCharts(dto, history);
+    initGrid(dto.Equipments, meta.dbName);
 }

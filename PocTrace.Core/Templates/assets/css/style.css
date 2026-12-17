@@ -173,6 +173,9 @@ h1, h2, h3, h4, h5, h6, .card-title, .dt-custom-title {
 }
 
 .report-top {
+    position: sticky;
+    top: 0;
+    z-index: 40;
     flex: none;
     display: flex;
     align-items: center;
@@ -727,7 +730,42 @@ table.dataTable tbody td {
     #line-nav { flex-direction: row; }
     .rail-link { white-space: nowrap; }
     .cmdk-trigger { min-width: 0; }
-    .meta-date { display: none; }
+    .meta-date { display: inline; font-size: 11px; }
+}
+
+.exec-brief { margin-bottom: 14px; }
+.exec-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.exec-title { margin: 0 0 6px; font-size: 22px; letter-spacing: -0.03em; }
+.exec-sub { margin: 0; color: var(--text-muted); font-size: 14px; }
+.line-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    height: 100%;
+    padding: 12px 14px;
+    text-decoration: none;
+    color: var(--text-main);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+.line-card.is-quiet { color: var(--text-muted); }
+.line-card.is-quiet .line-card-qp { color: var(--text-main); }
+.line-card.is-down { border-color: var(--danger-color); color: var(--text-main); }
+.line-card.is-down .line-card-qp,
+.line-card.is-down .line-card-head { color: var(--danger-color); }
+.line-card-head { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 650; }
+.line-card-qp { font-size: 28px; font-weight: 700; letter-spacing: -0.04em; line-height: 1.1; }
+.line-card-metrics { display: flex; gap: 12px; font-size: 12px; }
+.spark { height: 42px; }
+.exec-fold { margin-top: 4px; }
+.exec-fold > summary { cursor: pointer; font-weight: 650; }
+.print-sheet { display: none; }
+@media print {
+    .report-top, .line-rail, .screen-block, .exec-brief, .cmdk { display: none !important; }
+    .print-sheet { display: block !important; }
+    .print-sheet h1 { font-size: 22px; margin: 0 0 8px; }
+    .app-frame, .app-body, .report-main { display: block; height: auto; overflow: visible; }
 }
 
 /* 설계 진척: 설계 기간 셀 (날짜 범위 + 일수) */

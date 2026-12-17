@@ -217,7 +217,7 @@ PT.initDetailCharts = function(dto, history) {
     // A. Error Type Pie (Left)
     // ----------------------------
     initPieChart('pieChartError', dto.ErrorStats, 'No Error');
-    PT.renderTopErrorTrend(dto.ErrorStats, history || [], 'month');
+    PT.renderTopErrorTrend(dto.ErrorStats, history || [], 'week');
 
     // H/U No 검증 차트는 #pieChartHookup 이 보고서에 있을 때만 그린다. 기본 화면에서는 주석으로 빠져 있다.
     const hookupDom = document.getElementById('pieChartHookup');
@@ -296,7 +296,7 @@ PT.initDetailCharts = function(dto, history) {
   */
             PT.state.detailEquipments = dto.Equipments || [];
     (PT.state.detailEquipments).forEach(function (e) { e.FabProcess = PT.fabProcessOf(e); });
-    PT.renderProcessChart(PT.state.detailEquipments, PT.state.processMode || 'all');
+    PT.renderProcessChart(PT.state.detailEquipments, PT.state.processMode || 'top');
     $('#process-mode').off('click').on('click', 'button', function () {
         $('#process-mode button').removeClass('active');
         $(this).addClass('active');
@@ -415,7 +415,7 @@ PT.fabProcessOf = function (eq) {
 };
 
 PT.renderProcessChart = function (equipments, mode) {
-    mode = mode === 'nine' ? 'nine' : 'all';
+    mode = mode === 'nine' ? 'nine' : (mode === 'all' ? 'all' : 'top');
     PT.state.processMode = mode;
     const list = equipments || [];
     const nine = mode === 'nine';
@@ -431,11 +431,13 @@ PT.renderProcessChart = function (equipments, mode) {
         const d = procStats[k];
         return d && d.total > 0 ? d.fail / d.total * 100 : 0;
     };
-    const categories = nine
+    let categories = nine
         ? PT.FAB_PROCESSES.slice()
         : Object.keys(procStats).sort(function (a, b) {
-            return (failRateOf(b) - failRateOf(a)) || ((procStats[b] || {}).total - (procStats[a] || {}).total);
+            const failDelta = (procStats[b].fail - procStats[a].fail);
+            return failDelta || (failRateOf(b) - failRateOf(a)) || (procStats[b].total - procStats[a].total);
         });
+    if (mode === 'top') categories = categories.slice(0, 3);
     categories.forEach(function (k) {
         if (!procStats[k]) procStats[k] = { total: 0, fail: 0 };
     });
@@ -531,10 +533,27 @@ PT.formatCompactCount = function (value) {
     return PT.formatNum(compact).replace(/\.0$/, '') + 'k';
 };
 
+PT.errorWindow = function (datedRows, latestTime, kind) {
+    const from = new Date(latestTime);
+    if (kind === 'week') {
+        from.setHours(0, 0, 0, 0);
+        from.setDate(from.getDate() - 6);
+    } else {
+        const latestDate = new Date(latestTime);
+        const latestDay = latestDate.getDate();
+        from.setDate(1);
+        from.setMonth(from.getMonth() - 1);
+        const lastDay = new Date(from.getFullYear(), from.getMonth() + 1, 0).getDate();
+        from.setDate(Math.min(latestDay, lastDay));
+        from.setHours(0, 0, 0, 0);
+    }
+    return datedRows.filter(function (item) { return item.time >= from.getTime(); });
+};
+
 PT.renderTopErrorTrend = function(errorStats, history, range) {
     const dom = document.getElementById('errorTopTrend');
     if (!dom) return;
-    range = range === 'week' ? 'week' : 'month';
+    range = range === 'month' ? 'month' : 'week';
     PT.state.errorTopArgs = { errorStats: errorStats, history: history || [], range: range };
     const current = PT.normalizeErrorStats(errorStats);
     const ranked = Object.keys(current).map(function (name) {
@@ -542,29 +561,20 @@ PT.renderTopErrorTrend = function(errorStats, history, range) {
     }).filter(function (item) { return item.value > 0; })
       .sort(function (a, b) { return b.value - a.value; })
       .slice(0, 2);
-    let rows = (history || []).filter(function (row) { return row && row.Date; })
-      .slice().sort(function (a, b) { return String(a.Date).localeCompare(String(b.Date)); });
-    const datedRows = rows.map(function (row) {
-        return { row: row, time: Date.parse(String(row.Date)) };
-    }).filter(function (item) { return !isNaN(item.time); });
+    const datedRows = (history || []).filter(function (row) { return row && row.Date; })
+      .slice().sort(function (a, b) { return String(a.Date).localeCompare(String(b.Date)); })
+      .map(function (row) { return { row: row, time: Date.parse(String(row.Date)) }; })
+      .filter(function (item) { return !isNaN(item.time); });
+    let axisItems = datedRows;
+    let weekStart = 0;
     if (datedRows.length) {
         const latestTime = Math.max.apply(null, datedRows.map(function (item) { return item.time; }));
-        const latestDate = new Date(latestTime);
-        const from = new Date(latestTime);
-        if (range === 'week') {
-            from.setHours(0, 0, 0, 0);
-            from.setDate(from.getDate() - 6);
-        } else {
-            const latestDay = latestDate.getDate();
-            from.setDate(1);
-            from.setMonth(from.getMonth() - 1);
-            const lastDay = new Date(from.getFullYear(), from.getMonth() + 1, 0).getDate();
-            from.setDate(Math.min(latestDay, lastDay));
-            from.setHours(0, 0, 0, 0);
-        }
-        rows = datedRows.filter(function (item) { return item.time >= from.getTime(); })
-          .map(function (item) { return item.row; });
+        const monthItems = PT.errorWindow(datedRows, latestTime, 'month');
+        const weekItems = PT.errorWindow(datedRows, latestTime, 'week');
+        weekStart = weekItems.length ? weekItems[0].time : latestTime;
+        axisItems = range === 'month' ? monthItems : weekItems;
     }
+    let rows = axisItems.map(function (item) { return item.row; });
     if (!rows.length) rows = [{ Date: 'today', ErrorTypeStats: current }];
     let gapDays = 0;
     const seriesStats = rows.map(function (row, rowIndex) {
@@ -582,8 +592,27 @@ PT.renderTopErrorTrend = function(errorStats, history, range) {
         else hint.textContent = '';
     }
     const colors = ['#f72585', '#0a84ff'];
-    const series = ranked.map(function (item, index) {
-        return {
+    const valueOf = function (stats, name) {
+        if (!stats) return null;
+        const value = stats[name];
+        return value == null ? 0 : (Number(value) || 0);
+    };
+    const series = [];
+    ranked.forEach(function (item, index) {
+        const values = seriesStats.map(function (stats) { return valueOf(stats, item.name); });
+        if (range === 'month') {
+            series.push({
+                name: item.name + '\u200b',
+                type: 'line',
+                smooth: true,
+                symbol: 'none',
+                connectNulls: false,
+                color: colors[index],
+                lineStyle: { width: 1.5, type: 'dashed', opacity: 0.85 },
+                data: values
+            });
+        }
+        series.push({
             name: item.name,
             type: 'line',
             smooth: true,
@@ -591,13 +620,14 @@ PT.renderTopErrorTrend = function(errorStats, history, range) {
             symbolSize: 8,
             connectNulls: false,
             color: colors[index],
+            z: 3,
             label: { show: true, fontSize: 11, formatter: function (p) { return p.value == null ? '' : PT.formatCompactCount(p.value); } },
-            data: seriesStats.map(function (stats) {
-                if (!stats) return null;
-                const value = stats[item.name];
-                return value == null ? 0 : (Number(value) || 0);
+            data: values.map(function (value, rowIndex) {
+                if (range !== 'month') return value;
+                const itemTime = axisItems[rowIndex] ? axisItems[rowIndex].time : weekStart;
+                return itemTime >= weekStart ? value : null;
             })
-        };
+        });
     });
     if (PT.state.errorTopTrend) {
         try { PT.state.errorTopTrend.dispose(); } catch (e) { /* ignore */ }
@@ -608,11 +638,31 @@ PT.renderTopErrorTrend = function(errorStats, history, range) {
     chart.setOption({
         title: ranked.length ? { show: false } : { text: T('chart_error_top_empty'), left: 'center', top: 'middle', textStyle: { color: '#999', fontSize: 13, fontWeight: 'normal' } },
         tooltip: { trigger: 'axis' },
-        legend: { top: 0, left: 'center', type: 'scroll', itemWidth: 12, itemHeight: 10, textStyle: { fontSize: 11 } },
+        legend: { top: 0, left: 'center', type: 'scroll', data: ranked.map(function (item) { return item.name; }), itemWidth: 12, itemHeight: 10, textStyle: { fontSize: 11 } },
         grid: { left: '3%', right: '4%', bottom: '8%', top: '18%', containLabel: true },
         xAxis: { type: 'category', data: rows.map(function (row) { return row.Date; }) },
         yAxis: { type: 'value', minInterval: 1, axisLabel: { formatter: PT.formatCompactCount } },
         series: series
+    });
+};
+
+PT.renderSparkline = function (el, values, dropped) {
+    if (!el || typeof echarts === 'undefined') return;
+    const chart = echarts.init(el);
+    PT.state.charts.push(chart);
+    chart.setOption({
+        animation: false,
+        grid: { left: 2, right: 2, top: 6, bottom: 2 },
+        xAxis: { type: 'category', show: false, data: values.map(function (_, index) { return index; }) },
+        yAxis: { type: 'value', show: false, scale: true },
+        series: [{
+            type: 'line',
+            data: values,
+            symbol: 'none',
+            smooth: true,
+            lineStyle: { width: 2, color: dropped ? '#d70015' : '#8e8e93' },
+            areaStyle: { opacity: 0.12, color: dropped ? '#d70015' : '#8e8e93' }
+        }]
     });
 };
 

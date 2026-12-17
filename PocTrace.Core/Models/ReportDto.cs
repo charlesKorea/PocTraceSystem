@@ -38,6 +38,8 @@ namespace PocTrace.Core.Models
     public int TotalPoc { get; set; }
     public int PassPoc { get; set; }
     public int FailPoc { get; set; }
+    /// <summary>이 Tag의 H/U 비정상 건수. 보고서 필터용.</summary>
+    public int HookupFail { get; set; }
     public string MainIssues { get; set; }
     public string MainName { get; set; }
     public string Length { get; set; }

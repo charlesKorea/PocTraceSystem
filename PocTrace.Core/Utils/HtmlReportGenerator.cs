@@ -305,6 +305,9 @@ namespace PocTrace.Core.Utils
         sw.Write(PocTrace.Core.Engine.Validation.Rules.ValidationRuleRegistry.RegisteredCount);
         sw.WriteLine(";");
 
+        sw.Write("const SUMMARY_META = ");
+        sw.Write(JsonConvert.SerializeObject(new { genDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") }));
+        sw.WriteLine(";");
         sw.WriteLine("const IS_SUMMARY = true;");
       }
 
