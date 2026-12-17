@@ -2,24 +2,24 @@
    Icons: Lucide 0.544.0 (ISC). Brand mark is original. */
 :root {
   color-scheme: light;
-  --bg: #e7edf2;
-  --bg-2: #f7f4ef;
-  --card: rgba(255, 255, 255, 0.72);
+  --bg: #fff6ec;
+  --bg-2: #fff1e2;
+  --card: rgba(255, 255, 255, 0.78);
   --card-solid: #ffffff;
-  --text: #1c1c1e;
-  --muted: #6e6e73;
-  --line: rgba(60, 60, 67, 0.12);
-  --primary: #0c6e68;
+  --text: #3a4254;
+  --muted: #7a8496;
+  --line: rgba(90, 100, 130, 0.16);
+  --primary: #5b8def;
   --primary-ink: #ffffff;
-  --info: #0a4f8a;
-  --danger: #d70015;
-  --ok: #1b7f45;
-  --warn: #9a6700;
+  --info: #7a6ff0;
+  --danger: #f07a8a;
+  --ok: #3cb98a;
+  --warn: #e0a040;
   --shadow: 0 1px 1px rgba(16, 24, 40, 0.04), 0 12px 40px rgba(28, 39, 49, 0.08);
   --input: rgba(255, 255, 255, 0.88);
   --chip: rgba(255, 255, 255, 0.55);
   --bar: rgba(60, 60, 67, 0.12);
-  --focus: #0c6e68;
+  --focus: #5b8def;
   --ok-bg: rgba(52, 199, 89, 0.16);
   --fail-bg: rgba(255, 59, 48, 0.12);
   --warn-bg: rgba(255, 204, 0, 0.2);
@@ -59,7 +59,7 @@
   --z-overlay: 80;
   --signal-error: var(--danger);
   --signal-warn: var(--warn);
-  --signal-mismatch: #c2410c;
+  --signal-mismatch: #e08a4f;
   --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-fast: 180ms;
   --motion: 220ms;
@@ -99,8 +99,8 @@ html, body { margin: 0; padding: 0; }
 body {
   min-height: 100vh;
   background:
-    radial-gradient(900px 480px at 8% -10%, rgba(12, 110, 104, 0.18), transparent 60%),
-    radial-gradient(800px 420px at 100% 0%, rgba(232, 196, 160, 0.35), transparent 55%),
+    radial-gradient(900px 480px at 8% -10%, rgba(108, 182, 255, 0.28), transparent 60%),
+    radial-gradient(800px 420px at 100% 0%, rgba(255, 155, 184, 0.28), transparent 55%),
     linear-gradient(180deg, var(--bg-2), var(--bg) 42%);
   color: var(--text);
   font-family: var(--font);
@@ -2948,3 +2948,53 @@ input, select, textarea,
     scroll-behavior: auto !important;
   }
 }
+
+.view-header-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lens-switch {
+  margin-left: auto;
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--chip);
+  border: 1px solid var(--line);
+}
+.lens-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.lens-btn.active { background: var(--primary); color: var(--primary-ink); }
+body[data-lens="exec"] .option-panel,
+body[data-lens="exec"] #panel-twin .twin-help { display: none; }
+.step-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.step-error-line { min-width: 0; }
+.step-error-act { flex: none; }
+.cache-hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.cache-hud[hidden] { display: none; }
+.cache-hud span {
+  border-radius: 999px;
+  padding: 3px 8px;
+  background: var(--chip);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.cache-hud span.on { background: #d7e8ff; color: #2d4f86; }
+.cache-hud span.done { background: #d9f5e8; color: #1f7a52; }
+#wbEmptyGo { margin-top: 10px; }

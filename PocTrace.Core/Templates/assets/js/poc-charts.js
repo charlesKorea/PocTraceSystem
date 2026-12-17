@@ -85,7 +85,8 @@ PT.trendPctAxis = function () {
   };
 };
 
-PT.LINE_COLOR = { x1: '#0c6e68', x2: '#0a4f8a', x2_2: '#1b7f45', x2_m: '#9a6700' };
+PT.PLAY = ['#6CB6FF', '#FF9BB8', '#FFD56A', '#B7A6F5'];
+PT.LINE_COLOR = { x1: '#6CB6FF', x2: '#FF9BB8', x2_2: '#7ED9A8', x2_m: '#F0B45A' };
 PT.lineColor = function (dbName) {
   return PT.LINE_COLOR[String(dbName || '').toLowerCase()] || '#0c6e68';
 };
@@ -214,17 +215,17 @@ PT.initSummaryCharts = function(historyMap) {
         yAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: 'rgba(60,60,67,0.12)' } } },
         series: [
             {
-                name: T('label_eq_count'), type: 'bar', color: '#8e8e93', barMaxWidth: 28,
+                name: T('label_eq_count'), type: 'bar', color: '#C5CEDA', barMaxWidth: 28,
                 data: lastDayData.map(function (d) { return d.equip; }),
                 label: { show: true, formatter: function (p) { return p.value > 0 ? PT.formatNum(p.value) : ''; }, color: '#1c1c1e', fontSize: 11 }
             },
             {
-                name: T('connect_pass'), type: 'bar', stack: 'connect', color: '#0c6e68', barMaxWidth: 28,
+                name: T('connect_pass'), type: 'bar', stack: 'connect', color: '#6ED6A8', barMaxWidth: 28,
                 data: lastDayData.map(function (d) { return d.pass; }),
                 label: { show: true, formatter: function (p) { return p.value > 0 ? PT.formatNum(p.value) : ''; }, color: '#ffffff', fontSize: 11 }
             },
             {
-                name: T('connect_fail'), type: 'bar', stack: 'connect', color: '#d70015', barMaxWidth: 28,
+                name: T('connect_fail'), type: 'bar', stack: 'connect', color: '#FF9BB8', barMaxWidth: 28,
                 data: lastDayData.map(function (d) { return d.fail; }),
                 label: { show: true, formatter: function (p) { return p.value > 0 ? PT.formatNum(p.value) : ''; }, color: '#ffffff', fontSize: 11 }
             }
@@ -379,7 +380,7 @@ PT.initPieChart = function(domId, dataMap, emptyLabel) {
     const chart = echarts.init(document.getElementById(domId));
     PT.state.charts.push(chart);
     chart.setOption({
-        color: ['#0c6e68', '#0a4f8a', '#9a6700', '#8e8e93'],
+        color: PT.PLAY,
         tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
         legend: {
             orient: 'vertical', right: 8, top: 'middle', type: 'scroll', selectedMode: true,
@@ -388,7 +389,7 @@ PT.initPieChart = function(domId, dataMap, emptyLabel) {
         series: [{
             type: 'pie', radius: ['48%', '76%'], center: ['36%', '50%'], avoidLabelOverlap: true,
             data: data.length ? data : [{ value: 0, name: emptyLabel, label: { show: false } }],
-            label: { formatter: '{b}\n{c}', fontSize: 12, color: '#1c1c1e' },
+            label: { formatter: '{b}\n{c}', fontSize: 12, color: '#3A4254' },
             labelLine: { length: 10, length2: 8 }
         }]
     });
@@ -482,7 +483,7 @@ PT.renderProcessChart = function (equipments, mode) {
     const dark = PT.isDark();
     const nameFail = T('proc_connect_fail');
     const nameRate = T('proc_fail_rate');
-    const rateColor = '#0c6e68';
+    const rateColor = '#7A6FF0';
     const countLabelColor = dark ? '#e5e5ea' : '#343a40';
     const dom = document.getElementById('barChart');
     if (!dom) return;
@@ -512,7 +513,7 @@ PT.renderProcessChart = function (equipments, mode) {
         ],
         series: [
             {
-                name: nameFail, type: 'bar', color: '#d70015', barMaxWidth: 36,
+                name: nameFail, type: 'bar', color: '#FF9BB8', barMaxWidth: 36,
                 data: categories.map(function (k) { return procStats[k].failPoc || 0; }),
                 label: { show: true, position: 'top', color: countLabelColor, fontWeight: 'bold', fontSize: 11, formatter: function (p) { return PT.formatNum(p.value); } }
             },
@@ -621,7 +622,7 @@ PT.renderTopErrorTrend = function(errorStats, history, range) {
         else if (gapDays > 0) hint.textContent = T('chart_error_top_gap');
         else hint.textContent = '';
     }
-    const colors = ['#d70015', '#0a4f8a'];
+    const colors = ['#FF9BB8', '#6CB6FF'];
     const valueOf = function (stats, name) {
         if (!stats) return null;
         const value = stats[name];
@@ -669,7 +670,7 @@ PT.renderTopErrorTrend = function(errorStats, history, range) {
         title: ranked.length ? { show: false } : { text: T('chart_error_top_empty'), left: 'center', top: 'middle', textStyle: { color: '#999', fontSize: 13, fontWeight: 'normal' } },
         tooltip: { trigger: 'axis' },
         legend: { top: 0, left: 'center', type: 'scroll', data: ranked.map(function (item) { return item.name; }), itemWidth: 12, itemHeight: 10, textStyle: { fontSize: 11 } },
-        grid: { left: 8, right: 12, bottom: 8, top: 28, containLabel: true },
+        grid: { left: 4, right: 8, bottom: 4, top: 22, containLabel: true },
         xAxis: { type: 'category', data: rows.map(function (row) { return row.Date; }) },
         yAxis: { type: 'value', minInterval: 1, axisLabel: { formatter: PT.formatCompactCount } },
         series: series
@@ -678,7 +679,7 @@ PT.renderTopErrorTrend = function(errorStats, history, range) {
 
 PT.renderSparkline = function (el, values, dropped, color) {
     if (!el || typeof echarts === 'undefined') return;
-    const stroke = dropped ? '#d70015' : (color || '#0c6e68');
+    const stroke = dropped ? '#FF9BB8' : (color || '#6CB6FF');
     const chart = echarts.init(el);
     PT.state.charts.push(chart);
     chart.setOption({
@@ -740,7 +741,7 @@ PT.showErrorTrendForType = function(issueType, history) {
             smooth: true,
             symbol: 'circle',
             symbolSize: 7,
-            color: '#d70015',
+            color: '#FF9BB8',
             data: values,
             areaStyle: { opacity: 0.08 },
             label: { show: true, formatter: function (p) { return PT.formatNum(p.value); } }
@@ -787,8 +788,8 @@ PT.renderTrendChart = function(data) {
         series: [
             {
                 name: T('label_quality_point'), type: 'line', data: data.map(function (d) { return d.poc; }),
-                smooth: true, connectNulls: true, color: '#0c6e68', symbol: 'circle', symbolSize: 7,
-                lineStyle: { width: 2, color: '#0c6e68' },
+                smooth: true, connectNulls: true, color: '#6CB6FF', symbol: 'circle', symbolSize: 7,
+                lineStyle: { width: 2, color: '#6CB6FF' },
                 label: { show: data.length <= 14, formatter: '{c}%', position: 'top' },
                 labelLayout: { hideOverlap: true }
             }

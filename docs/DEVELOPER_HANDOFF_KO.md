@@ -155,8 +155,8 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 - **Admin S5D full sync 시간 초과**: POC 행마다 돌던 `W5D_NOZZLEDATA` 상관 서브쿼리를 `GetSelectNozzleBdi` 1회 조회로 바꿨다. S5D 조회 `CommandTimeout=0`, 실패 로그에 단계 이름. **SVDI에서 full sync·Cache Only 재실행과 Matching BDI 미검증.**
 - **X2-M 일배치**: Start(02:00)·Run Full은 `TargetDatabases`와 `x2_m`을 돌린다. `x2_m`은 monami(DDW)로 읽고 캐시 키는 `x2_m`, 보고서 표시는 **X2-M**. Cache Only는 라인 선택. 일일 보고서 검수 규칙·설계 진척은 `?admin=1` 브라우저만. Run Full·Start는 JobData에 `Lines`가 없다. `GetString("Lines")`는 키가 없으면 `Key Lines not found`로 죽으므로, 키가 없을 때만 전체 스케줄 라인으로 본다. **SVDI 스케줄·index.html 미검증.**
 - **설비 범위**: EQP ID 목록은 Sub1 `1-`·`6-`만 (`GetSelectAllEquipments`, `SelectDdwDailyEquipments`). 그 Tag의 POC는 `EquipmentSub1Scope.IsPocLookup`으로 Sub1 `1-`부터 `7-`까지, x1부터 X2-M까지 같다. Sub1이 이 접두사가 아닌 DDW 설비(environment 등)는 시작 설비에서 빠진다. **현장 건수 미검증.**
-- **Web 포털 토큰**: `jcs-glass.css`의 `:root`에 캔버스/표/글래스 층, 이상 색, `--ease-apple`을 추가했다. 기존 브랜드 색과 `#panel-twin` 색은 그대로다. 숫자 칸은 tabular-nums. Executive/Engineer 전환, 커맨드 팔레트, `index.html`·`PortalService.cs` 분리는 아직 하지 않는다. **SVDI 화면 미검증.**
-- **C레벨 보고서**: index 결론과 라인 카드의 숫자는 POC 연결율이다. 비교·물량 차트는 라인 카드와 같은 면으로 펼쳐 두고, 기간은 최근 1주(7일)·1달(일 단위)·1년(월 평균)이다. 물량은 설비수와 연결 Pass/Fail만 그린다. 라인 화면의 상위 2개 오류 높이는 220px, 일별 추세도 같은 기간, 오류 파이는 상위 3개와 기타, 범례는 오른쪽이다. 공정 막대는 연결 Fail 수량과 Fail율이다. FAIL/전체 칩은 설비 표로 스크롤한다. `docs/CLEVEL_REPORT_UI_IDEAS_KO.md`. **생성 HTML·SVDI 미검증.**
+- **Web 포털**: 밝은 화면은 크림 바탕과 파스텔 하늘·민트·복숭아다. `#panel-twin` 색은 그대로다. 보기 전환은 헤더의 요약/작업이며 사이드바 탭이 아니다. 요약은 Pipe 옵션 패널을 접는다. Cache 로드 중 단계 알약, 오류는 한 줄과 다시 실행 버튼. 커맨드 팔레트와 `index.html`·`PortalService.cs` 분리는 아직 없다. **SVDI 미검증.**
+- **C레벨 보고서**: 연결율 기준은 같다. 상위 2개 오류 카드가 스크롤 영역 높이 100%로 늘어나 그래프 아래가 비어 있었다. 카드는 내용 높이, 그래프는 168px다. 색은 파스텔 하늘·복숭아·버터·라일락이다. **생성 HTML·SVDI 미검증.**
 
 ## 다음 작업 우선순위
 

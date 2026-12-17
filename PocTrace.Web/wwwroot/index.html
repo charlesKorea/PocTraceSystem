@@ -52,6 +52,10 @@
       <div class="view-header-top">
         <p class="eyebrow" id="viewStep" data-i18n="stepCache">1 · Line · Cache</p>
         <span class="line-chip" id="loadedLineChip" hidden></span>
+        <div class="lens-switch" role="group" aria-label="보기">
+          <button type="button" class="lens-btn active" id="lensExec" data-lens="exec" data-i18n="lensExec">요약</button>
+          <button type="button" class="lens-btn" id="lensEng" data-lens="eng" data-i18n="lensEng">작업</button>
+        </div>
       </div>
       <h1 id="viewTitle" data-i18n="pageTitlePipe">Pipe 검수</h1>
       <p class="hint" id="viewLead" data-i18n="lineTitle">Line을 고른 뒤 Cache 불러오기를 누르세요</p>
@@ -65,9 +69,9 @@
         <svg viewBox="0 0 120 120" aria-hidden="true">
           <defs>
             <linearGradient id="ringGradRun" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#14b8a6" />
-              <stop offset="55%" stop-color="#0a84ff" />
-              <stop offset="100%" stop-color="#8b5cf6" />
+              <stop offset="0%" stop-color="#7ED9A8" />
+              <stop offset="55%" stop-color="#6CB6FF" />
+              <stop offset="100%" stop-color="#B7A6F5" />
             </linearGradient>
             <linearGradient id="ringGradOk" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stop-color="#34d399" />
@@ -90,6 +94,7 @@
       <div class="jobinfo">
         <h2 id="jobTitle"></h2>
         <div class="steps" id="jobSteps"></div>
+        <div class="cache-hud" id="cacheHud" hidden></div>
         <p id="jobMsg"></p>
         <div class="facts" id="jobFacts"></div>
         <div class="actions">
@@ -571,7 +576,8 @@
           </section>
           <div class="wb-empty" id="wbEmptyState" data-wb-section="empty">
             <p class="wb-empty-title" data-i18n="wbEmptyTitle">설비를 분석하세요</p>
-            <p class="hint" data-i18n="wbEmptyBody">Line Cache를 불러온 뒤 Equipment ID를 입력하고 ANALYZE EQUIPMENT를 실행합니다. Matching·Hitmap·Twin은 유지됩니다.</p>
+            <p class="hint" data-i18n="wbEmptyBody">Cache를 불러온 뒤 설비 ID를 입력하세요.</p>
+            <button type="button" class="primary" id="wbEmptyGo" data-i18n="wbEmptyGo">설비 입력</button>
           </div>
           <div class="wb-dashboard" id="wbDashboard" hidden>
             <section class="wb-section" data-wb-section="diagram" aria-labelledby="wbDiagramHeading">
@@ -994,6 +1000,8 @@
         spareTilePopupEmpty: "이 tile에 nozzle이 없습니다.",
         spareHeatLegendTitle: "색상 기준 (많을수록 녹)",
         navSettings: "설정",
+        lensExec: "요약",
+        lensEng: "작업",
         pageTitlePipe: "Pipe 검수",
         pageTitleDemo: "철거",
         pageTitleNozzle: "노즐검수",
@@ -1154,7 +1162,8 @@
         wbModelNote: "층=Z밴드 추정 · 공급=로컬 spare SLPM(계통 공급 아님)",
         wbAnalyze: "설비 분석",
         wbEmptyTitle: "설비를 분석하세요",
-        wbEmptyBody: "Line Cache를 불러온 뒤 Equipment ID를 입력하고 ANALYZE EQUIPMENT를 실행합니다. Matching·Hitmap·Twin은 유지됩니다.",
+        wbEmptyBody: "Cache를 불러온 뒤 설비 ID를 입력하세요.",
+        wbEmptyGo: "설비 입력",
         wbKpiSection: "전체 KPI",
         wbFloorSection: "층별 균형",
         wbMockBadge: "목업 데이터",
@@ -1557,6 +1566,8 @@
         spareTilePopupEmpty: "该 tile 无 nozzle。",
         spareHeatLegendTitle: "颜色基准（越多越绿）",
         navSettings: "设置",
+        lensExec: "摘要",
+        lensEng: "作业",
         pageTitlePipe: "Pipe 检查",
         pageTitleDemo: "拆除",
         pageTitleNozzle: "管嘴检查",
@@ -1717,7 +1728,8 @@
         wbModelNote: "楼层=Z带估算 · 供应=本地 spare SLPM(非系统供应)",
         wbAnalyze: "设备分析",
         wbEmptyTitle: "请分析设备",
-        wbEmptyBody: "加载 Line Cache 后输入 Equipment ID，再执行 ANALYZE EQUIPMENT。Matching·Hitmap·Twin 保持不变。",
+        wbEmptyBody: "加载 Cache 后输入设备 ID。",
+        wbEmptyGo: "输入设备",
         wbKpiSection: "整体 KPI",
         wbFloorSection: "楼层平衡",
         wbMockBadge: "模拟数据",
@@ -2314,6 +2326,18 @@
       var dark = mode === "dark";
       btn.textContent = dark ? t("themeLight") : t("themeDark");
       btn.setAttribute("aria-pressed", dark ? "true" : "false");
+    }
+    function lensMode() {
+      return localStorage.getItem("poc_lens") === "eng" ? "eng" : "exec";
+    }
+    function applyLens(mode) {
+      mode = mode === "eng" ? "eng" : "exec";
+      document.body.setAttribute("data-lens", mode);
+      try { localStorage.setItem("poc_lens", mode); } catch (e) {}
+      var buttons = document.querySelectorAll(".lens-btn");
+      for (var i = 0; i < buttons.length; i++) {
+        buttons[i].classList.toggle("active", buttons[i].getAttribute("data-lens") === mode);
+      }
     }
     function t(key) {
       var pack = I18N[lang()] || I18N.ko;
@@ -3567,6 +3591,32 @@
         box.appendChild(el);
       });
     }
+    function paintCacheHud(job) {
+      var hud = $("cacheHud");
+      if (!hud) return;
+      if (!job || job.kind !== "load" || job.state !== "running") {
+        hud.hidden = true;
+        hud.innerHTML = "";
+        return;
+      }
+      var marks = ["파일", "Nodes", "POC", "Pipes", "Takeoff", "Hookup", "그래프", "역방향"];
+      var msg = String(job.message || "");
+      var active = 0;
+      marks.forEach(function (name, index) {
+        if (msg.indexOf(name) >= 0) active = index;
+      });
+      hud.hidden = false;
+      hud.innerHTML = marks.map(function (name, index) {
+        var cls = index < active ? "done" : (index === active ? "on" : "");
+        return "<span class=\"" + cls + "\">" + name + "</span>";
+      }).join("");
+    }
+    function oneCause(text) {
+      var raw = String(text || "").replace(/\s+/g, " ").trim();
+      var cut = raw.split(/[.。]/)[0];
+      if (cut.length > 72) cut = cut.slice(0, 72) + "…";
+      return cut || t("statusFail");
+    }
     function paintJobFacts() {
       var box = $("jobFacts");
       var job = lastJob;
@@ -3601,7 +3651,24 @@
       var box = $(target);
       if (!box) return;
       box.hidden = false;
-      box.textContent = job.error || job.message || t("statusFail");
+      box.textContent = "";
+      var line = document.createElement("span");
+      line.className = "step-error-line";
+      line.textContent = oneCause(job.error || job.message || t("statusFail"));
+      var act = document.createElement("button");
+      act.type = "button";
+      act.className = "ghost step-error-act";
+      var clickId = "batchBtn";
+      act.textContent = "다시 실행";
+      if (job.kind === "load") { clickId = "loadCacheBtn"; act.textContent = "다시 불러오기"; }
+      else if (job.kind === "demolition") clickId = "demoBtn";
+      else if (job.kind === "nozzle") clickId = "nozzleBtn";
+      act.addEventListener("click", function () {
+        var retry = $(clickId);
+        if (retry && !retry.disabled) retry.click();
+      });
+      box.appendChild(line);
+      box.appendChild(act);
     }
     function paintJobCard(job) {
       var card = $("jobCard");
@@ -3628,6 +3695,7 @@
       var pct = Math.max(0, Math.min(100, Math.round(job.percent || 0)));
       if ($("ringNum")) $("ringNum").textContent = pct + "%";
       paintJobSteps(job);
+      paintCacheHud(job);
       var text = job.message || "";
       if (job.warnings && job.warnings.length) text += "\n" + job.warnings.join("\n");
       if (activeTab === "trace" && job.state === "running") {
@@ -7161,8 +7229,17 @@
     }
     window.addEventListener("hashchange", function () { bootViewFromHash(); });
 
+    document.querySelectorAll(".lens-btn").forEach(function (button) {
+      button.addEventListener("click", function () { applyLens(button.getAttribute("data-lens")); });
+    });
+    var emptyGo = $("wbEmptyGo");
+    if (emptyGo) emptyGo.addEventListener("click", function () {
+      var field = $("spareKey") || $("wbSearch");
+      if (field) field.focus();
+    });
     async function boot() {
       applyLanguage();
+      applyLens(lensMode());
       bootViewFromHash();
       try {
         await loadLicense();

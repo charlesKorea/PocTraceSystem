@@ -297,7 +297,7 @@ function renderSummaryPage(data, historyMap) {
         const spark = rows.slice(-14).map(function (row) { return statQp(row); }).filter(function (value) { return value != null && !isNaN(value); });
         const deltaLabel = prev == null || isNaN(currentRate) ? '' : signedPoint(currentRate - prev);
         const sparkId = 'spark-' + String(db.DbName || '').replace(/[^a-zA-Z0-9_-]/g, '');
-        const lineColor = (window.PocTrace && window.PocTrace.lineColor) ? window.PocTrace.lineColor(db.DbName) : '#0c6e68';
+        const lineColor = (window.PocTrace && window.PocTrace.lineColor) ? window.PocTrace.lineColor(db.DbName) : '#6CB6FF';
         $('#summary-cards').append(`
             <div class="col-12 col-md-6 col-xl-3 mb-3">
                 <a class="line-card ${down ? 'is-down' : 'is-quiet'}" href="report_${db.DbName}.html">
@@ -383,7 +383,7 @@ function renderDetailPage(dto, meta, history) {
                 </div>
             </div>
             <p class="text-muted small mb-1" id="errorTopHint"></p>
-            <div id="errorTopTrend" class="chart-body chart-body-trend"></div>
+            <div id="errorTopTrend" class="chart-body-trend"></div>
         </div>
         <div class="screen-block">
             <div class="chart-container-wrapper position-relative mb-4">
