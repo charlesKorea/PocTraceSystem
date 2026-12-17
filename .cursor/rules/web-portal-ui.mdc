@@ -57,6 +57,7 @@ Hitmap/Matching 메뉴는 사이드바 **노즐 분석** 그룹에 둔다. Twin�
 ## 스타일
 
 - 공통: `assets/jcs-ui/jcs-glass.css` (앱 셸·사이드바·뷰 헤더 클래스).
+- 깊이 토큰은 `--layer-canvas` / `--layer-surface` / `--layer-glass`, `--z-canvas` / `--z-surface` / `--z-float`. 이상 색은 `--signal-error` / `--signal-warn` / `--signal-mismatch`만 고채도다. 모션은 `--ease-apple`와 180~260ms. 기존 `--bg` `--primary` `--danger` 값과 `#panel-twin` 색은 유지한다.
 
 ## Utility Intelligence (Nozzle Matching Workbench)
 
