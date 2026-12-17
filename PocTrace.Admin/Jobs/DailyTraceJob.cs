@@ -869,7 +869,10 @@ namespace PocTrace.Admin.Jobs
         private static string[] ResolveJobLines(IJobExecutionContext context)
         {
             var allowed = ScheduledLineKeys();
-            string raw = context?.JobDetail?.JobDataMap?.GetString(JobDataLinesKey);
+            string raw = null;
+            var jobData = context?.JobDetail?.JobDataMap;
+            if (jobData != null && jobData.ContainsKey(JobDataLinesKey))
+                raw = jobData.GetString(JobDataLinesKey);
             if (string.IsNullOrWhiteSpace(raw))
             {
                 Log.Information("[DailyTraceJob] lines={Lines}", string.Join(",", allowed));

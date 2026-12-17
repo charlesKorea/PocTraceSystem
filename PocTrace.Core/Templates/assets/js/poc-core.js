@@ -441,12 +441,15 @@ PT.computeDodBadge = function(history) {
     if (!history || history.length < 2) return '';
     const cur = history[history.length - 1];
     const prev = history[history.length - 2];
-    const curQp = (cur.AvgPassRate != null && !isNaN(cur.AvgPassRate))
-      ? PT.clampPercent(cur.AvgPassRate)
-      : PT.clampPercent(cur.RatePoc);
-    const prevQp = (prev.AvgPassRate != null && !isNaN(prev.AvgPassRate))
-      ? PT.clampPercent(prev.AvgPassRate)
-      : PT.clampPercent(prev.RatePoc);
+    const rateOf = function (row) {
+      if (row && row.RatePoc != null && !isNaN(row.RatePoc)) return PT.clampPercent(row.RatePoc);
+      const total = Number(row && row.TotalPoc);
+      const pass = Number(row && row.PassPoc);
+      if (total > 0 && !isNaN(pass)) return PT.clampPercent(pass / total * 100);
+      return null;
+    };
+    const curQp = rateOf(cur);
+    const prevQp = rateOf(prev);
     if (curQp == null || prevQp == null) return '';
     const delta = Number(curQp) - Number(prevQp);
     const cls = delta > 0 ? 'text-success' : (delta < 0 ? 'text-warning' : 'text-white-50');
@@ -461,22 +464,15 @@ PT.clampPercent = function (v) {
   return Math.max(0, Math.min(100, n));
 };
 
-/**
- * Quality Point = (POC Pass% + Hookup Pass%) / 2  (Hookup 없으면 POC Pass%만)
- * 절대 100을 넘지 않음.
- */
+/** 연결율 = POC Pass%. 화면의 Quality Point도 이 값이다. */
 PT.computeQualityPoint = function (opts) {
   opts = opts || {};
+  const poc = PT.clampPercent(opts.pocPassRate);
+  if (poc != null) return poc;
   if (opts.avgPassRate != null && !isNaN(Number(opts.avgPassRate))) {
     return PT.clampPercent(opts.avgPassRate);
   }
-  const poc = PT.clampPercent(opts.pocPassRate);
-  if (poc == null) return 0;
-  if (opts.hasHookup && opts.hookupPassRate != null && !isNaN(Number(opts.hookupPassRate))) {
-    const hu = PT.clampPercent(opts.hookupPassRate);
-    return PT.clampPercent((poc + hu) / 2);
-  }
-  return poc;
+  return 0;
 };
 
 /**

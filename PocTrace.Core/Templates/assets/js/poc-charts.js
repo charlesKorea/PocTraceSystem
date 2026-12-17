@@ -22,8 +22,7 @@ const clampPct = function (v) {
 /** 일별 History 한 행에서 POC / H/U / Quality Point(%) 추출. 없으면 null. */
 PT.historyRates = function (row) {
   const poc = clampPct(toNum(row && row.RatePoc));
-  let qp = clampPct(toNum(row && row.AvgPassRate));
-  if (qp == null) qp = poc;
+  const qp = poc;
 
   let hu = null;
   const huSaved = toNum(row && row.HookupPassRate);
@@ -31,9 +30,6 @@ PT.historyRates = function (row) {
     hu = clampPct(huSaved);
   } else if (toNum(row && row.HookupTotal) === 0) {
     hu = null;
-  } else if (poc != null && qp != null) {
-    // 구버전 History: Quality Point = (POC + H/U) / 2 에서 역산
-    hu = clampPct(qp * 2 - poc);
   }
   return { poc: poc, hu: hu, qp: qp };
 };
@@ -89,8 +85,64 @@ PT.trendPctAxis = function () {
   };
 };
 
+PT.LINE_COLOR = { x1: '#0c6e68', x2: '#0a4f8a', x2_2: '#1b7f45', x2_m: '#9a6700' };
+PT.lineColor = function (dbName) {
+  return PT.LINE_COLOR[String(dbName || '').toLowerCase()] || '#0c6e68';
+};
+PT.connectRate = function (row) {
+  if (!row) return null;
+  if (row.RatePoc != null && row.RatePoc !== '') {
+    const saved = Number(row.RatePoc);
+    if (!isNaN(saved)) return saved;
+  }
+  const total = Number(row.TotalPoc);
+  const pass = Number(row.PassPoc);
+  if (total > 0 && !isNaN(pass)) return pass / total * 100;
+  return null;
+};
+PT.dayUtc = function (iso) {
+  const match = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return NaN;
+  return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+};
+PT.sliceHistory = function (rows, kind) {
+  const dated = (rows || []).filter(function (row) { return row && row.Date; })
+    .slice().sort(function (a, b) { return String(a.Date).localeCompare(String(b.Date)); })
+    .map(function (row) { return { row: row, time: PT.dayUtc(row.Date) }; })
+    .filter(function (item) { return !isNaN(item.time); });
+  if (!dated.length) return [];
+  const from = new Date(dated[dated.length - 1].time);
+  if (kind === 'week') from.setUTCDate(from.getUTCDate() - 6);
+  else if (kind === 'year') from.setUTCFullYear(from.getUTCFullYear() - 1);
+  else from.setUTCMonth(from.getUTCMonth() - 1);
+  const start = from.getTime();
+  return dated.filter(function (item) { return item.time >= start; }).map(function (item) { return item.row; });
+};
+PT.connectSeries = function (rows, kind) {
+  const sliced = PT.sliceHistory(rows, kind);
+  if (kind !== 'year') {
+    return sliced.map(function (row) {
+      return { Date: row.Date, value: PT.connectRate(row) };
+    });
+  }
+  const groups = {};
+  const order = [];
+  sliced.forEach(function (row) {
+    const key = String(row.Date || '').slice(0, 7);
+    if (!key) return;
+    if (!groups[key]) { groups[key] = []; order.push(key); }
+    const rate = PT.connectRate(row);
+    if (rate != null && !isNaN(rate)) groups[key].push(rate);
+  });
+  return order.map(function (key) {
+    const list = groups[key];
+    const value = list.length ? Math.round(list.reduce(function (a, b) { return a + b; }, 0) / list.length * 10) / 10 : null;
+    return { Date: key, value: value };
+  });
+};
+
 PT.updateSummaryTrend = function (mode) {
-  mode = mode || 'day';
+  mode = (mode === 'week' || mode === 'year') ? mode : 'month';
   $('#comp-trend-buttons .btn').removeClass('active');
   $('#comp-trend-buttons .btn[data-mode="' + mode + '"]').addClass('active');
 
@@ -104,102 +156,77 @@ PT.updateSummaryTrend = function (mode) {
 
   const dbNames = Object.keys(historyMap);
   const perLine = {};
-  let allDates = [];
+  const dateSet = {};
   dbNames.forEach(function (db) {
-    perLine[db] = PT.aggregateHistory(historyMap[db], mode);
-    allDates = _.union(allDates, perLine[db].map(function (d) { return d.Date; }));
+    perLine[db] = PT.connectSeries(historyMap[db], mode);
+    perLine[db].forEach(function (point) { dateSet[point.Date] = true; });
   });
-  allDates.sort();
-
+  const allDates = Object.keys(dateSet).sort();
   const seriesList = dbNames.map(function (db) {
     const byDate = {};
-    perLine[db].forEach(function (d) { byDate[d.Date] = d.qp; });
+    perLine[db].forEach(function (point) { byDate[point.Date] = point.value; });
+    const color = PT.lineColor(db);
     return {
       name: PT.getLineName(db),
-      type: 'line', smooth: true, symbolSize: 8,
+      type: 'line', smooth: true, symbolSize: 7, color: color,
       connectNulls: true,
+      lineStyle: { width: 2, color: color },
+      itemStyle: { color: color },
       data: allDates.map(function (date) { return byDate[date] != null ? byDate[date] : null; }),
-      label: { show: true, position: 'top', formatter: '{c}%' },
+      label: { show: mode === 'week', position: 'top', formatter: '{c}%' },
       labelLayout: { hideOverlap: true }
     };
   });
 
   compChart.setOption({
-    tooltip: {
-      trigger: 'axis',
-      valueFormatter: function (v) { return v == null ? '-' : v + '%'; }
-    },
-    legend: { bottom: 0 },
-    grid: { left: '3%', right: '4%', bottom: '10%', top: '10%', containLabel: true },
-    xAxis: { type: 'category', data: allDates, boundaryGap: false },
+    tooltip: { trigger: 'axis', valueFormatter: function (v) { return v == null ? '-' : v + '%'; } },
+    legend: { bottom: 0, icon: 'roundRect' },
+    grid: { left: 8, right: 12, bottom: 28, top: 16, containLabel: true },
+    xAxis: { type: 'category', data: allDates, boundaryGap: false, axisLine: { lineStyle: { color: '#d0d5dd' } } },
     yAxis: PT.trendPctAxis(),
-    series: seriesList.map(function (s) {
-      return Object.assign({}, s, {
-        areaStyle: {
-          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: s.color || '#0071e3' },
-            { offset: 1, color: (s.color || '#0071e3') + '20' }
-          ])
-        }
-      });
-    })
+    series: seriesList
   });
 };
 
 PT.initSummaryCharts = function(historyMap) {
     PT.state.summaryHistory = historyMap || {};
-    PT.updateSummaryTrend('day');
+    PT.updateSummaryTrend('month');
     const dbNames = Object.keys(historyMap || {});
 
-        // 2. Throughput Chart (Bar) - [수정] POC + H/U No, 색상 변경
     const tpChart = echarts.init(document.getElementById('throughputChart'));
     PT.state.charts.push(tpChart);
-
-    // [수정] POC 수량과 H/U No 수량 함께 표시
-    // SUMMARY_DATA에서 Hookup 정보 가져오기
-    const lastDayData = dbNames.map(dbName => {
-        const summary = SUMMARY_DATA.find(s => s.DbName === dbName);
-        const h = historyMap[dbName];
-        const last = h[h.length - 1];
+    const lastDayData = dbNames.map(function (dbName) {
+        const summary = (typeof SUMMARY_DATA !== 'undefined' && SUMMARY_DATA) ? SUMMARY_DATA.find(function (s) { return s.DbName === dbName; }) : null;
+        const h = historyMap[dbName] || [];
+        const last = h.length ? h[h.length - 1] : null;
         return {
             name: PT.getLineName(dbName),
-            pocPass: last ? last.PassPoc : 0,
-            pocFail: last ? last.FailPoc : 0,
-            hookupPass: summary ? (summary.HookupPass || 0) : 0,
-            hookupFail: summary ? ((summary.HookupTotal || 0) - (summary.HookupPass || 0)) : 0
+            equip: last ? (last.TotalEq || 0) : (summary ? (summary.TotalEquip || 0) : 0),
+            pass: last ? (last.PassPoc || 0) : (summary ? (summary.PassPocCount || 0) : 0),
+            fail: last ? (last.FailPoc || 0) : (summary ? (summary.FailPocCount || 0) : 0)
         };
     });
-
-        tpChart.setOption({
+    tpChart.setOption({
         tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-        legend: { bottom: 0 },
-        grid: { left: '3%', right: '4%', bottom: '15%', top: '10%', containLabel: true },
-        xAxis: { type: 'category', data: lastDayData.map(d => d.name) },
-        yAxis: { type: 'value', name: 'Count' },
+        legend: { bottom: 0, icon: 'roundRect' },
+        grid: { left: 8, right: 12, bottom: 28, top: 16, containLabel: true },
+        xAxis: { type: 'category', data: lastDayData.map(function (d) { return d.name; }) },
+        yAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: 'rgba(60,60,67,0.12)' } } },
         series: [
-            // POC Pass (흰색 텍스트)
             {
-                name: 'POC Pass', type: 'bar', stack: 'poc', color: '#34c759',
-                data: lastDayData.map(d => d.pocPass),
-                label: { show: true, formatter: (p) => p.value > 0 ? PT.formatNum(p.value) : '', color: '#ffffff', fontWeight: 'bold' }
+                name: T('label_eq_count'), type: 'bar', color: '#8e8e93', barMaxWidth: 28,
+                data: lastDayData.map(function (d) { return d.equip; }),
+                label: { show: true, formatter: function (p) { return p.value > 0 ? PT.formatNum(p.value) : ''; }, color: '#1c1c1e', fontSize: 11 }
             },
-            // POC Fail (노랑색 텍스트)
             {
-                name: 'POC Fail', type: 'bar', stack: 'poc', color: '#e63946',
-                data: lastDayData.map(d => d.pocFail),
-                label: { show: true, formatter: (p) => p.value > 0 ? PT.formatNum(p.value) : '', color: '#fbbf24', fontWeight: 'bold' }
+                name: T('connect_pass'), type: 'bar', stack: 'connect', color: '#0c6e68', barMaxWidth: 28,
+                data: lastDayData.map(function (d) { return d.pass; }),
+                label: { show: true, formatter: function (p) { return p.value > 0 ? PT.formatNum(p.value) : ''; }, color: '#ffffff', fontSize: 11 }
             },
-            // H/U No Pass (흰색 텍스트)
             {
-                name: 'H/U No Pass', type: 'bar', stack: 'hookup', color: '#4895ef',
-                data: lastDayData.map(d => d.hookupPass),
-                label: { show: true, formatter: (p) => p.value > 0 ? PT.formatNum(p.value) : '', color: '#ffffff', fontWeight: 'bold' }
-            },
-            // H/U No Fail (노랑색 텍스트)
-            {
-                name: 'H/U No Fail', type: 'bar', stack: 'hookup', color: '#d62828',
-                data: lastDayData.map(d => d.hookupFail),
-                label: { show: true, formatter: (p) => p.value > 0 ? PT.formatNum(p.value) : '', color: '#fbbf24', fontWeight: 'bold' }
+                name: T('connect_fail'), type: 'bar', stack: 'connect', color: '#d70015', barMaxWidth: 28,
+                data: lastDayData.map(function (d) { return d.fail; }),
+                label: { show: true, formatter: function (p) { return p.value > 0 ? PT.formatNum(p.value) : ''; }, color: '#ffffff', fontSize: 11 }
             }
         ]
     });
@@ -268,7 +295,7 @@ PT.initDetailCharts = function(dto, history) {
     // ----------------------------
     // C. Trend Chart (Initial: Daily)
     // ----------------------------
-    PT.updateTrend('day'); // 초기 ?�더�?
+    PT.updateTrend('month');
     PT.showErrorTrendForType('ALL', history || []);
     
     /*
@@ -339,24 +366,37 @@ PT.initDetailCharts = function(dto, history) {
 // Pie Chart Helper (Reusable)
 PT.initPieChart = function(domId, dataMap, emptyLabel) {
     const map = dataMap || {};
-    const data = Object.keys(map).map(k => ({ value: map[k], name: k }));
+    const ranked = Object.keys(map).map(function (name) {
+        return { value: Number(map[name]) || 0, name: String(name).trim() };
+    }).filter(function (item) { return item.name && item.name !== '+' && item.value > 0; })
+      .sort(function (a, b) { return b.value - a.value; });
+    const top = ranked.slice(0, 3);
+    const rest = ranked.slice(3).reduce(function (sum, item) { return sum + item.value; }, 0);
+    const data = top.map(function (item) {
+        return { value: item.value, name: item.name, label: { show: true }, labelLine: { show: true } };
+    });
+    if (rest > 0) data.push({ value: rest, name: T('pie_other'), label: { show: false }, labelLine: { show: false } });
     const chart = echarts.init(document.getElementById(domId));
     PT.state.charts.push(chart);
     chart.setOption({
+        color: ['#0c6e68', '#0a4f8a', '#9a6700', '#8e8e93'],
         tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
-        legend: PT.pieLegend(),
+        legend: {
+            orient: 'vertical', right: 8, top: 'middle', type: 'scroll', selectedMode: true,
+            itemWidth: 12, itemHeight: 12, textStyle: { fontSize: 12 }
+        },
         series: [{
-            type: 'pie', radius: PT.PIE_RADIUS, center: PT.PIE_CENTER, avoidLabelOverlap: true,
-            data: data.length ? data : [{value:0, name:emptyLabel}],
-            label: { show: true, formatter: '{b}\n{c} ({d}%)', fontSize: 10 },
-            labelLine: { length: 8, length2: 8 }
+            type: 'pie', radius: ['48%', '76%'], center: ['36%', '50%'], avoidLabelOverlap: true,
+            data: data.length ? data : [{ value: 0, name: emptyLabel, label: { show: false } }],
+            label: { formatter: '{b}\n{c}', fontSize: 12, color: '#1c1c1e' },
+            labelLine: { length: 10, length2: 8 }
         }]
     });
 
     // Drill-down: Error pie filters grid via action module
     chart.off('click');
     chart.on('click', function (params) {
-        if (!params || !params.name) return;
+        if (!params || !params.name || params.name === T('pie_other')) return;
         if (domId === 'pieChartError') {
             if (typeof PT.filterGridByIssue === 'function') PT.filterGridByIssue(params.name);
             if (typeof PT.showErrorTrendForType === 'function') {
@@ -373,16 +413,11 @@ PT.initPieChart = function(domId, dataMap, emptyLabel) {
 
 // Trend Chart Update Logic (Daily / Weekly / Monthly)
 PT.updateTrend = function(mode) {
-    mode = (mode === 'week' || mode === 'month') ? mode : 'day';
+    mode = (mode === 'week' || mode === 'year') ? mode : 'month';
     $('#trend-buttons .btn').removeClass('active');
-    $(`#trend-buttons .btn[data-mode="${mode}"]`).addClass('active');
-
-    const rawHistory = window.currentHistory || [];
-    const currentYear = new Date().getFullYear().toString();
-    const yearData = rawHistory.filter(d => String(d.Date || '').startsWith(currentYear));
-    const source = yearData.length ? yearData : rawHistory;
-
-    PT.renderTrendChart(PT.aggregateHistory(source, mode));
+    $('#trend-buttons .btn[data-mode="' + mode + '"]').addClass('active');
+    const points = PT.connectSeries(window.currentHistory || [], mode);
+    PT.renderTrendChart(points.map(function (point) { return { Date: point.Date, poc: point.value }; }));
 };
 
 PT.groupByTime = function(data, unit) {
@@ -423,30 +458,31 @@ PT.renderProcessChart = function (equipments, mode) {
     const procStats = {};
     source.forEach(function (e) {
         const k = nine ? e.FabProcess : (e.Process || '-');
-        const a = procStats[k] || (procStats[k] = { total: 0, fail: 0 });
+        const a = procStats[k] || (procStats[k] = { total: 0, fail: 0, totalPoc: 0, failPoc: 0 });
         a.total++;
         if (e.Result === 'FAIL') a.fail++;
+        a.totalPoc += Number(e.TotalPoc) || 0;
+        a.failPoc += Number(e.FailPoc) || 0;
     });
     const failRateOf = function (k) {
         const d = procStats[k];
-        return d && d.total > 0 ? d.fail / d.total * 100 : 0;
+        return d && d.totalPoc > 0 ? d.failPoc / d.totalPoc * 100 : 0;
     };
     let categories = nine
         ? PT.FAB_PROCESSES.slice()
         : Object.keys(procStats).sort(function (a, b) {
-            const failDelta = (procStats[b].fail - procStats[a].fail);
-            return failDelta || (failRateOf(b) - failRateOf(a)) || (procStats[b].total - procStats[a].total);
+            const failDelta = ((procStats[b].failPoc || 0) - (procStats[a].failPoc || 0));
+            return failDelta || (failRateOf(b) - failRateOf(a)) || ((procStats[b].totalPoc || 0) - (procStats[a].totalPoc || 0));
         });
     if (mode === 'top') categories = categories.slice(0, 3);
     categories.forEach(function (k) {
-        if (!procStats[k]) procStats[k] = { total: 0, fail: 0 };
+        if (!procStats[k]) procStats[k] = { total: 0, fail: 0, totalPoc: 0, failPoc: 0 };
     });
 
     const dark = PT.isDark();
-    const nameTotal = T('proc_eqp_total');
-    const nameFail = T('proc_eqp_fail');
+    const nameFail = T('proc_connect_fail');
     const nameRate = T('proc_fail_rate');
-    const rateColor = dark ? '#ffb703' : '#c1121f';
+    const rateColor = '#0c6e68';
     const countLabelColor = dark ? '#e5e5ea' : '#343a40';
     const dom = document.getElementById('barChart');
     if (!dom) return;
@@ -461,10 +497,9 @@ PT.renderProcessChart = function (equipments, mode) {
             trigger: 'axis', axisPointer: { type: 'shadow' },
             formatter: function (params) {
                 const key = categories[params[0].dataIndex];
-                const d = procStats[key] || { total: 0, fail: 0 };
+                const d = procStats[key] || { failPoc: 0, totalPoc: 0 };
                 return '<strong>' + key + '</strong><br/>' +
-                    nameTotal + ': <b>' + PT.formatNum(d.total) + '</b><br/>' +
-                    nameFail + ': <b>' + PT.formatNum(d.fail) + '</b><br/>' +
+                    nameFail + ': <b>' + PT.formatNum(d.failPoc || 0) + '</b><br/>' +
                     nameRate + ': <b>' + Math.round(failRateOf(key)) + '%</b>';
             }
         },
@@ -472,18 +507,13 @@ PT.renderProcessChart = function (equipments, mode) {
         grid: { left: '3%', right: '4%', bottom: '14%', top: '12%', containLabel: true },
         xAxis: { type: 'category', data: categories, axisLabel: { interval: 0, rotate: categories.length > 6 ? 30 : 0 } },
         yAxis: [
-            { type: 'value', name: 'Count', minInterval: 1 },
-            { type: 'value', name: '%', min: 0, max: 100, splitLine: { show: false }, axisLabel: { formatter: '{value}%' } }
+            { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: 'rgba(60,60,67,0.12)' } } },
+            { type: 'value', min: 0, max: 100, splitLine: { show: false }, axisLabel: { formatter: '{value}%' } }
         ],
         series: [
             {
-                name: nameTotal, type: 'bar', color: dark ? '#5b8def' : '#4895ef', barMaxWidth: 36,
-                data: categories.map(function (k) { return procStats[k].total; }),
-                label: { show: true, position: 'top', color: countLabelColor, fontWeight: 'bold', fontSize: 11, formatter: function (p) { return PT.formatNum(p.value); } }
-            },
-            {
-                name: nameFail, type: 'bar', color: '#e63946', barMaxWidth: 36,
-                data: categories.map(function (k) { return procStats[k].fail; }),
+                name: nameFail, type: 'bar', color: '#d70015', barMaxWidth: 36,
+                data: categories.map(function (k) { return procStats[k].failPoc || 0; }),
                 label: { show: true, position: 'top', color: countLabelColor, fontWeight: 'bold', fontSize: 11, formatter: function (p) { return PT.formatNum(p.value); } }
             },
             {
@@ -495,7 +525,7 @@ PT.renderProcessChart = function (equipments, mode) {
                 label: {
                     show: true, position: 'top', offset: [0, -6], formatter: '{c}%', fontWeight: 'bold', fontSize: 12,
                     color: dark ? '#1c1c1e' : rateColor,
-                    backgroundColor: dark ? '#ffb703' : 'rgba(193,18,31,0.08)',
+                    backgroundColor: 'rgba(12,110,104,0.12)',
                     borderRadius: 4, padding: [2, 6]
                 }
             }
@@ -591,7 +621,7 @@ PT.renderTopErrorTrend = function(errorStats, history, range) {
         else if (gapDays > 0) hint.textContent = T('chart_error_top_gap');
         else hint.textContent = '';
     }
-    const colors = ['#f72585', '#0a84ff'];
+    const colors = ['#d70015', '#0a4f8a'];
     const valueOf = function (stats, name) {
         if (!stats) return null;
         const value = stats[name];
@@ -639,15 +669,16 @@ PT.renderTopErrorTrend = function(errorStats, history, range) {
         title: ranked.length ? { show: false } : { text: T('chart_error_top_empty'), left: 'center', top: 'middle', textStyle: { color: '#999', fontSize: 13, fontWeight: 'normal' } },
         tooltip: { trigger: 'axis' },
         legend: { top: 0, left: 'center', type: 'scroll', data: ranked.map(function (item) { return item.name; }), itemWidth: 12, itemHeight: 10, textStyle: { fontSize: 11 } },
-        grid: { left: '3%', right: '4%', bottom: '8%', top: '18%', containLabel: true },
+        grid: { left: 8, right: 12, bottom: 8, top: 28, containLabel: true },
         xAxis: { type: 'category', data: rows.map(function (row) { return row.Date; }) },
         yAxis: { type: 'value', minInterval: 1, axisLabel: { formatter: PT.formatCompactCount } },
         series: series
     });
 };
 
-PT.renderSparkline = function (el, values, dropped) {
+PT.renderSparkline = function (el, values, dropped, color) {
     if (!el || typeof echarts === 'undefined') return;
+    const stroke = dropped ? '#d70015' : (color || '#0c6e68');
     const chart = echarts.init(el);
     PT.state.charts.push(chart);
     chart.setOption({
@@ -660,8 +691,8 @@ PT.renderSparkline = function (el, values, dropped) {
             data: values,
             symbol: 'none',
             smooth: true,
-            lineStyle: { width: 2, color: dropped ? '#d70015' : '#8e8e93' },
-            areaStyle: { opacity: 0.12, color: dropped ? '#d70015' : '#8e8e93' }
+            lineStyle: { width: 2, color: stroke },
+            areaStyle: { opacity: 0.12, color: stroke }
         }]
     });
 };
@@ -709,7 +740,7 @@ PT.showErrorTrendForType = function(issueType, history) {
             smooth: true,
             symbol: 'circle',
             symbolSize: 7,
-            color: '#f72585',
+            color: '#d70015',
             data: values,
             areaStyle: { opacity: 0.08 },
             label: { show: true, formatter: function (p) { return PT.formatNum(p.value); } }
@@ -750,20 +781,15 @@ PT.renderTrendChart = function(data) {
     PT.state.lineChartInstance.setOption({
         tooltip: { trigger: 'axis', valueFormatter: fmt },
         legend: { bottom: 0 },
-        grid: { left: '3%', right: '4%', bottom: '15%', top: '10%', containLabel: true },
+        grid: { left: 8, right: 12, bottom: 28, top: 16, containLabel: true },
         xAxis: { type: 'category', data: data.map(d => d.Date) },
         yAxis: PT.trendPctAxis(),
         series: [
             {
-                name: 'POC Pass(%)', type: 'line', data: data.map(d => d.poc),
-                smooth: true, connectNulls: true, color: '#0071e3', symbol: 'circle', symbolSize: 7,
-                label: { show: true, formatter: '{c}%', position: 'top' },
-                labelLayout: { hideOverlap: true }
-            },
-            {
-                name: 'H/U Pass(%)', type: 'line', data: data.map(d => d.hu),
-                smooth: true, connectNulls: true, color: '#2a9d8f', symbol: 'diamond', symbolSize: 7,
-                label: { show: true, formatter: '{c}%', position: 'bottom' },
+                name: T('label_quality_point'), type: 'line', data: data.map(function (d) { return d.poc; }),
+                smooth: true, connectNulls: true, color: '#0c6e68', symbol: 'circle', symbolSize: 7,
+                lineStyle: { width: 2, color: '#0c6e68' },
+                label: { show: data.length <= 14, formatter: '{c}%', position: 'top' },
                 labelLayout: { hideOverlap: true }
             }
         ]

@@ -108,6 +108,7 @@ $(document).ready(function () {
         $('#result-filter-group button').removeClass('active');
         $(this).addClass('active');
         if (typeof PT.setResultFilter === 'function') PT.setResultFilter($(this).data('filter'));
+        if (typeof PT.scrollToNode === 'function') PT.scrollToNode('#mainTable');
     });
     $(document).on('toggle', '#exec-fold', function() {
         if (!this.open) return;
@@ -154,8 +155,13 @@ function historyRows(history) {
 
 function statQp(row) {
     if (!row) return null;
-    if (row.AvgPassRate != null && row.AvgPassRate !== '') return Number(row.AvgPassRate);
-    if (row.RatePoc != null && row.RatePoc !== '') return Number(row.RatePoc);
+    if (row.RatePoc != null && row.RatePoc !== '') {
+        const saved = Number(row.RatePoc);
+        if (!isNaN(saved)) return saved;
+    }
+    const total = Number(row.TotalPoc);
+    const pass = Number(row.PassPoc);
+    if (total > 0 && !isNaN(pass)) return pass / total * 100;
     return null;
 }
 
@@ -202,10 +208,12 @@ function renderSummaryPage(data, historyMap) {
     let diffSum = 0;
     let diffCount = 0;
     let qpSum = 0;
+    let qpCount = 0;
     const dropped = [];
     live.forEach(function (db) {
-        const qp = Number(db.AvgPassRate);
-        if (!isNaN(qp)) qpSum += qp;
+        const totalPoc = Number(db.TotalPoc) || 0;
+        const qp = totalPoc > 0 ? (Number(db.PassPocCount) / totalPoc) * 100 : statQp(historyRows(historyMap[db.DbName]).slice(-1)[0]);
+        if (qp != null && !isNaN(qp)) { qpSum += qp; qpCount++; }
         const rows = historyRows(historyMap[db.DbName]);
         const prev = rows.length >= 2 ? statQp(rows[rows.length - 2]) : null;
         if (prev != null && !isNaN(qp)) {
@@ -214,7 +222,7 @@ function renderSummaryPage(data, historyMap) {
             if (qp < prev) dropped.push(getLineName(db.DbName));
         }
     });
-    const portfolio = live.length ? (qpSum / live.length) : 0;
+    const portfolio = qpCount ? (qpSum / qpCount) : 0;
     const delta = diffCount ? (diffSum / diffCount) : null;
     const deltaText = delta == null ? '' : (T('exec_vs') + ' ' + signedPoint(delta));
     const droppedText = dropped.length ? (T('exec_dropped') + ' ' + dropped.join(', ')) : T('exec_flat');
@@ -236,30 +244,27 @@ function renderSummaryPage(data, historyMap) {
             <p>${topText}</p>
         </div>
         <div class="row screen-block" id="summary-cards"></div>
-        <details class="exec-fold screen-block" id="exec-fold">
-            <summary>${T('exec_fold')}</summary>
-            <div class="row mt-3">
-                <div class="col-md-8">
-                    <div class="chart-container-wrapper">
-                        <div class="d-flex justify-content-between align-items-start mb-2 flex-wrap gap-2">
-                            <h5 class="fw-bold mb-0">${T('chart_trend_comparative')}</h5>
-                            <div class="btn-group" role="group" id="comp-trend-buttons">
-                                <button type="button" class="btn btn-outline-secondary btn-sm active" data-mode="day">Daily</button>
-                                <button type="button" class="btn btn-outline-secondary btn-sm" data-mode="week">Weekly</button>
-                                <button type="button" class="btn btn-outline-secondary btn-sm" data-mode="month">Monthly</button>
-                            </div>
+        <div class="row screen-block">
+            <div class="col-lg-8 mb-3">
+                <div class="chart-container-wrapper">
+                    <div class="d-flex justify-content-between align-items-start mb-2 flex-wrap gap-2">
+                        <h5 class="fw-bold mb-0">${T('chart_trend_comparative')}</h5>
+                        <div class="btn-group" role="group" id="comp-trend-buttons">
+                            <button type="button" class="btn btn-outline-secondary btn-sm" data-mode="week">${T('chart_range_week')}</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm active" data-mode="month">${T('chart_range_month')}</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" data-mode="year">${T('chart_range_year')}</button>
                         </div>
-                        <div id="compLineChart" class="chart-body-lg"></div>
                     </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="chart-container-wrapper">
-                        <h5 class="fw-bold mb-3">${T('chart_throughput')}</h5>
-                        <div id="throughputChart" class="chart-body-lg"></div>
-                    </div>
+                    <div id="compLineChart" class="chart-body-lg"></div>
                 </div>
             </div>
-        </details>
+            <div class="col-lg-4 mb-3">
+                <div class="chart-container-wrapper">
+                    <h5 class="fw-bold mb-2">${T('chart_throughput')}</h5>
+                    <div id="throughputChart" class="chart-body-lg"></div>
+                </div>
+            </div>
+        </div>
     `;
     $('#main-container').html(html);
 
@@ -285,25 +290,25 @@ function renderSummaryPage(data, historyMap) {
         const lineName = getLineName(db.DbName);
         const totalPoc = db.TotalPoc || 0;
         const pocPassPercent = totalPoc > 0 ? ((db.PassPocCount / totalPoc) * 100).toFixed(1) : '0.0';
-        const avgPassRate = db.AvgPassRate || pocPassPercent;
         const rows = historyRows(historyMap[db.DbName]);
         const prev = rows.length >= 2 ? statQp(rows[rows.length - 2]) : null;
-        const currentRate = Number(avgPassRate);
+        const currentRate = Number(pocPassPercent);
         const down = prev != null && !isNaN(currentRate) && currentRate < prev;
         const spark = rows.slice(-14).map(function (row) { return statQp(row); }).filter(function (value) { return value != null && !isNaN(value); });
         const deltaLabel = prev == null || isNaN(currentRate) ? '' : signedPoint(currentRate - prev);
         const sparkId = 'spark-' + String(db.DbName || '').replace(/[^a-zA-Z0-9_-]/g, '');
+        const lineColor = (window.PocTrace && window.PocTrace.lineColor) ? window.PocTrace.lineColor(db.DbName) : '#0c6e68';
         $('#summary-cards').append(`
             <div class="col-12 col-md-6 col-xl-3 mb-3">
                 <a class="line-card ${down ? 'is-down' : 'is-quiet'}" href="report_${db.DbName}.html">
                     <div class="line-card-head"><span>${lineName}</span><span>${deltaLabel}</span></div>
-                    <div class="line-card-qp">${avgPassRate}%</div>
-                    <div class="line-card-metrics"><span>POC ${pocPassPercent}%</span><span>${T('label_issues')} ${formatNum(db.TotalIssues || 0)}</span></div>
+                    <div class="line-card-qp">${pocPassPercent}%</div>
+                    <div class="line-card-metrics"><span>${T('label_quality_point')}</span><span>${T('label_eq_count')} ${formatNum(db.TotalEquip || 0)}</span><span>${T('label_issues')} ${formatNum(db.TotalIssues || 0)}</span></div>
                     <div class="spark" id="${sparkId}"></div>
                 </a>
             </div>`);
         if (window.PocTrace && typeof window.PocTrace.renderSparkline === 'function')
-            window.PocTrace.renderSparkline(document.getElementById(sparkId), spark, down);
+            window.PocTrace.renderSparkline(document.getElementById(sparkId), spark, down, lineColor);
     });
 
     // Charts Generation
@@ -328,15 +333,11 @@ function renderDetailPage(dto, meta, history) {
     const passPoc = eqList.reduce((sum, e) => sum + (e.PassPoc || 0), 0);
     const pocRate = totalPoc > 0 ? ((passPoc / totalPoc) * 100) : 0;
     const totalIssues = eqList.reduce((sum, e) => sum + (e.IssueCount || 0), 0);
-    const hookupStats = dto.HookupStats || {};
-    const totalHookup = hookupStats.TotalObjects || 0;
-    const okHookup = hookupStats.OK || 0;
-    const hookupPassRate = totalHookup > 0 ? ((okHookup / totalHookup) * 100) : 0;
-    const qp = totalHookup > 0 ? ((pocRate + hookupPassRate) / 2) : pocRate;
+    const qp = pocRate;
     const prev = rows.length >= 2 ? statQp(rows[rows.length - 2]) : null;
     const deltaText = prev == null ? '' : (T('exec_vs') + ' ' + signedPoint(qp - prev));
     const brief = lineName + ' · ' + T('label_quality_point') + ' ' + qp.toFixed(1) + '% ' + deltaText
-        + ' · POC ' + pocRate.toFixed(1) + '% · ' + T('label_issues') + ' ' + formatNum(totalIssues);
+        + ' · ' + T('label_issues') + ' ' + formatNum(totalIssues);
     const ranked = Object.keys(dto.ErrorStats || {}).map(function (name) {
         return { name: String(name).trim(), value: Number(dto.ErrorStats[name]) || 0 };
     }).filter(function (item) { return item.name && item.name !== '+' && item.value > 0; })
@@ -382,23 +383,23 @@ function renderDetailPage(dto, meta, history) {
                 </div>
             </div>
             <p class="text-muted small mb-1" id="errorTopHint"></p>
-            <div id="errorTopTrend" class="chart-body-trend"></div>
+            <div id="errorTopTrend" class="chart-body chart-body-trend"></div>
         </div>
         <div class="screen-block">
             <div class="chart-container-wrapper position-relative mb-4">
                 <div class="d-flex justify-content-between mb-2">
                     <h5 class="fw-bold">${T('chart_trend_dual')}</h5>
                     <div class="btn-group" role="group" id="trend-buttons">
-                        <button type="button" class="btn btn-outline-secondary btn-sm active" data-mode="day">Daily</button>
-                        <button type="button" class="btn btn-outline-secondary btn-sm" data-mode="week">Weekly</button>
-                        <button type="button" class="btn btn-outline-secondary btn-sm" data-mode="month">Monthly</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-mode="week">${T('chart_range_week_line')}</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm active" data-mode="month">${T('chart_range_month')}</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-mode="year">${T('chart_range_year')}</button>
                     </div>
                 </div>
                 <div id="lineChart" class="chart-trend-lg"></div>
             </div>
             <div class="chart-container-wrapper mb-4">
                 <h5 class="fw-bold">${T('chart_error')}</h5>
-                <div id="pieChartError" class="chart-body"></div>
+                <div id="pieChartError" class="chart-body chart-body-pie"></div>
             </div>
             <div class="chart-container-wrapper mb-4">
                 <div class="d-flex justify-content-between align-items-center mb-2">
