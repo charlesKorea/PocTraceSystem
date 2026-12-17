@@ -123,27 +123,7 @@ namespace PocTrace.Core.Infrastructure.Data
                  FROM {dbName}.dbo.CompositeObjectItemLog E WITH(NOLOCK)
                  WHERE E.itemid = A.compositeitemid 
                    AND E.Module IS NOT NULL 
-                   AND E.Module <> '') AS ModuleName,
-
-                -- S5D Nozzle Matching용 BDI (AFC가 5D에 반영된 W5D_NOZZLEDATA.BIMDESIGNINFO)
-                (SELECT MAX(NZ.BIMDESIGNINFO)
-                 FROM WEBDB.WEBDEV5D.W5D_NOZZLEDATA NZ WITH(NOLOCK)
-                 WHERE NZ.OPERATIONTYPE <> 2
-                   AND NZ.BIMDESIGNINFO IS NOT NULL
-                   AND LTRIM(RTRIM(CONVERT(nvarchar(256), NZ.BIMDESIGNINFO))) <> N''
-                   AND (
-                     LTRIM(RTRIM(CONVERT(nvarchar(64), NZ.COMPONENT_BIMID))) = CONVERT(nvarchar(36), A.InstanceID)
-                     OR (
-                       CHARINDEX(N'(', NZ.IDX) > 0
-                       AND CHARINDEX(N')', NZ.IDX) > CHARINDEX(N'(', NZ.IDX)
-                       AND SUBSTRING(
-                         NZ.IDX,
-                         CHARINDEX(N'(', NZ.IDX) + 1,
-                         CHARINDEX(N')', NZ.IDX) - CHARINDEX(N'(', NZ.IDX) - 1
-                       ) = CONVERT(nvarchar(36), A.InstanceID)
-                     )
-                   )
-                ) AS BimDesignInfo
+                   AND E.Module <> '') AS ModuleName
 
             FROM {dbName}.dbo.ConnectionPointInstanceLog A WITH(NOLOCK)
             JOIN {dbName}.dbo.ObjectInstanceLog O WITH(NOLOCK) ON A.OwnerID = O.InstanceID
@@ -158,7 +138,50 @@ namespace PocTrace.Core.Infrastructure.Data
             WHERE O.OperationType < 2 and A.OperationType < 2 --and C.Name is not null
             --AND CAST(ROUND(A.PY*1000,0) AS BIGINT) < 100000
 
-            --Poc류 X1:2,709,774 EA (26.05.27) 
+            --Poc류 X1:2,709,774 EA (26.05.27)
+            -- BimDesignInfo는 이 SELECT에 넣지 않는다. GetSelectNozzleBdi 한 번 조회 후 InstanceId에 붙인다.
+            ";
+        }
+
+        /// <summary>
+        /// W5D_NOZZLEDATA를 GUID 키로 모아 MAX(BIMDESIGNINFO)만 반환한다.
+        /// POC 행마다 상관 서브쿼리로 붙이면 x1 약 270만 건에서 실행 제한 시간에 걸린다.
+        /// 키는 COMPONENT_BIMID, 또는 IDX에서 첫 '('보다 뒤에 있는 첫 ')' 사이 문자열이다.
+        /// </summary>
+        public static string GetSelectNozzleBdi()
+        {
+            return @"
+            SELECT
+                KeyText,
+                MAX(BimDesignInfo) AS BimDesignInfo
+            FROM (
+                SELECT
+                    LTRIM(RTRIM(CONVERT(nvarchar(64), NZ.COMPONENT_BIMID))) AS KeyText,
+                    LTRIM(RTRIM(CONVERT(nvarchar(256), NZ.BIMDESIGNINFO))) AS BimDesignInfo
+                FROM WEBDB.WEBDEV5D.W5D_NOZZLEDATA NZ WITH(NOLOCK)
+                WHERE NZ.OPERATIONTYPE <> 2
+                  AND NZ.BIMDESIGNINFO IS NOT NULL
+                  AND LTRIM(RTRIM(CONVERT(nvarchar(256), NZ.BIMDESIGNINFO))) <> N''
+                  AND LTRIM(RTRIM(CONVERT(nvarchar(64), NZ.COMPONENT_BIMID))) <> N''
+
+                UNION ALL
+
+                SELECT
+                    LTRIM(RTRIM(SUBSTRING(
+                        NZ.IDX,
+                        CHARINDEX(N'(', NZ.IDX) + 1,
+                        CHARINDEX(N')', NZ.IDX) - CHARINDEX(N'(', NZ.IDX) - 1
+                    ))) AS KeyText,
+                    LTRIM(RTRIM(CONVERT(nvarchar(256), NZ.BIMDESIGNINFO))) AS BimDesignInfo
+                FROM WEBDB.WEBDEV5D.W5D_NOZZLEDATA NZ WITH(NOLOCK)
+                WHERE NZ.OPERATIONTYPE <> 2
+                  AND NZ.BIMDESIGNINFO IS NOT NULL
+                  AND LTRIM(RTRIM(CONVERT(nvarchar(256), NZ.BIMDESIGNINFO))) <> N''
+                  AND CHARINDEX(N'(', NZ.IDX) > 0
+                  AND CHARINDEX(N')', NZ.IDX) > CHARINDEX(N'(', NZ.IDX)
+            ) u
+            WHERE KeyText <> N''
+            GROUP BY KeyText
             ";
         }
 

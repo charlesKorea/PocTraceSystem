@@ -13,6 +13,9 @@ namespace PocTrace.Core.Infrastructure.Data
     /// <summary>S5D SqlQueries 텍스트를 그대로 실행한다. DDW로 재시도하지 않는다.</summary>
     public sealed class S5dGraphQueryProvider : IGraphQueryProvider
     {
+        /// <summary>0은 무제한. Dapper 기본 30초는 S5D 전량 조회에서 실행 제한 시간 초과가 된다.</summary>
+        private const int CommandTimeoutSeconds = 0;
+
         public SchemaKind Kind { get { return SchemaKind.S5d; } }
 
         public async Task<GraphLoadBundle> LoadAsync(IDbConnection connection, string dbName, IProgress<string> progress)
@@ -23,21 +26,31 @@ namespace PocTrace.Core.Infrastructure.Data
                 connection.Open();
 
             progress?.Report("   - Fetching Nodes...");
-            var nodes = (await connection.QueryAsync<NodeInfo>(SqlQueries.GetSelectNodes(dbName)).ConfigureAwait(false)).ToList();
+            var nodes = await QueryStep<NodeInfo>(connection, dbName, "nodes", SqlQueries.GetSelectNodes(dbName)).ConfigureAwait(false);
 
             progress?.Report("   - Fetching POCs...");
-            var pocs = (await connection.QueryAsync<PocData>(SqlQueries.GetSelectPocs(dbName)).ConfigureAwait(false)).ToList();
+            var pocs = await QueryStep<PocData>(connection, dbName, "pocs", SqlQueries.GetSelectPocs(dbName)).ConfigureAwait(false);
+
+            progress?.Report("   - Fetching Nozzle BDI...");
+            var bdiRows = await QueryStep<NozzleBdiRow>(connection, dbName, "nozzle BDI", SqlQueries.GetSelectNozzleBdi()).ConfigureAwait(false);
+            BdiAttachCounts bdi = ApplyNozzleBdi(pocs, bdiRows);
+            Log.Information(
+                "[S5D] {Db} 단계 nozzle BDI 매핑 groupedRows={GroupedRows} keys={Keys} pocsFilled={Filled}",
+                dbName ?? "",
+                bdiRows.Count,
+                bdi.Keys,
+                bdi.Filled);
 
             progress?.Report("   - Fetching Pipes...");
-            var pipes = (await connection.QueryAsync<PipeData>(SqlQueries.GetSelectPipes(dbName)).ConfigureAwait(false)).ToList();
+            var pipes = await QueryStep<PipeData>(connection, dbName, "pipes", SqlQueries.GetSelectPipes(dbName)).ConfigureAwait(false);
             for (int i = 0; i < pipes.Count; i++)
                 pipes[i].EnsureThreeS5dSlots();
 
             progress?.Report("   - Fetching Takeoffs...");
-            var takeoffs = (await connection.QueryAsync<TakeoffData>(SqlQueries.GetSelectTakeoffs(dbName)).ConfigureAwait(false)).ToList();
+            var takeoffs = await QueryStep<TakeoffData>(connection, dbName, "takeoffs", SqlQueries.GetSelectTakeoffs(dbName)).ConfigureAwait(false);
 
             progress?.Report("   - Fetching HookupNumbers...");
-            var dyn = (await connection.QueryAsync<DynamicPropertiesData>(SqlQueries.GetDynamicPropertiesQuery(dbName)).ConfigureAwait(false)).ToList();
+            var dyn = await QueryStep<DynamicPropertiesData>(connection, dbName, "hookup", SqlQueries.GetDynamicPropertiesQuery(dbName)).ConfigureAwait(false);
             LogHookupAudit(dbName, nodes, pocs, pipes, dyn);
 
             return new GraphLoadBundle
@@ -89,6 +102,95 @@ namespace PocTrace.Core.Infrastructure.Data
                 pocInstanceOwner,
                 nodeOwner,
                 unmatched);
+        }
+
+        private static async Task<List<T>> QueryStep<T>(IDbConnection connection, string dbName, string step, string sql)
+        {
+            Log.Information("[S5D] {Db} 단계 {Step} 조회 시작", dbName ?? "", step);
+            try
+            {
+                var rows = (await connection.QueryAsync<T>(
+                    new CommandDefinition(sql, commandTimeout: CommandTimeoutSeconds)).ConfigureAwait(false)).ToList();
+                Log.Information("[S5D] {Db} 단계 {Step} 조회 {Count}행", dbName ?? "", step, rows.Count);
+                return rows;
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException(
+                    "S5D 캐시 단계 " + step + " (" + (dbName ?? "") + ") 조회에 실패했다. " + ex.Message,
+                    ex);
+            }
+        }
+
+        /// <summary>
+        /// KeyText가 POC InstanceId(36자 GUID)이면 BDI를 붙인다.
+        /// SQL이 키마다 MAX를 이미 골랐다. 대소문자만 다른 키가 둘이면 코드 포인트가 더 큰 값을 남긴다.
+        /// </summary>
+        private static BdiAttachCounts ApplyNozzleBdi(IList<PocData> pocs, IList<NozzleBdiRow> rows)
+        {
+            var map = new Dictionary<Guid, string>();
+            if (rows != null)
+            {
+                for (int i = 0; i < rows.Count; i++)
+                {
+                    NozzleBdiRow row = rows[i];
+                    if (row == null || string.IsNullOrWhiteSpace(row.BimDesignInfo))
+                        continue;
+                    ConsiderBdiKey(map, row.KeyText, row.BimDesignInfo.Trim());
+                }
+            }
+
+            int filled = 0;
+            if (pocs != null)
+            {
+                for (int i = 0; i < pocs.Count; i++)
+                {
+                    PocData poc = pocs[i];
+                    if (poc == null)
+                        continue;
+                    string bdi;
+                    if (!map.TryGetValue(poc.InstanceId, out bdi))
+                        continue;
+                    poc.BimDesignInfo = bdi;
+                    filled++;
+                }
+            }
+
+            return new BdiAttachCounts { Keys = map.Count, Filled = filled };
+        }
+
+        private static void ConsiderBdiKey(Dictionary<Guid, string> map, string keyText, string bdi)
+        {
+            Guid id;
+            if (!TryParseSqlGuid(keyText, out id))
+                return;
+            string current;
+            if (!map.TryGetValue(id, out current) || string.CompareOrdinal(bdi, current) > 0)
+                map[id] = bdi;
+        }
+
+        /// <summary>SQL CONVERT(nvarchar(36), uniqueidentifier)와 같은 8-4-4-4-12만 받는다.</summary>
+        private static bool TryParseSqlGuid(string keyText, out Guid id)
+        {
+            id = Guid.Empty;
+            if (string.IsNullOrWhiteSpace(keyText))
+                return false;
+            string text = keyText.Trim();
+            if (text.Length != 36)
+                return false;
+            return Guid.TryParseExact(text, "D", out id) && id != Guid.Empty;
+        }
+
+        private struct BdiAttachCounts
+        {
+            public int Keys;
+            public int Filled;
+        }
+
+        private sealed class NozzleBdiRow
+        {
+            public string KeyText { get; set; }
+            public string BimDesignInfo { get; set; }
         }
     }
 }

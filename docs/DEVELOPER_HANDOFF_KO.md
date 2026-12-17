@@ -151,6 +151,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 - DDW 전체 설비 일배치, Water/MainLine, Takeoff, 남은 SVDI 조회.
 - 캐시 v16 문자열 사전·presence bit·3슬롯 압축 미구현.
 - **Spare / GraphCache v16**: 코드 반영. **SVDI에서 Admin DDW Cache(v16) 재생성·Hitmap/Matching 스모크 미검증**. 혁신 4·5·6 미완. `NozzleStartResolver` 금지.
+- **Admin S5D full sync 시간 초과**: POC 행마다 돌던 `W5D_NOZZLEDATA` 상관 서브쿼리를 `GetSelectNozzleBdi` 1회 조회로 바꿨다. S5D 조회 `CommandTimeout=0`, 실패 로그에 단계 이름. **SVDI에서 full sync·Cache Only 재실행과 Matching BDI 미검증.**
 
 ## 다음 작업 우선순위
 

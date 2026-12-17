@@ -7,7 +7,7 @@
 | 기능 | Line | 비고 |
 |------|------|------|
 | **Hitmap** | **`x2_m`만** | Space·SPARE BDI 밀도. S5D 미사용. |
-| **Nozzle Matching** | **x1 / x2 / x2_2 / x2_m** | GraphCache 유지. S5D는 Admin POC SQL에 `W5D_NOZZLEDATA.BIMDESIGNINFO` 로드 후 Cache 재생성. |
+| **Nozzle Matching** | **x1 / x2 / x2_2 / x2_m** | GraphCache 유지. S5D는 `W5D_NOZZLEDATA`를 한 번 읽어 POC에 BDI를 붙인 뒤 Cache 재생성. |
 | GraphCache | Matching **v16+** BDI, Hitmap **spaces** | 기존 full GraphCache. 온디맨드 라이트 캐시 없음. |
 
 - `NozzleStartResolver` 재사용 금지.
@@ -64,7 +64,8 @@
 
 ## S5D Admin SQL
 
-- `SqlQueries.GetSelectPocs`: `WEBDB.WEBDEV5D.W5D_NOZZLEDATA.BIMDESIGNINFO` → `PocData.BimDesignInfo`.
+- `SqlQueries.GetSelectNozzleBdi`: `WEBDB.WEBDEV5D.W5D_NOZZLEDATA`를 한 번 읽는다. `S5dGraphQueryProvider`가 `COMPONENT_BIMID` 또는 `IDX` 괄호 안 36자 GUID를 POC `InstanceId`에 붙여 `PocData.BimDesignInfo`에 넣는다. POC SELECT 안의 상관 서브쿼리는 쓰지 않는다.
+- S5D 그래프·설비·BIM Group·Template 조회는 `CommandTimeout=0`이다. 실패 로그의 단계 이름은 nodes, pocs, nozzle BDI, pipes, takeoffs, hookup, equipment다.
 - Cache Only 재실행 후 Matching에서 BDI 사용. 조인 키(COMPONENT_BIMID/IDX)는 현장 스키마에 따라 조정 가능.
 
 ## 운영

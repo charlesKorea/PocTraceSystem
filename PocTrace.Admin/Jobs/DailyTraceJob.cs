@@ -229,7 +229,10 @@ namespace PocTrace.Admin.Jobs
                     using (IDbConnection conn = new SqlConnection(connString))
                     {
                         string query = SqlQueries.GetSelectAllEquipments(dbName);
-                        allEquips = (await conn.QueryAsync<EquipmentInfo>(query)).ToList();
+                        Log.Information("[S5D] {Db} 단계 equipment 조회 시작", dbName);
+                        allEquips = (await conn.QueryAsync<EquipmentInfo>(
+                            new CommandDefinition(query, commandTimeout: 0)).ConfigureAwait(false)).ToList();
+                        Log.Information("[S5D] {Db} 단계 equipment 조회 {Count}행", dbName, allEquips.Count);
                     }
                     AdminJobProgress.Report("설비 Query 완료", dbBase + (int)(dbSpan * 0.22),
                         $"count={allEquips.Count}", sw.Elapsed, dbName);
@@ -960,7 +963,9 @@ namespace PocTrace.Admin.Jobs
                 List<BimGroupRecord> records;
                 using (IDbConnection conn = new SqlConnection(connString))
                 {
-                    var rows = await conn.QueryAsync<BimGroupRecord>(SqlQueries.GetSelectBimGroups(dbName))
+                    Log.Information("[S5D] {Db} 단계 bim group 조회 시작", dbName);
+                    var rows = await conn.QueryAsync<BimGroupRecord>(
+                        new CommandDefinition(SqlQueries.GetSelectBimGroups(dbName), commandTimeout: 0))
                         .ConfigureAwait(false);
                     records = rows?.ToList() ?? new List<BimGroupRecord>();
                 }
@@ -986,7 +991,9 @@ namespace PocTrace.Admin.Jobs
                 List<NodeInfo> nodes;
                 using (IDbConnection conn = new SqlConnection(connString))
                 {
-                    var rows = await conn.QueryAsync<NodeInfo>(SqlQueries.GetSelectTemplateEquipments(dbName))
+                    Log.Information("[S5D] {Db} 단계 template equipment 조회 시작", dbName);
+                    var rows = await conn.QueryAsync<NodeInfo>(
+                        new CommandDefinition(SqlQueries.GetSelectTemplateEquipments(dbName), commandTimeout: 0))
                         .ConfigureAwait(false);
                     nodes = rows?.ToList() ?? new List<NodeInfo>();
                 }
