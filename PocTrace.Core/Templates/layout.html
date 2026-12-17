@@ -34,6 +34,10 @@
             else if (LANGS[readStore('poc_lang')]) lang = readStore('poc_lang');
             if (query.theme === 'dark' || query.theme === 'light') theme = query.theme;
             else if (readStore('poc_theme') === 'dark') theme = 'dark';
+            var admin = false;
+            if (query.admin === '0') writeStore('poc_admin', '0');
+            else if (query.admin === '1') { writeStore('poc_admin', '1'); admin = true; }
+            else admin = readStore('poc_admin') === '1';
             storageOk = writeStore('poc_lang', lang) && writeStore('poc_theme', theme);
             if (storageOk) {
                 try {
@@ -47,6 +51,7 @@
             document.documentElement.setAttribute('data-lang', lang);
             document.documentElement.setAttribute('data-theme', theme);
             document.documentElement.setAttribute('data-bs-theme', theme);
+            if (admin) document.documentElement.setAttribute('data-admin', '1');
             window.PocTracePrefs = {
                 storageOk: storageOk,
                 getLang: function () { return lang; },
@@ -101,10 +106,10 @@
                 <li>
                     <a class="nav-link {{ACTIVE_SUMMARY}}" href="index.html" data-i18n="nav_summary">Summary</a>
                 </li>
-                <li>
+                <li class="admin-only">
                     <a class="nav-link {{ACTIVE_RULES}}" href="rules.html" data-i18n="nav_rules">Check Rules</a>
                 </li>
-                <li>
+                <li class="admin-only">
                     <a class="nav-link {{ACTIVE_PROGRESS}}" href="progress.html" data-i18n="nav_progress">Design Progress</a>
                 </li>
             </ul>

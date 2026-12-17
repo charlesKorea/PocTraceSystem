@@ -217,12 +217,11 @@ PT.initDetailCharts = function(dto, history) {
     // A. Error Type Pie (Left)
     // ----------------------------
     initPieChart('pieChartError', dto.ErrorStats, 'No Error');
-    PT.renderTopErrorTrend(dto.ErrorStats, history || []);
+    PT.renderTopErrorTrend(dto.ErrorStats, history || [], 'month');
 
-    // ----------------------------
-    // C. [New] Hookup Validation Pie Chart
-    // ----------------------------
-    if (dto.HookupStats && dto.HookupStats.TotalObjects > 0) {
+    // H/U No 검증 차트는 #pieChartHookup 이 보고서에 있을 때만 그린다. 기본 화면에서는 주석으로 빠져 있다.
+    const hookupDom = document.getElementById('pieChartHookup');
+    if (hookupDom && dto.HookupStats && dto.HookupStats.TotalObjects > 0) {
         const hookupData = [
             { value: dto.HookupStats.OK || 0, name: 'OK' },
             { value: dto.HookupStats.MISSING || 0, name: 'MISSING' },
@@ -232,7 +231,7 @@ PT.initDetailCharts = function(dto, history) {
         ].filter(d => d.value > 0);
         
         if (hookupData.length > 0) {
-            const hookupChart = echarts.init(document.getElementById('pieChartHookup'));
+            const hookupChart = echarts.init(hookupDom);
             PT.state.charts.push(hookupChart);
             hookupChart.setOption({
                 tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
@@ -257,9 +256,8 @@ PT.initDetailCharts = function(dto, history) {
                 }]
             });
         }
-    } else {
-        // Hookup 데이터가 없으면 빈 차트 또는 메시지
-        const hookupChart = echarts.init(document.getElementById('pieChartHookup'));
+    } else if (hookupDom) {
+        const hookupChart = echarts.init(hookupDom);
         PT.state.charts.push(hookupChart);
         hookupChart.setOption({
             title: { text: 'No Hookup Data', left: 'center', top: 'center', textStyle: { color: '#999' } },
@@ -533,9 +531,11 @@ PT.formatCompactCount = function (value) {
     return PT.formatNum(compact).replace(/\.0$/, '') + 'k';
 };
 
-PT.renderTopErrorTrend = function(errorStats, history) {
+PT.renderTopErrorTrend = function(errorStats, history, range) {
     const dom = document.getElementById('errorTopTrend');
     if (!dom) return;
+    range = range === 'week' ? 'week' : 'month';
+    PT.state.errorTopArgs = { errorStats: errorStats, history: history || [], range: range };
     const current = PT.normalizeErrorStats(errorStats);
     const ranked = Object.keys(current).map(function (name) {
         return { name: name, value: current[name] };
@@ -550,16 +550,19 @@ PT.renderTopErrorTrend = function(errorStats, history) {
     if (datedRows.length) {
         const latestTime = Math.max.apply(null, datedRows.map(function (item) { return item.time; }));
         const latestDate = new Date(latestTime);
-        const oneMonthAgo = new Date(latestTime);
-        const latestDay = latestDate.getDate();
-        oneMonthAgo.setDate(1);
-        oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
-        const lastDay = new Date(
-            oneMonthAgo.getFullYear(),
-            oneMonthAgo.getMonth() + 1,
-            0).getDate();
-        oneMonthAgo.setDate(Math.min(latestDay, lastDay));
-        rows = datedRows.filter(function (item) { return item.time >= oneMonthAgo.getTime(); })
+        const from = new Date(latestTime);
+        if (range === 'week') {
+            from.setHours(0, 0, 0, 0);
+            from.setDate(from.getDate() - 6);
+        } else {
+            const latestDay = latestDate.getDate();
+            from.setDate(1);
+            from.setMonth(from.getMonth() - 1);
+            const lastDay = new Date(from.getFullYear(), from.getMonth() + 1, 0).getDate();
+            from.setDate(Math.min(latestDay, lastDay));
+            from.setHours(0, 0, 0, 0);
+        }
+        rows = datedRows.filter(function (item) { return item.time >= from.getTime(); })
           .map(function (item) { return item.row; });
     }
     if (!rows.length) rows = [{ Date: 'today', ErrorTypeStats: current }];

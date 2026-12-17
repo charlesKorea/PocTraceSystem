@@ -93,10 +93,12 @@ PT.mountCommandBar = function() {
 
     function baseItems() {
         const list = [
-            { group: t('cmdk_pages'), label: t('nav_summary'), href: 'index.html' },
-            { group: t('cmdk_pages'), label: t('nav_rules'), href: 'rules.html' },
-            { group: t('cmdk_pages'), label: t('nav_progress'), href: 'progress.html' }
+            { group: t('cmdk_pages'), label: t('nav_summary'), href: 'index.html' }
         ];
+        if (document.documentElement.getAttribute('data-admin') === '1') {
+            list.push({ group: t('cmdk_pages'), label: t('nav_rules'), href: 'rules.html' });
+            list.push({ group: t('cmdk_pages'), label: t('nav_progress'), href: 'progress.html' });
+        }
         $('#line-nav a').each(function() {
             list.push({
                 group: t('cmdk_lines'),

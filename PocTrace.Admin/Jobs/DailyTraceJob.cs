@@ -34,6 +34,8 @@ namespace PocTrace.Admin.Jobs
     {
         /// <summary>Quartz JobDataMap: Mode = "Full" | "CacheOnly"</summary>
         public const string JobDataModeKey = "Mode";
+        /// <summary>쉼표로 구분한 캐시 키. 비어 있으면 TargetDatabases와 x2_m 전부.</summary>
+        public const string JobDataLinesKey = "Lines";
         public const string ModeFull = "Full";
         public const string ModeCacheOnly = "CacheOnly";
         public const string ModeDdwCache = "DdwCache";
@@ -102,9 +104,7 @@ namespace PocTrace.Admin.Jobs
                     }
                 }
 
-                var targetDbs = GlobalConfig.TargetDatabases;
-                if (targetDbs == null || targetDbs.Length == 0)
-                    throw new Exception("TargetDatabases가 비어 있습니다.");
+                var targetDbs = ResolveJobLines(context);
 
                 if (string.Equals(mode, ModeDdwCache, StringComparison.OrdinalIgnoreCase))
                 {
@@ -145,11 +145,6 @@ namespace PocTrace.Admin.Jobs
                 // ==========================================
                 foreach (var dbName in targetDbs)
                 {
-                    if (DdwLine.IsCacheKey(dbName))
-                    {
-                        Log.Information("[DailyTraceJob] {Db} 는 DDW Cache 버튼이 monami를 읽어 쓴다. S5D 조회는 건너뛴다.", dbName);
-                        continue;
-                    }
                     GraphCacheManager manager = null;
                     int dbBase = 0;
                     int dbSpan = 100;
@@ -158,6 +153,10 @@ namespace PocTrace.Admin.Jobs
                     List<PipeData> pipes = null;
                     List<TakeoffData> takeoffs = null;
                     List<DynamicPropertiesData> dynamicProperties = null;
+                    List<SpaceZone> spaces = null;
+                    List<UtilityCompatiblePair> utCompat = null;
+                    List<EquipmentInfo> ddwEquips = null;
+                    bool ddwLine = DdwLine.IsCacheKey(dbName);
                     try
                     {
                     dbIndex++;
@@ -175,32 +174,40 @@ namespace PocTrace.Admin.Jobs
                     List<EquipmentInfo> allEquips;
                     using (IDbConnection conn = new SqlConnection(connString))
                     {
-                        var bundle = await GraphQueryProviders.CreateFromConfig()
-                            .LoadAsync(conn, dbName, null)
-                            .ConfigureAwait(false);
+                        var bundle = await LoadGraphAsync(conn, dbName).ConfigureAwait(false);
                         nodes = bundle.Nodes;
                         pocs = bundle.Pocs;
                         pipes = bundle.Pipes;
                         takeoffs = bundle.Takeoffs;
                         dynamicProperties = bundle.HookupNumbers;
+                        if (ddwLine)
+                        {
+                            spaces = bundle.Spaces;
+                            utCompat = bundle.UtilityCompatible;
+                            ddwEquips = SelectDdwDailyEquipments(nodes);
+                        }
 
                         BimIdDiagnostics.AnalyzeAndLog("AdminDbLoad", dbName, CacheConstants.CurrentVersion, nodes);
                     }
 
                     // B. Binary Cache 저장 (Admin 전용 기능)
-                    binaryRepo.SaveToCache(dbName, nodes, pocs, pipes, takeoffs, dynamicProperties);
+                    binaryRepo.SaveToCache(dbName, nodes, pocs, pipes, takeoffs, dynamicProperties, spaces, utCompat);
                     Log.Information($"[{dbName}] Binary Cache Saved within {sw.Elapsed.TotalMilliseconds} msec");
                     AdminJobProgress.Report("Binary Cache 저장", dbBase + (int)(dbSpan * 0.12),
                         $"nodes={nodes.Count}, pocs={pocs.Count}", sw.Elapsed, dbName);
                     sw.Restart();
 
                     // B2. Group(BIM) sidecar 캐시 (GraphCache와 실패 격리)
-                    await SaveBimGroupCacheSafeAsync(connString, dbName).ConfigureAwait(false);
+                    if (ddwLine)
+                        await SaveDdwBimGroupsFromConnectionAsync(connString).ConfigureAwait(false);
+                    else
+                        await SaveBimGroupCacheSafeAsync(connString, dbName).ConfigureAwait(false);
                     AdminJobProgress.Report("Group Cache", dbBase + (int)(dbSpan * 0.14), dbName, sw.Elapsed, dbName);
                     sw.Restart();
 
-                    // B3. 철거 전용 3-% Template Equipment sidecar
-                    await SaveTemplateEquipmentCacheSafeAsync(connString, dbName).ConfigureAwait(false);
+                    // B3. 철거 전용 3-% Template Equipment sidecar. X2-M은 S5D ObjectInstanceLog가 아니다.
+                    if (!ddwLine)
+                        await SaveTemplateEquipmentCacheSafeAsync(connString, dbName).ConfigureAwait(false);
                     AdminJobProgress.Report("TemplateEqp Cache", dbBase + (int)(dbSpan * 0.15), dbName, sw.Elapsed, dbName);
                     sw.Restart();
 
@@ -226,13 +233,21 @@ namespace PocTrace.Admin.Jobs
 
                     // E. 전체 설비 목록 조회
                     AdminJobProgress.Report("설비 Query", dbBase + (int)(dbSpan * 0.18), dbName, null, dbName);
-                    using (IDbConnection conn = new SqlConnection(connString))
+                    if (ddwEquips != null)
                     {
-                        string query = SqlQueries.GetSelectAllEquipments(dbName);
-                        Log.Information("[S5D] {Db} 단계 equipment 조회 시작", dbName);
-                        allEquips = (await conn.QueryAsync<EquipmentInfo>(
-                            new CommandDefinition(query, commandTimeout: 0)).ConfigureAwait(false)).ToList();
-                        Log.Information("[S5D] {Db} 단계 equipment 조회 {Count}행", dbName, allEquips.Count);
+                        allEquips = ddwEquips;
+                        Log.Information("[DDW] {Db} 단계 equipment {Count}행 (Sub1 1- 또는 6-)", dbName, allEquips.Count);
+                    }
+                    else
+                    {
+                        using (IDbConnection conn = new SqlConnection(connString))
+                        {
+                            string query = SqlQueries.GetSelectAllEquipments(dbName);
+                            Log.Information("[S5D] {Db} 단계 equipment 조회 시작", dbName);
+                            allEquips = (await conn.QueryAsync<EquipmentInfo>(
+                                new CommandDefinition(query, commandTimeout: 0)).ConfigureAwait(false)).ToList();
+                            Log.Information("[S5D] {Db} 단계 equipment 조회 {Count}행", dbName, allEquips.Count);
+                        }
                     }
                     AdminJobProgress.Report("설비 Query 완료", dbBase + (int)(dbSpan * 0.22),
                         $"count={allEquips.Count}", sw.Elapsed, dbName);
@@ -794,6 +809,146 @@ namespace PocTrace.Admin.Jobs
             }
         }
 
+        /// <summary>TargetDatabases에 x2_m이 없어도 스케줄 목록 끝에 넣는다. 표시 이름은 X2-M.</summary>
+        public static string[] ScheduledLineKeys()
+        {
+            var configured = GlobalConfig.TargetDatabases;
+            if (configured == null || configured.Length == 0)
+                throw new Exception("TargetDatabases가 비어 있습니다.");
+            var list = new List<string>();
+            for (int i = 0; i < configured.Length; i++)
+            {
+                string key = (configured[i] ?? "").Trim();
+                if (key.Length == 0)
+                    continue;
+                bool exists = false;
+                for (int j = 0; j < list.Count; j++)
+                {
+                    if (string.Equals(list[j], key, StringComparison.OrdinalIgnoreCase))
+                    {
+                        exists = true;
+                        break;
+                    }
+                }
+                if (!exists)
+                    list.Add(key);
+            }
+            if (list.Count == 0)
+                throw new Exception("TargetDatabases가 비어 있습니다.");
+            bool hasDdw = false;
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (DdwLine.IsCacheKey(list[i]))
+                {
+                    hasDdw = true;
+                    break;
+                }
+            }
+            if (!hasDdw)
+                list.Add(DdwLine.CacheKey);
+            return list.ToArray();
+        }
+
+        private static string[] ResolveJobLines(IJobExecutionContext context)
+        {
+            var allowed = ScheduledLineKeys();
+            string raw = context?.JobDetail?.JobDataMap?.GetString(JobDataLinesKey);
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                Log.Information("[DailyTraceJob] lines={Lines}", string.Join(",", allowed));
+                return allowed;
+            }
+
+            var picked = new List<string>();
+            string[] parts = raw.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string key = parts[i].Trim();
+                string match = null;
+                for (int j = 0; j < allowed.Length; j++)
+                {
+                    if (string.Equals(allowed[j], key, StringComparison.OrdinalIgnoreCase))
+                    {
+                        match = allowed[j];
+                        break;
+                    }
+                }
+                if (match == null)
+                {
+                    Log.Warning("[DailyTraceJob] 목록에 없는 라인은 건너뛴다: {Line}", key);
+                    continue;
+                }
+                bool exists = false;
+                for (int j = 0; j < picked.Count; j++)
+                {
+                    if (string.Equals(picked[j], match, StringComparison.OrdinalIgnoreCase))
+                    {
+                        exists = true;
+                        break;
+                    }
+                }
+                if (!exists)
+                    picked.Add(match);
+            }
+            if (picked.Count == 0)
+                throw new Exception("선택한 라인이 없습니다.");
+            Log.Information("[DailyTraceJob] lines={Lines}", string.Join(",", picked));
+            return picked.ToArray();
+        }
+
+        private static async Task<GraphLoadBundle> LoadGraphAsync(IDbConnection conn, string dbName)
+        {
+            if (DdwLine.IsCacheKey(dbName))
+            {
+                Log.Information("[DDW] {Db} 조회 시작 prefix={Prefix}", dbName, DdwLine.CatalogPrefix());
+                var provider = new DdwGraphQueryProvider(SchemaKind.TbStar);
+                return await provider.LoadFromPrefixAsync(conn, DdwLine.CatalogPrefix(), null).ConfigureAwait(false);
+            }
+            return await GraphQueryProviders.CreateFromConfig().LoadAsync(conn, dbName, null).ConfigureAwait(false);
+        }
+
+        /// <summary>S5D 일배치와 같이 Sub1이 1- 또는 6- 인 설비만 추적한다.</summary>
+        private static List<EquipmentInfo> SelectDdwDailyEquipments(IList<NodeInfo> nodes)
+        {
+            var list = new List<EquipmentInfo>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (nodes == null)
+                return list;
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                NodeInfo node = nodes[i];
+                if (node == null || node.Type != NodeType.Equipment)
+                    continue;
+                string tag = (node.Tag ?? "").Trim();
+                if (tag.Length == 0)
+                    continue;
+                string sub = node.Sub1Name ?? "";
+                if (!sub.StartsWith("1-", StringComparison.OrdinalIgnoreCase)
+                    && !sub.StartsWith("6-", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                string code = node.ConstructionCode ?? "";
+                if (code.IndexOf("Delete", StringComparison.OrdinalIgnoreCase) >= 0)
+                    continue;
+                if (!seen.Add(tag))
+                    continue;
+                list.Add(new EquipmentInfo { Tag = tag, ConstructionCode = code });
+            }
+            list.Sort(delegate (EquipmentInfo a, EquipmentInfo b)
+            {
+                return string.Compare(a.Tag, b.Tag, StringComparison.OrdinalIgnoreCase);
+            });
+            return list;
+        }
+
+        private static async Task SaveDdwBimGroupsFromConnectionAsync(string connString)
+        {
+            using (var conn = new SqlConnection(connString))
+            {
+                await conn.OpenAsync().ConfigureAwait(false);
+                await SaveDdwBimGroupsAsync(conn, DdwLine.CatalogPrefix()).ConfigureAwait(false);
+            }
+        }
+
         /// <summary>
         /// monami를 읽어 GraphCache_x2_m 과 BimGroupCache_x2_m 만 쓴다.
         /// 그래프 SQL은 DdwSql.ReviewScript 의 09~13, 그룹 트리는 14와 같다.
@@ -847,11 +1002,6 @@ namespace PocTrace.Admin.Jobs
 
             foreach (var dbName in targetDbs)
             {
-                if (DdwLine.IsCacheKey(dbName))
-                {
-                    Log.Information("[CacheOnly] {Db} 는 DDW Cache 버튼이 쓴다. S5D 캐시 갱신에서 뺀다.", dbName);
-                    continue;
-                }
                 dbIndex++;
                 int pctBase = ((dbIndex - 1) * 100) / dbCount;
                 int pctSpan = 100 / dbCount;
@@ -868,18 +1018,24 @@ namespace PocTrace.Admin.Jobs
                 AdminJobProgress.Report("DB Query (Graph)", pctBase + pctSpan / 4, dbName, null, dbName);
                 Log.Information("[CacheOnly] {Db} — loading graph from DB...", dbName);
 
+                List<SpaceZone> spaces = null;
+                List<UtilityCompatiblePair> utCompat = null;
+                bool ddwLine = DdwLine.IsCacheKey(dbName);
                 using (IDbConnection conn = new SqlConnection(connString))
                 {
                     try
                     {
-                        var bundle = await GraphQueryProviders.CreateFromConfig()
-                            .LoadAsync(conn, dbName, null)
-                            .ConfigureAwait(false);
+                        var bundle = await LoadGraphAsync(conn, dbName).ConfigureAwait(false);
                         nodes = bundle.Nodes;
                         pocs = bundle.Pocs;
                         pipes = bundle.Pipes;
                         takeoffs = bundle.Takeoffs;
                         dynamicProperties = bundle.HookupNumbers;
+                        if (ddwLine)
+                        {
+                            spaces = bundle.Spaces;
+                            utCompat = bundle.UtilityCompatible;
+                        }
 
                         BimIdDiagnostics.AnalyzeAndLog("CacheOnly", dbName, CacheConstants.CurrentVersion, nodes);
                     }
@@ -896,10 +1052,15 @@ namespace PocTrace.Admin.Jobs
                 sw.Restart();
 
                 AdminJobProgress.Report("Binary Cache 저장", pctBase + (pctSpan * 3 / 4), dbName, null, dbName);
-                binaryRepo.SaveToCache(dbName, nodes, pocs, pipes, takeoffs, dynamicProperties);
+                binaryRepo.SaveToCache(dbName, nodes, pocs, pipes, takeoffs, dynamicProperties, spaces, utCompat);
 
-                await SaveBimGroupCacheSafeAsync(connString, dbName).ConfigureAwait(false);
-                await SaveTemplateEquipmentCacheSafeAsync(connString, dbName).ConfigureAwait(false);
+                if (ddwLine)
+                    await SaveDdwBimGroupsFromConnectionAsync(connString).ConfigureAwait(false);
+                else
+                {
+                    await SaveBimGroupCacheSafeAsync(connString, dbName).ConfigureAwait(false);
+                    await SaveTemplateEquipmentCacheSafeAsync(connString, dbName).ConfigureAwait(false);
+                }
 
                 Log.Information("[CacheOnly] {Db} saved — {Ms} ms", dbName, sw.ElapsedMilliseconds);
                 AdminJobProgress.Report("Binary Cache 저장 완료", pctBase + pctSpan,

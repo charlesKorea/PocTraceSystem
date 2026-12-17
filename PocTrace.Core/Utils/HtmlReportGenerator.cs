@@ -264,7 +264,7 @@ namespace PocTrace.Core.Utils
       string activeKey = dbName.ToUpperInvariant().Replace('-', '_');
 
       string html = layoutContent.Replace("{{DATA_SCRIPT}}", DataScriptTag($"data_{dbName}.js"));
-      html = html.Replace("{{TITLE}}", $"M-Link : Report [{dbName}]");
+      html = html.Replace("{{TITLE}}", "M-Link : Report [" + LineNames.Display(dbName) + "]");
       html = html.Replace($"{{{{ACTIVE_{activeKey}}}}}", "active");
       html = CleanTokens(html);
 
@@ -478,7 +478,7 @@ namespace PocTrace.Core.Utils
       string layoutContent = GetLayoutContent();
       string activeKey = dbName.ToUpperInvariant().Replace('-', '_');
       string html = layoutContent.Replace("{{DATA_SCRIPT}}", DataScriptTag($"data_progress_{dbName}.js"));
-      html = html.Replace("{{TITLE}}", $"M-Link : Design Progress [{dbName}]");
+      html = html.Replace("{{TITLE}}", "M-Link : Design Progress [" + LineNames.Display(dbName) + "]");
       html = html.Replace("{{ACTIVE_PROGRESS}}", "active");
       html = html.Replace($"{{{{ACTIVE_{activeKey}}}}}", "");
       html = CleanTokens(html);

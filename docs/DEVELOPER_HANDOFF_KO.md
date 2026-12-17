@@ -152,6 +152,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 - 캐시 v16 문자열 사전·presence bit·3슬롯 압축 미구현.
 - **Spare / GraphCache v16**: 코드 반영. **SVDI에서 Admin DDW Cache(v16) 재생성·Hitmap/Matching 스모크 미검증**. 혁신 4·5·6 미완. `NozzleStartResolver` 금지.
 - **Admin S5D full sync 시간 초과**: POC 행마다 돌던 `W5D_NOZZLEDATA` 상관 서브쿼리를 `GetSelectNozzleBdi` 1회 조회로 바꿨다. S5D 조회 `CommandTimeout=0`, 실패 로그에 단계 이름. **SVDI에서 full sync·Cache Only 재실행과 Matching BDI 미검증.**
+- **X2-M 일배치**: Start(02:00)·Run Full은 `TargetDatabases`와 `x2_m`을 돌린다. `x2_m`은 monami(DDW)로 읽고 캐시 키는 `x2_m`, 보고서 표시는 **X2-M**. Cache Only는 라인 선택. 일일 보고서 검수 규칙·설계 진척은 `?admin=1` 브라우저만. 라인 보고서의 H/U No 검증은 주석, 그 칸은 상위 2개 오류 추이(최근 1주/1개월). **SVDI 스케줄·index.html 미검증.** C레벨 배치 아이디어는 `docs/CLEVEL_REPORT_UI_IDEAS_KO.md`.
 
 ## 다음 작업 우선순위
 

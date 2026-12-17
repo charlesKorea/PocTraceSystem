@@ -54,7 +54,13 @@ $(document).ready(function () {
     });
 
     const PT = window.PocTrace || {};
-    if (typeof IS_RULES_PAGE !== 'undefined' && IS_RULES_PAGE === true && typeof PT.renderRulesPage === 'function') {
+    const reportAdmin = document.documentElement.getAttribute('data-admin') === '1';
+    if (!reportAdmin && (
+        (typeof IS_RULES_PAGE !== 'undefined' && IS_RULES_PAGE === true) ||
+        (typeof IS_PROGRESS_PAGE !== 'undefined' && IS_PROGRESS_PAGE === true)
+    )) {
+        $('#main-container').html('<div class="chart-container-wrapper"><h3 class="fw-bold">' + T('admin_only_page') + '</h3></div>');
+    } else if (typeof IS_RULES_PAGE !== 'undefined' && IS_RULES_PAGE === true && typeof PT.renderRulesPage === 'function') {
         PT.renderRulesPage(
             typeof RULES_CATALOG !== 'undefined' ? RULES_CATALOG : [],
             typeof RULES_HISTORY !== 'undefined' ? RULES_HISTORY : [],
@@ -90,6 +96,13 @@ $(document).ready(function () {
     });
     $(document).on('click', '#comp-trend-buttons .btn', function() {
         PT.updateSummaryTrend($(this).data('mode'));
+    });
+    $(document).on('click', '#error-top-range .btn', function() {
+        $('#error-top-range .btn').removeClass('active');
+        $(this).addClass('active');
+        const args = PT.state.errorTopArgs || {};
+        if (typeof PT.renderTopErrorTrend === 'function')
+            PT.renderTopErrorTrend(args.errorStats, args.history, $(this).data('range'));
     });
 });
 
@@ -310,25 +323,28 @@ function renderDetailPage(dto, meta, history) {
         </div>
 
                         <div class="row mb-4">
-            <div class="col-md-6">
+            <div class="col-md-5">
                 <div class="chart-container-wrapper">
                     <h5 class="fw-bold">${T('chart_error')}</h5>
                     <div id="pieChartError" class="chart-body"></div>
                 </div>
             </div>
-            <div class="col-md-6">
+            <div class="col-md-7">
                 <div class="chart-container-wrapper">
+                    <!--
+                    H/U No 검증 공간. 상위 2개 오류 추이가 이 칸을 쓴다.
                     <h5 class="fw-bold"><i class="bi bi-check-circle"></i> ${T('label_hu_validation')}</h5>
                     <div id="pieChartHookup" class="chart-body"></div>
-                </div>
-            </div>
-        </div>
-        <div class="row mb-4">
-            <div class="col-12">
-                <div class="chart-container-wrapper">
-                    <h5 class="fw-bold">${T('chart_error_top')}</h5>
+                    -->
+                    <div class="d-flex justify-content-between align-items-start mb-2 flex-wrap gap-2">
+                        <h5 class="fw-bold mb-0">${T('chart_error_top')}</h5>
+                        <div class="btn-group" role="group" id="error-top-range">
+                            <button type="button" class="btn btn-outline-secondary btn-sm" data-range="week" data-i18n="chart_error_range_week">${T('chart_error_range_week')}</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm active" data-range="month" data-i18n="chart_error_range_month">${T('chart_error_range_month')}</button>
+                        </div>
+                    </div>
                     <p class="text-muted small mb-1" id="errorTopHint"></p>
-                    <div id="errorTopTrend" class="chart-body"></div>
+                    <div id="errorTopTrend" class="chart-body-trend"></div>
                 </div>
             </div>
         </div>

@@ -52,6 +52,7 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="LineSelectDialog.cs" />
     <Compile Include="Jobs\ReportModel.cs" />
     <Compile Include="SlpmSettingsForm.cs" />
     <Compile Include="MainForm.cs">

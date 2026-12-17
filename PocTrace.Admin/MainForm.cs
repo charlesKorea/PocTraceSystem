@@ -146,7 +146,7 @@ namespace PocTrace.Admin
 
                 await _scheduler.ScheduleJob(job, trigger).ConfigureAwait(true);
 
-                Log("Scheduler started. Next run at 02:00 AM (Full batch).");
+                Log("Scheduler started. Next run at 02:00 AM (Full batch, X2-M 포함).");
 
             }
 
@@ -168,7 +168,7 @@ namespace PocTrace.Admin
 
         {
 
-            await TriggerJobAsync(DailyTraceJob.ModeFull, "ManualJob").ConfigureAwait(true);
+            await TriggerJobAsync(DailyTraceJob.ModeFull, "ManualJob", null).ConfigureAwait(true);
 
         }
 
@@ -178,7 +178,24 @@ namespace PocTrace.Admin
 
         {
 
-            await TriggerJobAsync(DailyTraceJob.ModeCacheOnly, "CacheOnlyJob").ConfigureAwait(true);
+            string[] lines;
+            try
+            {
+                lines = LineSelectDialog.Pick(this, DailyTraceJob.ScheduledLineKeys());
+            }
+            catch (Exception ex)
+            {
+                Log("라인 목록을 열지 못했습니다: " + ex.Message);
+                return;
+            }
+            if (lines == null)
+                return;
+            if (lines.Length == 0)
+            {
+                Log("캐시할 라인을 선택하지 않았습니다.");
+                return;
+            }
+            await TriggerJobAsync(DailyTraceJob.ModeCacheOnly, "CacheOnlyJob", string.Join(",", lines)).ConfigureAwait(true);
 
         }
 
@@ -196,13 +213,13 @@ namespace PocTrace.Admin
 
         {
 
-            await TriggerJobAsync(DailyTraceJob.ModeDdwCache, "DdwCacheJob").ConfigureAwait(true);
+            await TriggerJobAsync(DailyTraceJob.ModeDdwCache, "DdwCacheJob", null).ConfigureAwait(true);
 
         }
 
 
 
-        private async Task TriggerJobAsync(string mode, string jobKey)
+        private async Task TriggerJobAsync(string mode, string jobKey, string lines)
 
         {
 
@@ -230,15 +247,16 @@ namespace PocTrace.Admin
 
             SetJobRunning(true);
 
+            string lineNote = string.IsNullOrWhiteSpace(lines) ? "전 라인(X2-M 포함)" : lines;
             Log(mode == DailyTraceJob.ModeDdwCache
 
                 ? "DDW cache job triggered (monami → GraphCache_x2_m)..."
 
                 : mode == DailyTraceJob.ModeCacheOnly
 
-                ? "Cache-only job triggered (DB → BinaryCache, no trace/excel/html)..."
+                ? "Cache-only job triggered (" + lineNote + ")..."
 
-                : "Full batch job triggered...");
+                : "Full batch job triggered (" + lineNote + ")...");
 
 
 
@@ -246,13 +264,14 @@ namespace PocTrace.Admin
 
             {
 
-                IJobDetail job = JobBuilder.Create<DailyTraceJob>()
+                var jobBuilder = JobBuilder.Create<DailyTraceJob>()
 
                     .WithIdentity(jobKey + DateTime.Now.Ticks, "Group1")
 
-                    .UsingJobData(DailyTraceJob.JobDataModeKey, mode)
-
-                    .Build();
+                    .UsingJobData(DailyTraceJob.JobDataModeKey, mode);
+                if (!string.IsNullOrWhiteSpace(lines))
+                    jobBuilder = jobBuilder.UsingJobData(DailyTraceJob.JobDataLinesKey, lines);
+                IJobDetail job = jobBuilder.Build();
 
 
 
