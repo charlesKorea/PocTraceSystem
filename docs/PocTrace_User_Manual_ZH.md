@@ -43,7 +43,8 @@
 1. 运行 Admin，检查连接串与路径  
 2. **Full**: 查库→写缓存→全量Trace+检核→HTML/Excel→Rules/Progress  
    **CacheOnly**: 仅刷新缓存  
-3. 输出目录 `DailyReportPath`：`index.html`、`report_{db}.html`、`rules.html`、`progress.html` 等
+   **HTML Only**: 只读已有 GraphCache，重新 Trace 并生成 HTML/Rules/Progress。不查库写图、不写缓存、不写 Excel。首次放置日仍读库。
+3. 输出目录 `DailyReportPath`：`index.html`、`report_{db}.html`、`rules.html`、`progress.html` 等。该 `index.html` 不在 Git 仓库里，由 Admin 生成。
 
 | 键 | 说明 |
 |----|------|

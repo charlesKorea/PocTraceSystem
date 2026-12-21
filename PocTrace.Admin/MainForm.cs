@@ -217,6 +217,11 @@ namespace PocTrace.Admin
 
         }
 
+        private async void BtnHtmlOnly_Click(object sender, EventArgs e)
+        {
+            await TriggerJobAsync(DailyTraceJob.ModeHtmlOnly, "HtmlOnlyJob", null).ConfigureAwait(true);
+        }
+
 
 
         private async Task TriggerJobAsync(string mode, string jobKey, string lines)
@@ -255,6 +260,10 @@ namespace PocTrace.Admin
                 : mode == DailyTraceJob.ModeCacheOnly
 
                 ? "Cache-only job triggered (" + lineNote + ")..."
+
+                : mode == DailyTraceJob.ModeHtmlOnly
+
+                ? "HTML-only job triggered (" + lineNote + ", GraphCache read, no cache write)..."
 
                 : "Full batch job triggered (" + lineNote + ")...");
 
@@ -446,6 +455,8 @@ namespace PocTrace.Admin
             btnCacheOnly.Enabled = !running;
 
             btnDdwCache.Enabled = !running;
+
+            btnHtmlOnly.Enabled = !running;
 
             if (running)
 

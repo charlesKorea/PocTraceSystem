@@ -1,6 +1,6 @@
 # 일일 보고서 C레벨 배치 아이디어
 
-기준: 2026-12-17. 아래 10개는 `PocTrace.Core/Templates` 일일 보고서 화면에 반영했다. 이미 만들어진 `index.html`은 다음 full sync가 템플릿을 다시 복사해야 바뀐다.
+기준: 2026-12-17. 아래 10개는 `PocTrace.Core/Templates` 일일 보고서 화면에 반영했다. 이미 만들어진 `index.html`은 Admin Full 또는 HTML Only가 템플릿을 다시 복사해야 바뀐다. Git zip에는 이 생성 파일이 없다.
 
 1. **첫 화면은 한 줄 결론.** index 맨 위에 전 라인 Quality Point와 전일 대비만 남긴다. 라인 카드는 그 아래 한 줄이다. 숫자보다 먼저 “어제보다 좋아졌는지”가 보인다.
 2. **라인 레일은 유지하고, 카드 숫자는 3개로 줄인다.** X1, X2-PH1, X2-PH2, X2-M 각각 Quality Point, POC Pass, 이슈 건수만 둔다. H/U No는 카드에서 빼고 설비 표 필터로 내린다.

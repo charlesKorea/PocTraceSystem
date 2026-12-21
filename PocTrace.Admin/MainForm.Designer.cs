@@ -48,6 +48,8 @@
 
             this.btnSlpmSettings = new System.Windows.Forms.Button();
 
+            this.btnHtmlOnly = new System.Windows.Forms.Button();
+
             this.lblStatus = new System.Windows.Forms.Label();
 
             this.lblStepTime = new System.Windows.Forms.Label();
@@ -204,6 +206,30 @@
 
             // 
 
+            // btnHtmlOnly
+
+            // 
+
+            this.btnHtmlOnly.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+
+            this.btnHtmlOnly.ForeColor = System.Drawing.Color.SteelBlue;
+
+            this.btnHtmlOnly.Location = new System.Drawing.Point(1044, 16);
+
+            this.btnHtmlOnly.Name = "btnHtmlOnly";
+
+            this.btnHtmlOnly.Size = new System.Drawing.Size(180, 48);
+
+            this.btnHtmlOnly.TabIndex = 10;
+
+            this.btnHtmlOnly.Text = "HTML Only (캐시)";
+
+            this.btnHtmlOnly.UseVisualStyleBackColor = true;
+
+            this.btnHtmlOnly.Click += new System.EventHandler(this.BtnHtmlOnly_Click);
+
+            // 
+
             // lblStatus
 
             // 
@@ -216,7 +242,7 @@
 
             this.lblStatus.Name = "lblStatus";
 
-            this.lblStatus.Size = new System.Drawing.Size(868, 24);
+            this.lblStatus.Size = new System.Drawing.Size(1208, 24);
 
             this.lblStatus.TabIndex = 4;
 
@@ -232,7 +258,7 @@
 
             this.progressBarMain.Name = "progressBarMain";
 
-            this.progressBarMain.Size = new System.Drawing.Size(868, 24);
+            this.progressBarMain.Size = new System.Drawing.Size(1208, 24);
 
             this.progressBarMain.TabIndex = 5;
 
@@ -252,7 +278,7 @@
 
             this.lblStepTime.Name = "lblStepTime";
 
-            this.lblStepTime.Size = new System.Drawing.Size(868, 20);
+            this.lblStepTime.Size = new System.Drawing.Size(1208, 20);
 
             this.lblStepTime.TabIndex = 6;
 
@@ -282,7 +308,7 @@
 
             this.txtLog.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
 
-            this.txtLog.Size = new System.Drawing.Size(868, 320);
+            this.txtLog.Size = new System.Drawing.Size(1208, 320);
 
             this.txtLog.TabIndex = 7;
 
@@ -296,7 +322,7 @@
 
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
 
-            this.ClientSize = new System.Drawing.Size(1060, 501);
+            this.ClientSize = new System.Drawing.Size(1240, 501);
 
             this.Controls.Add(this.txtLog);
 
@@ -305,6 +331,8 @@
             this.Controls.Add(this.progressBarMain);
 
             this.Controls.Add(this.lblStatus);
+
+            this.Controls.Add(this.btnHtmlOnly);
 
             this.Controls.Add(this.btnSlpmSettings);
 
@@ -318,7 +346,7 @@
 
             this.Controls.Add(this.btnStart);
 
-            this.MinimumSize = new System.Drawing.Size(1080, 540);
+            this.MinimumSize = new System.Drawing.Size(1260, 540);
 
             this.Name = "MainForm";
 
@@ -347,6 +375,8 @@
         private System.Windows.Forms.Button btnDdwCache;
 
         private System.Windows.Forms.Button btnSlpmSettings;
+
+        private System.Windows.Forms.Button btnHtmlOnly;
 
         private System.Windows.Forms.Label lblStatus;
 

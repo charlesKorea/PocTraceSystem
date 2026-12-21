@@ -32,12 +32,13 @@ namespace PocTrace.Admin.Jobs
     [DisallowConcurrentExecution]
     public class DailyTraceJob : IJob
     {
-        /// <summary>Quartz JobDataMap: Mode = "Full" | "CacheOnly"</summary>
+        /// <summary>Quartz JobDataMap: Mode = "Full" | "CacheOnly" | "HtmlOnly" | "DdwCache"</summary>
         public const string JobDataModeKey = "Mode";
         /// <summary>쉼표로 구분한 캐시 키. 비어 있으면 TargetDatabases와 x2_m 전부.</summary>
         public const string JobDataLinesKey = "Lines";
         public const string ModeFull = "Full";
         public const string ModeCacheOnly = "CacheOnly";
+        public const string ModeHtmlOnly = "HtmlOnly";
         public const string ModeDdwCache = "DdwCache";
 
         private static int _executionGate;
@@ -58,7 +59,10 @@ namespace PocTrace.Admin.Jobs
             {
             Log.Information(">>> [DailyTraceJob] Started. Mode={Mode}", mode);
             AdminJobProgress.Report(
-                mode == ModeDdwCache ? "DDW 캐시 시작" : mode == ModeCacheOnly ? "캐시 갱신 시작" : "전체 배치 시작",
+                mode == ModeDdwCache ? "DDW 캐시 시작"
+                    : mode == ModeCacheOnly ? "캐시 갱신 시작"
+                    : mode == ModeHtmlOnly ? "HTML 재생성 시작"
+                    : "전체 배치 시작",
                 0);
 
             try
@@ -118,6 +122,10 @@ namespace PocTrace.Admin.Jobs
                     return;
                 }
 
+                bool htmlOnly = string.Equals(mode, ModeHtmlOnly, StringComparison.OrdinalIgnoreCase);
+                if (htmlOnly)
+                    Log.Information(">>> [DailyTraceJob] HTML only: GraphCache 읽기. DB 그래프 조회, 캐시 저장, Excel 생략");
+
                 string today = DateTime.Now.ToString("yyyyMMdd");
                 string baseOutputFolder = GlobalConfig.DailyReportPath;
                 if (!Directory.Exists(baseOutputFolder)) Directory.CreateDirectory(baseOutputFolder);
@@ -165,13 +173,33 @@ namespace PocTrace.Admin.Jobs
                     Stopwatch sw = Stopwatch.StartNew();
 
                     Log.Information($"\n🟢 >>> [Start Processing DB: {dbName}] ----------------");
-                    AdminJobProgress.Report("DB Query (Graph)", dbBase + (int)(dbSpan * 0.05), dbName, null, dbName);
 
-                    // A. 데이터 로드 (DB -> Memory)
+                    // A. 데이터 로드. HtmlOnly는 공유 GraphCache만 읽고 DB 그래프·캐시 쓰기를 하지 않는다.
                     var binaryRepo = new BinaryCacheRepository();
 
                     // [Fix 1] 쿼리 결과 매핑 변경 (String -> EquipmentInfo)
                     List<EquipmentInfo> allEquips;
+                    if (htmlOnly)
+                    {
+                        AdminJobProgress.Report("GraphCache 읽기", dbBase + (int)(dbSpan * 0.05), dbName, null, dbName);
+                        var loaded = binaryRepo.LoadFromCache(dbName);
+                        nodes = AsList(loaded.Nodes);
+                        pocs = AsList(loaded.Pocs);
+                        pipes = AsList(loaded.Pipes);
+                        takeoffs = AsList(loaded.Takeoffs);
+                        dynamicProperties = AsList(loaded.HookupNumbers);
+                        spaces = AsList(loaded.Spaces);
+                        utCompat = AsList(loaded.UtilityCompatible);
+                        ddwEquips = SelectDdwDailyEquipments(nodes);
+                        Log.Information("[HtmlOnly] {Db} cache loaded saved={Saved:o} nodes={Nodes} equips={Equips}",
+                            dbName, loaded.SavedAt, nodes.Count, ddwEquips.Count);
+                        AdminJobProgress.Report("GraphCache 읽기 완료", dbBase + (int)(dbSpan * 0.12),
+                            $"nodes={nodes.Count}, pocs={pocs.Count}", sw.Elapsed, dbName);
+                        sw.Restart();
+                    }
+                    else
+                    {
+                    AdminJobProgress.Report("DB Query (Graph)", dbBase + (int)(dbSpan * 0.05), dbName, null, dbName);
                     using (IDbConnection conn = new SqlConnection(connString))
                     {
                         var bundle = await LoadGraphAsync(conn, dbName).ConfigureAwait(false);
@@ -210,6 +238,7 @@ namespace PocTrace.Admin.Jobs
                         await SaveTemplateEquipmentCacheSafeAsync(connString, dbName).ConfigureAwait(false);
                     AdminJobProgress.Report("TemplateEqp Cache", dbBase + (int)(dbSpan * 0.15), dbName, sw.Elapsed, dbName);
                     sw.Restart();
+                    }
 
                     // C. UT Mapping 로드 (CSV)
                     // GraphLoaderRepository를 임시로 사용하여 로드 (DB 연결 불필요)
@@ -375,7 +404,7 @@ namespace PocTrace.Admin.Jobs
                     // Flow: Parallel Trace → NoResult/StartTagMissing/Exception/AfterTrace/ING 분류 → 파일 기록
                     // 활용: 캐시·Tag 매칭·스키마 이슈 수동 점검, 재실행 대상 리스트 (HTML/Excel 미포함)
                     // -------------------------------------------------------------
-                    if (noResultTags.Count > 0)
+                    if (!htmlOnly && noResultTags.Count > 0)
                     {
                         string stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
                         string listTxtDir = Path.Combine(baseOutputFolder, "list txt");
@@ -677,6 +706,8 @@ namespace PocTrace.Admin.Jobs
                         htmlGenerator.GenerateProgressReport(prog, baseOutputFolder);
                     }
 
+                    if (!htmlOnly)
+                    {
                     AdminJobProgress.Report("Excel Export", dbBase + (int)(dbSpan * 0.80), dbName, null, dbName);
 
                     // Progress 완료 후 Steps는 Excel에 불필요 — 해제하여 Full_List OOM 완화
@@ -730,6 +761,7 @@ namespace PocTrace.Admin.Jobs
                     Log.Information($"📊 [{dbName}] Excel Report Generated. within {sw.Elapsed.TotalMilliseconds} msec ({sw.Elapsed.TotalSeconds:F1} sec)");
                     AdminJobProgress.Report("Excel Export 완료", dbBase + (int)(dbSpan * 0.95), dbName, sw.Elapsed, dbName);
                     sw.Restart();
+                    }
 
                                         // K. Summary용 통계 수집
                     // [수정] Hookup 정보도 함께 수집
@@ -941,6 +973,14 @@ namespace PocTrace.Admin.Jobs
                 return await provider.LoadFromPrefixAsync(conn, DdwLine.CatalogPrefix(), null).ConfigureAwait(false);
             }
             return await GraphQueryProviders.CreateFromConfig().LoadAsync(conn, dbName, null).ConfigureAwait(false);
+        }
+
+        private static List<T> AsList<T>(IEnumerable<T> items)
+        {
+            if (items == null)
+                return new List<T>();
+            var list = items as List<T>;
+            return list ?? items.ToList();
         }
 
         /// <summary>EQP ID 목록은 Sub1 1-과 6-만. POC 확장은 TraceEngine이 1-부터 7-까지 한다.</summary>

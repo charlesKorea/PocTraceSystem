@@ -79,7 +79,7 @@ Admin `PocTrace.Admin.exe.config` 필수 키:
 |------|------|-----------|------|
 | `X:\jHOOK\DailyReport\` | 폴더 | — | DailyReportPath, 브라우저로 열기 |
 | `...\layout.html` | html | Admin Full `DeployAssets` | Templates에서 덮어씀 |
-| `...\index.html` | html | Admin Full | 라인 통합 Summary |
+| `...\index.html` | html | Admin Full 또는 HTML Only | 라인 통합 Summary. Git zip에 없음 |
 | `...\report_x1.html` | html | Admin Full | 라인별 리포트 (db명 대응) |
 | `...\data_x1.js` | js(데이터) | Admin Full | 대용량 JSON 스트리밍 산출물 |
 | `...\rules.html` | html | Admin Full | Check Rules |
@@ -201,12 +201,13 @@ Admin `PocTrace.Admin.exe.config` 필수 키:
 
 ---
 
-## 6. Admin Full / CacheOnly → X: 영향
+## 6. Admin Full / CacheOnly / HTML Only → X: 영향
 
 | 모드 | `D:\PocAdmin` | `X:\jHOOK\PocTraceData` | `X:\jHOOK\DailyReport` |
 |------|---------------|-------------------------|------------------------|
 | **Full** | 실행·로그 | GraphCache_* 저장 | DeployAssets + HTML/Excel/Rules/Progress |
 | **CacheOnly** | 실행·로그 | GraphCache_* 저장 | **변경 없음** |
+| **HTML Only** | 실행·로그 | GraphCache_* **읽기만** | DeployAssets + HTML/Rules/Progress. Excel 없음 |
 
 `DeployAssets` 입력 = **`D:\PocAdmin\Templates`**  
 출력 = **`X:\jHOOK\DailyReport\assets` (+ layout.html)**
