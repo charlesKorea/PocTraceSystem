@@ -33,7 +33,7 @@ Digital Twin(`#twin`)·노즐 분석(Spare)은 **JLic Admin 그룹만** 메뉴·
 
 | 파일 | 필수 | 설명 |
 |------|------|------|
-| `PocTrace.Web.exe` | 예 | 웹 본체. JLic, Newtonsoft, Serilog, EPPlus(배치 Excel 업로드, 검수 기록 Excel)는 이 파일 안에 들어 있습니다 |
+| `PocTrace.Web.exe` | 예 | 웹 본체. JLic, Newtonsoft, Serilog, EPPlus(배치 Excel 업로드, 검수 기록 Excel), FuzzySharp(오른쪽 대화 의도 매칭)는 이 파일 안에 들어 있습니다 |
 | `PocTrace.Web.exe.config` | 예 | `SharedCachePath`, `TargetDatabases`, `ListenPort`, `SharedHistoryPath`, `MemoryEstimateFactor`, `AutoExitOnBrowserClose`, `AutoExitGraceSeconds`, `AutoExitStaleSeconds` |
 | `PocTrace.Core.dll` | 예 | 이 솔루션 빌드의 Core.dll 하나 |
 | `PocTrace.Demolition.exe` | 예 | Costura 제외. Web이 프로세스를 새로 띄우지 않고 이 어셈블리를 불러 철거 검수를 합니다. EPPlus는 이 exe 안에 있습니다 |
@@ -42,7 +42,7 @@ Digital Twin(`#twin`)·노즐 분석(Spare)은 **JLic Admin 그룹만** 메뉴·
 | `UtMapping.csv` | 권장 | 없으면 Trace는 되고 UT 매핑만 비어 있습니다 |
 | `wwwroot\` | 예 | 아래 트리 전체 |
 
-폴더에 `JLic.Core.dll`, `Serilog.dll`, `Serilog.Sinks.File.dll`, `Newtonsoft.Json.dll`, `EPPlus.dll`, `Dapper.dll`, `Costura.dll`이 남아 있으면 지웁니다. 남아 있으면 exe 안에 넣은 복사본보다 그 파일이 먼저 열립니다. 철거·노즐의 `exe.config`는 Web이 그 exe를 따로 실행하지 않으므로 없어도 됩니다.
+폴더에 `JLic.Core.dll`, `Serilog.dll`, `Serilog.Sinks.File.dll`, `Newtonsoft.Json.dll`, `EPPlus.dll`, `FuzzySharp.dll`, `Dapper.dll`, `Costura.dll`이 남아 있으면 지웁니다. 남아 있으면 exe 안에 넣은 복사본보다 그 파일이 먼저 열립니다. 철거·노즐의 `exe.config`는 Web이 그 exe를 따로 실행하지 않으므로 없어도 됩니다.
 
 ### wwwroot (UiAssets)
 
@@ -106,6 +106,7 @@ Web.exe는 같은 Windows 세션에서 하나만 실행됩니다. 이미 떠 있
 - 캐시 불러오기 진행률은 단계(파일 읽기 → 그래프 준비 → 인덱스)마다 숫자가 올라가고, 한 단계가 길어도 화면이 천천히 움직입니다.
 - 상단 메모리 표시: 실행 시 예상 메모리(캐시 폴더 크기 × `MemoryEstimateFactor` + 300MB), 가용 메모리. 메모리에 올린 뒤에는 이 프로세스 사용량을 보여 줍니다.
 - 상단 `?` 버튼: 기능별 사용 가이드 팝업(한국어/中文).
+- 오른쪽 **대화**: Cache 상태, FAIL 설비, 설비 Tag, 저장 위치. `POST /api/chat`. 오프라인 NuGet과 2차 계획은 `docs/WEB_CHAT_ASSIST_PLAN_KO.md`.
 - 중문 화면에서는 Nozzle, Duct, Damper, Excel, ID, Instance, Tag, Trace 같은 업종 용어를 영어로 둡니다.
 - 표 규칙은 `docs/Web_Table_Layout_Guide_KO.md`.
 

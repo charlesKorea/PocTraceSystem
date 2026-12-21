@@ -273,6 +273,16 @@ namespace PocTrace.Web
                     return;
                 }
 
+                if (method == "POST" && path == "/api/chat")
+                {
+                    var body = ReadJson(context.Request);
+                    WriteJson(context, 200, _portal.AnswerChat(
+                        Value(body, "text"),
+                        Value(body, "lang"),
+                        Value(body, "jobId")));
+                    return;
+                }
+
                 if (method == "POST" && path == "/api/cache")
                 {
                     var body = ReadJson(context.Request);

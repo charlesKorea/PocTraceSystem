@@ -612,13 +612,60 @@ tr.issue td { background: var(--chip); color: var(--text); white-space: pre-wrap
 
 .workbench {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-columns: minmax(0, 1fr) 320px;
   gap: 14px;
   align-items: start;
 }
-.work-side { position: sticky; top: 96px; }
+.work-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: sticky;
+  top: 96px;
+  min-width: 0;
+}
+.work-side { position: static; }
 .work-side .kpis { grid-template-columns: 1fr; margin: 12px 0 0; }
 .work-side[hidden] { display: none; }
+.chat-dock { margin-bottom: 0; padding: 14px; }
+.chat-head h2 { margin: 0 0 4px; font-size: 16px; }
+.chat-log {
+  height: min(42vh, 380px);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0;
+}
+.chat-msg {
+  padding: 8px 10px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.chat-msg.me {
+  background: var(--info-bg);
+  align-self: flex-end;
+  max-width: 94%;
+}
+.chat-msg.bot { background: var(--chip); }
+.chat-src { color: var(--muted); font-size: 11px; margin-top: 4px; }
+.chat-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.chat-chips button.ghost { min-height: 32px; padding: 4px 8px; font-size: 12px; }
+.chat-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+.chat-form input {
+  min-width: 0;
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 10px;
+  background: var(--input);
+  color: var(--text);
+  font: inherit;
+}
+.chat-form button.primary { min-height: 40px; padding: 0 12px; }
 .step-error {
   margin: 10px 0 0;
   padding: 10px 12px;
@@ -2416,7 +2463,7 @@ button.wb-diagram-side-item.wb-better-btn:hover {
 }
 @media (max-width: 860px) {
   .kpis, .grid-2, .workbench { grid-template-columns: minmax(0, 1fr); }
-  .work-side { position: static; }
+  .work-side, .work-rail { position: static; }
   .topbar, header.topbar { margin: 8px 10px 0; align-items: flex-start; flex-direction: column; border-radius: 22px; }
   .tabs { width: 100%; }
   .stage h1, main h1 { font-size: 24px; }

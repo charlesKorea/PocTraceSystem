@@ -25,6 +25,7 @@
 | `DIGITAL_TWIN_CAPABILITIES_KO.md` | Twin이 **지금** 제공하는 기능·한계 (Admin 전용) |
 | `SCS_POC_TRACE_UI_DESIGN_KO.md` | Twin 작업면 UI 설계·1·2단계 구현 메모. 3단계(ATM) 미구현 |
 | `PIPE_WEB_UX_REDESIGN_REVIEW_KO.md` | Pipe 검수 ATM 위저드 UX 제안 1~7 적합성 검토 (코드 미수정) |
+| `WEB_CHAT_ASSIST_PLAN_KO.md` | Web 오른쪽 대화 1차(규칙+FuzzySharp)와 2차 로컬 모델 계획 · 오프라인 NuGet |
 | `../AGENTS.md` | Cursor Agent 진입점 |
 
 ## 사용자·검수

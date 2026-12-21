@@ -51,6 +51,7 @@ Hitmap/Matching 메뉴는 사이드바 **노즐 분석** 그룹에 둔다. Twin�
 
 ## 확장
 
+- 작업면 오른쪽 `#chatDock`이 규칙형 대화다. `POST /api/chat`. 숫자는 Cache·Job만. 상세: `docs/WEB_CHAT_ASSIST_PLAN_KO.md`.
 - 사이드바·설정 그리드는 **메뉴·설정 항목 추가**를 염두에 둔다 (`data-nav`, 설정 블록 카드 패턴).
 - `history.html`은 index와 **동일 사이드바 네비**를 맞춘다.
 

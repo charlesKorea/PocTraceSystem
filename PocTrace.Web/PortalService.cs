@@ -1003,6 +1003,66 @@ namespace PocTrace.Web
             }
         }
 
+        public object AnswerChat(string text, string lang, string jobId)
+        {
+            string raw = (text ?? "").Trim();
+            if (raw.Length == 0)
+                throw new PortalInputException(Msg("질문을 입력하세요.", "请输入问题。"));
+            if (raw.Length > 200)
+                throw new PortalInputException(Msg("질문이 너무 깁니다.", "问题过长。"));
+
+            JobRecord job = null;
+            if (!string.IsNullOrWhiteSpace(jobId))
+                job = FindJob(jobId);
+            if (job == null)
+                job = LatestTraceJob();
+
+            bool cacheReady;
+            string loadedDb;
+            DateTime loadedSavedAt;
+            lock (_gate)
+            {
+                loadedDb = _loadedDb;
+                loadedSavedAt = _loadedSavedAt;
+                cacheReady = !string.IsNullOrEmpty(_loadedDb) && _services.CacheManager.IsInitialized;
+            }
+
+            ChatAssist.Match preview = ChatAssist.Classify(raw);
+            IList<HistoryRow> historyRows = null;
+            if (preview.Intent == "history")
+            {
+                HistoryResult hist = InspectionHistory.Query(
+                    new HistoryQuery { Text = preview.Tag ?? "" },
+                    CurrentUser());
+                historyRows = hist == null ? null : hist.Rows;
+            }
+
+            return ChatAssist.Answer(
+                raw,
+                lang,
+                loadedDb,
+                loadedSavedAt,
+                cacheReady,
+                CanUseExtraTools,
+                IsAdmin,
+                _services.CacheManager,
+                job,
+                historyRows);
+        }
+
+        private JobRecord LatestTraceJob()
+        {
+            lock (_gate)
+            {
+                return _jobs.Values
+                    .Where(j => j != null
+                        && (j.Kind == "trace" || j.Kind == "batch")
+                        && j.State == "done")
+                    .OrderByDescending(j => j.CreatedUtc)
+                    .FirstOrDefault();
+            }
+        }
+
         public object ListJobs()
         {
             lock (_gate)

@@ -33,6 +33,10 @@ wwwroot\assets\jcs-ui\vendor\three\0.170.0\
 
 Admin Full이 `DailyReport\assets`로 복사할 때 Git에 없는 파일은 배포 폴더의 기존 파일을 덮어쓰지 않으면 된다.
 
+## Web 대화 NuGet (FuzzySharp)
+
+화면 vendor가 아니라 **빌드용**이다. `docs/WEB_CHAT_ASSIST_PLAN_KO.md`의 nupkg 링크·SHA-256을 따르고, 받은 `FuzzySharp.2.0.2.nupkg`를 `C:\OfflineDev\nuget-packages`에 둔다. 실행 폴더에는 `FuzzySharp.dll`을 두지 않는다.
+
 ## 새 채팅 / 에이전트
 
 - UI 구조·메뉴·ATM: `.cursor/rules/web-portal-ui.mdc`, `docs/SCS_POC_TRACE_UI_DESIGN_KO.md`, `wwwroot/index.html`

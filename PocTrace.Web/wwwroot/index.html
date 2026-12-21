@@ -904,6 +904,7 @@
       </div>
     </section>
   </div>
+  <div class="work-rail" id="workRail">
   <aside class="card work-side" id="workSide">
     <p class="hint" id="lineHint"></p>
     <div class="memchip" id="memChip" hidden role="status"></div>
@@ -925,6 +926,24 @@
       </article>
     </section>
   </aside>
+  <aside class="card chat-dock" id="chatDock">
+    <div class="chat-head">
+      <h2 data-i18n="chatTitle">대화</h2>
+      <p class="hint" data-i18n="chatLead">Cache, 이번 결과, 도움말로 답합니다. 숫자는 Cache와 검수 결과만 씁니다.</p>
+    </div>
+    <div class="chat-log" id="chatLog" role="log" aria-live="polite"></div>
+    <div class="chat-chips" id="chatChips">
+      <button type="button" class="ghost" data-chat-key="chatAskCache" data-i18n="chatChipCache">Cache 상태</button>
+      <button type="button" class="ghost" data-chat-key="chatAskFail" data-i18n="chatChipFail">FAIL 설비</button>
+      <button type="button" class="ghost" data-chat-key="chatAskSave" data-i18n="chatChipSave">저장 위치</button>
+      <button type="button" class="ghost" data-chat-key="chatAskHelp" data-i18n="chatChipHelp">사용법</button>
+    </div>
+    <form id="chatForm" class="chat-form">
+      <input id="chatInput" maxlength="200" autocomplete="off" data-i18n-placeholder="chatPh" placeholder="예: DAMA01 이슈" />
+      <button type="submit" class="primary" id="chatSend" data-i18n="chatSend">보내기</button>
+    </form>
+  </aside>
+  </div>
   </div>
   </main>
   </div>
@@ -1542,7 +1561,21 @@
         jobTitleLoad: "Cache 로드",
         batchFileOk: "{file}: {count}건을 불러왔습니다. 빈 칸 제외, 중복 {dup}건 제외.",
         batchFileFail: "Excel을 읽지 못했습니다.",
-        batchFileOver: "{count}건을 불러왔지만 한 번에 {max}개까지입니다. 파일을 나누어 주세요."
+        batchFileOver: "{count}건을 불러왔지만 한 번에 {max}개까지입니다. 파일을 나누어 주세요.",
+        chatTitle: "대화",
+        chatLead: "Cache, 이번 결과, 도움말로 답합니다. 숫자는 Cache와 검수 결과만 씁니다.",
+        chatPh: "예: DAMA01 이슈, Cache 상태",
+        chatSend: "보내기",
+        chatChipCache: "Cache 상태",
+        chatChipFail: "FAIL 설비",
+        chatChipSave: "저장 위치",
+        chatChipHelp: "사용법",
+        chatAskCache: "지금 cache 상태",
+        chatAskFail: "fail 설비 알려줘",
+        chatAskSave: "결과 어디에 저장돼",
+        chatAskHelp: "사용 방법",
+        chatWelcome: "Cache 상태, FAIL 설비, 설비 Tag, 저장 위치를 물어보세요.",
+        chatFail: "질문을 보내지 못했습니다."
       },
       zh: {
         brandSub: "Pipe 检查",
@@ -2110,7 +2143,21 @@
         jobTitleLoad: "Cache 加载",
         batchFileOk: "{file}: 已导入 {count} 条。已排除空白，重复 {dup} 条已排除。",
         batchFileFail: "无法读取 Excel。",
-        batchFileOver: "已导入 {count} 条，但一次最多 {max} 个。请拆分文件。"
+        batchFileOver: "已导入 {count} 条，但一次最多 {max} 个。请拆分文件。",
+        chatTitle: "对话",
+        chatLead: "用 Cache、本次结果和帮助回答。数字只来自 Cache 和检查结果。",
+        chatPh: "例如: DAMA01 问题、Cache 状态",
+        chatSend: "发送",
+        chatChipCache: "Cache 状态",
+        chatChipFail: "FAIL 设备",
+        chatChipSave: "保存位置",
+        chatChipHelp: "用法",
+        chatAskCache: "缓存状态",
+        chatAskFail: "问题设备",
+        chatAskSave: "保存位置",
+        chatAskHelp: "怎么用",
+        chatWelcome: "可以问 Cache 状态、FAIL 设备、设备 Tag、保存位置。",
+        chatFail: "无法发送问题。"
       }
     };
 
@@ -2124,6 +2171,7 @@
             <li>로드는 <b>원형 %</b>로 표시됩니다. 끝나면 소모 초만 남고 Tag 입력 단계로 넘어갑니다.</li>
             <li>Cache가 48시간보다 오래되었으면 해당 Line은 선택할 수 없습니다.</li>
             <li>작업은 한 번에 하나만 실행됩니다. 각 단계에서 <b>이전</b> 또는 <b>취소</b>가 있습니다.</li>
+            <li>오른쪽 <b>대화</b>에서 Cache 상태, FAIL 설비, 설비 Tag, 저장 위치를 물을 수 있습니다.</li>
           </ol>` },
         { id: "trace", title: "배관 Trace", html: `
           <h3>배관 Trace (ATM)</h3>
@@ -2196,6 +2244,7 @@
             <li>点击<b>载入Cache</b>，Cache会载入本机内存。进度数字会按阶段上升，首次可能需要几十秒。</li>
             <li>顶部<b>内存显示</b>会给出执行时预计内存和当前可用内存。余量不足时为橙色，危险时为红色。</li>
             <li>Cache载入后才能输入 Tag。同一时间只能运行一个作业。</li>
+            <li>右侧<b>对话</b>可询问 Cache 状态、FAIL 设备、设备 Tag、保存位置。</li>
           </ol>
           <p class="tip">Cache超过 48 小时的Line不能选择，需要让 Admin 重新生成Cache。</p>` },
         { id: "trace", title: "Pipe Trace", html: `
@@ -7213,6 +7262,68 @@
       $("helpModal").hidden = true;
       if (helpOpener && helpOpener.focus) helpOpener.focus();
     }
+    function appendChat(role, text, source) {
+      var log = $("chatLog");
+      if (!log) return;
+      var row = document.createElement("div");
+      row.className = "chat-msg " + role;
+      row.textContent = text || "";
+      if (source) {
+        var src = document.createElement("div");
+        src.className = "chat-src";
+        src.textContent = source;
+        row.appendChild(src);
+      }
+      log.appendChild(row);
+      log.scrollTop = log.scrollHeight;
+    }
+    async function sendChat(text) {
+      text = (text || "").trim();
+      if (!text || !$("chatSend")) return;
+      appendChat("me", text);
+      if ($("chatInput")) $("chatInput").value = "";
+      $("chatSend").disabled = true;
+      try {
+        var res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: text,
+            lang: lang(),
+            jobId: (lastJob && lastJob.id) || jobId || ""
+          })
+        });
+        var data = {};
+        try { data = await res.json(); } catch (e) { data = {}; }
+        if (!res.ok) {
+          appendChat("bot", data.error || t("chatFail"));
+          return;
+        }
+        appendChat("bot", data.text || "", data.source || "");
+      } catch (err) {
+        appendChat("bot", t("chatFail"));
+      } finally {
+        $("chatSend").disabled = false;
+        if ($("chatInput")) $("chatInput").focus();
+      }
+    }
+    function bindChat() {
+      if (!$("chatForm") || $("chatForm").getAttribute("data-bound") === "1") return;
+      $("chatForm").setAttribute("data-bound", "1");
+      if ($("chatLog") && !$("chatLog").childNodes.length)
+        appendChat("bot", t("chatWelcome"));
+      $("chatForm").onsubmit = function (event) {
+        event.preventDefault();
+        sendChat($("chatInput") ? $("chatInput").value : "");
+      };
+      var chips = document.querySelectorAll("#chatChips [data-chat-key]");
+      for (var i = 0; i < chips.length; i++) {
+        chips[i].onclick = function () {
+          sendChat(t(this.getAttribute("data-chat-key")));
+        };
+      }
+    }
+    bindChat();
     $("helpBtn").onclick = openHelp;
     $("helpClose").onclick = closeHelp;
     $("helpModal").addEventListener("click", function (event) {
