@@ -154,7 +154,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 - **Spare / GraphCache v16**: 코드 반영. **SVDI에서 Admin DDW Cache(v16) 재생성·Hitmap/Matching 스모크 미검증**. 혁신 4·5·6 미완. `NozzleStartResolver` 금지.
 - **Admin S5D full sync 시간 초과**: POC 행마다 돌던 `W5D_NOZZLEDATA` 상관 서브쿼리를 `GetSelectNozzleBdi` 1회 조회로 바꿨다. S5D 조회 `CommandTimeout=0`, 실패 로그에 단계 이름. **SVDI에서 full sync·Cache Only 재실행과 Matching BDI 미검증.**
 - **X2-M 일배치**: Start(02:00)·Run Full은 `TargetDatabases`와 `x2_m`을 돌린다. `x2_m`은 monami(DDW)로 읽고 캐시 키는 `x2_m`, 보고서 표시는 **X2-M**. Cache Only는 라인 선택. 일일 보고서 검수 규칙·설계 진척은 `?admin=1` 브라우저만. Run Full·Start는 JobData에 `Lines`가 없다. `GetString("Lines")`는 키가 없으면 `Key Lines not found`로 죽으므로, 키가 없을 때만 전체 스케줄 라인으로 본다. **SVDI 스케줄·index.html 미검증.**
-- **설비 범위**: EQP ID 목록은 Sub1 `1-`·`6-`만 (`GetSelectAllEquipments`, `SelectDdwDailyEquipments`). 그 Tag의 POC는 `EquipmentSub1Scope.IsPocLookup`으로 Sub1 `1-`부터 `7-`까지, x1부터 X2-M까지 같다. Sub1이 이 접두사가 아닌 DDW 설비(environment 등)는 시작 설비에서 빠진다. **현장 건수 미검증.**
+- **설비 범위**: EQP ID 목록은 Sub1 `1-`·`6-`만 (`GetSelectAllEquipments`, `SelectDdwDailyEquipments`). 그 Tag의 POC는 `EquipmentSub1Scope.IsPocLookup`으로 Sub1 `1-`부터 `7-`까지, x1부터 X2-M까지 같다. Web·UI에 Tag를 직접 넣으면 DDW는 캐시 `Type=Equipment` 또는 설비 `model_type`(50594049 등)을 시작 설비로 본다. Sub1 `environment`처럼 접두사가 없어도 미배치로 두지 않는다. GRATING·BIM은 제외. S5D 시작 설비는 계속 Sub1 `1-`부터 `7-`다. **SVDI x2_m 실Tag 미검증.**
 - **Web 포털**: 밝은 화면은 크림 바탕과 파스텔 하늘·민트·복숭아다. `#panel-twin` 색은 그대로다. 보기 전환은 헤더의 요약/작업이며 사이드바 탭이 아니다. 요약은 Pipe 옵션 패널을 접는다. Cache 로드 중 단계 알약, 오류는 한 줄과 다시 실행 버튼. 커맨드 팔레트와 `index.html`·`PortalService.cs` 분리는 아직 없다. **SVDI 미검증.**
 - **C레벨 보고서**: 연결율 기준은 같다. 상위 2개 오류 카드가 스크롤 영역 높이 100%로 늘어나 그래프 아래가 비어 있었다. 카드는 내용 높이, 그래프는 168px다. 색은 파스텔 하늘·복숭아·버터·라일락이다. **생성 HTML·SVDI 미검증.**
 - **Daily Report VOC (2026-12-20)**: index·라인 추세 기본은 최근 1주. 1달은 주 평균, 1년은 월 평균이며 %를 붙인다. 연결율 추세는 전폭, 그 아래 검수 설비 모수 순서는 EQPID, 9대공정, GCS, Infra, 총 설비, 총 POC. 각 수량에 전일 대비 증감과 %를 붙인다. 9대공정은 Sub1 `6-` GCS를 넣지 않는다. 파이 라벨은 `58%(35k)`. 라인 보고서 공정 차트 아래: 설비 배관 마지막 수정 연도(2020년부터, 0건 연도 생략)별 상위 2개 오류 점유율(그해 건수/현재 그 오류 전체). 수량은 표시하지 않는다. 배관 날짜는 Trace Step의 Pipe `OpTime` 최대값이다. GraphCache 버전은 올리지 않는다. 다크모드 차트 글자색을 배경과 분리. Admin **HTML Only**는 공유 GraphCache를 읽고 Trace·HTML만 다시 만든다. DB 그래프 조회, 캐시 저장, Excel은 하지 않는다. Daily Report `index.html`은 저장소 파일이 아니라 Admin이 `DailyReportPath`에 만든다. **Admin Full·HTML Only·생성 HTML·SVDI 미검증.**
@@ -192,7 +192,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 | DDW TOF 판정 | PocId=damper/duct 쪽만. 훅업 배관 쪽 ByPoc 금지. 날배관→17301768 스텁은 반대쪽 일반 배관으로 통과. |
 | assets | three/leaflet 바이너리 Git 생략. `docs/ASSETS_OFFLINE_KO.md`. |
 | 미배치 0/0 | `EquipmentSummaryBuilder`에서 미배치·미설계는 설비/POC 수량 0. |
-| 미배치 원인 | `TraceEngine.LogPlacementMiss` → jHookLog. `model_type=50594049`+`sub1=environment`는 Fitting으로 잘못 분류되던 문제 → Classify 순서 수정 + `IsRealEquipment`가 ModelType 설비 코드 인정(구캐시). |
+| 미배치 원인 | `TraceEngine.LogPlacementMiss` → jHookLog. `model_type=50594049`+`sub1=environment`는 Fitting으로 잘못 분류되던 문제 → Classify 순서 수정. 이후 `IsRealEquipment`가 Sub1 `1-`~`7-`만 보게 바뀌어 environment 설비가 다시 미배치가 됐다. DDW는 `Type=Equipment`와 설비 ModelType을 다시 인정한다. |
 
 ## 반드시 유지할 개발 규칙
 

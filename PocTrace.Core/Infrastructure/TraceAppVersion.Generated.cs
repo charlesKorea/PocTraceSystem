@@ -3,6 +3,6 @@ namespace PocTrace.Core.Infrastructure
 {
     internal static class TraceAppVersionStamp
     {
-        public const string Text = "1.003";
+        public const string Text = "1.004";
     }
 }

@@ -374,7 +374,42 @@ namespace PocTrace.Core.Engine
     {
       if (node == null)
         return false;
+      // 일배치 Tag 목록은 Sub1 1-·6-만이다. Tag를 직접 넣으면 DDW는 캐시가 설비로 분류한 노드를 본다.
+      // Sub1 environment 처럼 1-부터 7- 접두사가 아닌 설비도 시작점이 된다.
+      if (DdwLine.IsCacheKey(_cache.DbName))
+        return IsDdwStartEquipment(node);
       return EquipmentSub1Scope.IsPocLookup(node.Sub1Name);
+    }
+
+    private static bool IsDdwStartEquipment(NodeInfo node)
+    {
+      if (IsGratingOrBim(node.Sub1Name))
+        return false;
+      if (node.Type == NodeType.Equipment)
+        return true;
+      if (EquipmentSub1Scope.IsPocLookup(node.Sub1Name))
+        return true;
+      if (!DdwTypeCodes.IsEquipmentModelTypeCode(node.ModelType))
+        return false;
+      // 구캐시: Classify가 Fitting을 먼저 태워 type=Fitting으로 남은 설비(model_type 50594049, sub1=environment 등)
+      if (node.Type != NodeType.Equipment)
+      {
+        JHookLog.Write(
+          "Placement",
+          "treat ModelType equipment as realEq despite Type=" + node.Type
+          + " modelType=" + node.ModelType
+          + " sub1=" + (node.Sub1Name ?? "")
+          + " tag=" + (node.Tag ?? "")
+          + " code=" + (node.ConstructionCode ?? ""));
+      }
+      return true;
+    }
+
+    private static bool IsGratingOrBim(string sub1)
+    {
+      string sub = sub1 ?? "";
+      return sub.IndexOf("GRATING", StringComparison.OrdinalIgnoreCase) >= 0
+        || string.Equals(sub, "BIM", StringComparison.OrdinalIgnoreCase);
     }
   }
 }
