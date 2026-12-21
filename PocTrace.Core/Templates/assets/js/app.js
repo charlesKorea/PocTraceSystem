@@ -245,23 +245,25 @@ function renderSummaryPage(data, historyMap) {
         </div>
         <div class="row screen-block" id="summary-cards"></div>
         <div class="row screen-block">
-            <div class="col-lg-8 mb-3">
+            <div class="col-12 mb-3">
                 <div class="chart-container-wrapper">
                     <div class="d-flex justify-content-between align-items-start mb-2 flex-wrap gap-2">
                         <h5 class="fw-bold mb-0">${T('chart_trend_comparative')}</h5>
                         <div class="btn-group" role="group" id="comp-trend-buttons">
-                            <button type="button" class="btn btn-outline-secondary btn-sm" data-mode="week">${T('chart_range_week')}</button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm active" data-mode="month">${T('chart_range_month')}</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm active" data-mode="week">${T('chart_range_week')}</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" data-mode="month">${T('chart_range_month')}</button>
                             <button type="button" class="btn btn-outline-secondary btn-sm" data-mode="year">${T('chart_range_year')}</button>
                         </div>
                     </div>
                     <div id="compLineChart" class="chart-body-lg"></div>
                 </div>
             </div>
-            <div class="col-lg-4 mb-3">
+        </div>
+        <div class="row screen-block">
+            <div class="col-12 mb-3">
                 <div class="chart-container-wrapper">
                     <h5 class="fw-bold mb-2">${T('chart_throughput')}</h5>
-                    <div id="throughputChart" class="chart-body-lg"></div>
+                    <div id="censusBoard" class="census-board"></div>
                 </div>
             </div>
         </div>
@@ -390,8 +392,8 @@ function renderDetailPage(dto, meta, history) {
                 <div class="d-flex justify-content-between mb-2">
                     <h5 class="fw-bold">${T('chart_trend_dual')}</h5>
                     <div class="btn-group" role="group" id="trend-buttons">
-                        <button type="button" class="btn btn-outline-secondary btn-sm" data-mode="week">${T('chart_range_week_line')}</button>
-                        <button type="button" class="btn btn-outline-secondary btn-sm active" data-mode="month">${T('chart_range_month')}</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm active" data-mode="week">${T('chart_range_week_line')}</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-mode="month">${T('chart_range_month')}</button>
                         <button type="button" class="btn btn-outline-secondary btn-sm" data-mode="year">${T('chart_range_year')}</button>
                     </div>
                 </div>

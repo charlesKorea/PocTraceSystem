@@ -736,10 +736,15 @@ namespace PocTrace.Admin.Jobs
                     if (avgPassRate > 100) avgPassRate = 100;
                     if (avgPassRate < 0) avgPassRate = 0;
 
+                    var census = InspectionCensus.FromEquipments(reportDto.Equipments);
                     summaryStats.Add(new
                     {
                         DbName = dbName,
                         TotalEquip = totalEq,
+                        TagCount = census.TagCount,
+                        InstanceCount = census.InstanceCount,
+                        NineTagCount = census.NineTagCount,
+                        InfraTagCount = census.InfraTagCount,
                         PassEquipCount = passEq,
                         FailEquipCount = failEq,
                         TotalPoc = totalPoc,

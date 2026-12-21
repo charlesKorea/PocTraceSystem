@@ -67,6 +67,8 @@
     <Compile Include="Engine\Reporting\DdwTraceSheet.cs" />
     <Compile Include="Engine\Reporting\ExcelLook.cs" />
     <Compile Include="Engine\Reporting\EquipmentSummaryBuilder.cs" />
+    <Compile Include="Engine\Reporting\FabProcessClassifier.cs" />
+    <Compile Include="Engine\Reporting\InspectionCensus.cs" />
     <Compile Include="Engine\Reporting\TraceExcelReportService.cs" />
     <Compile Include="Engine\Reporting\TraceSketch.cs" />
     <Compile Include="Engine\Reporting\TraceResultExcelExporter.cs" />

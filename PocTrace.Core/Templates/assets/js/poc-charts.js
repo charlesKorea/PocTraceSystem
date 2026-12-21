@@ -119,31 +119,67 @@ PT.sliceHistory = function (rows, kind) {
   const start = from.getTime();
   return dated.filter(function (item) { return item.time >= start; }).map(function (item) { return item.row; });
 };
-PT.connectSeries = function (rows, kind) {
-  const sliced = PT.sliceHistory(rows, kind);
-  if (kind !== 'year') {
-    return sliced.map(function (row) {
-      return { Date: row.Date, value: PT.connectRate(row) };
-    });
-  }
+PT.averageRate = function (list) {
+  if (!list || !list.length) return null;
+  return Math.round(list.reduce(function (a, b) { return a + b; }, 0) / list.length * 10) / 10;
+};
+PT.groupConnectSeries = function (rows, keyOf) {
   const groups = {};
   const order = [];
-  sliced.forEach(function (row) {
-    const key = String(row.Date || '').slice(0, 7);
+  (rows || []).forEach(function (row) {
+    const key = keyOf(row);
     if (!key) return;
     if (!groups[key]) { groups[key] = []; order.push(key); }
     const rate = PT.connectRate(row);
     if (rate != null && !isNaN(rate)) groups[key].push(rate);
   });
   return order.map(function (key) {
-    const list = groups[key];
-    const value = list.length ? Math.round(list.reduce(function (a, b) { return a + b; }, 0) / list.length * 10) / 10 : null;
-    return { Date: key, value: value };
+    return { Date: key, value: PT.averageRate(groups[key]) };
   });
+};
+PT.connectSeries = function (rows, kind) {
+  const sliced = PT.sliceHistory(rows, kind);
+  if (kind === 'year') {
+    return PT.groupConnectSeries(sliced, function (row) { return String(row.Date || '').slice(0, 7); });
+  }
+  if (kind === 'month') {
+    return PT.groupConnectSeries(sliced, function (row) { return PT.weekKey(row.Date); });
+  }
+  return sliced.map(function (row) {
+    return { Date: row.Date, value: PT.connectRate(row) };
+  });
+};
+PT.censusNumber = function (value) {
+  if (value == null || value === '') return '—';
+  const n = Number(value);
+  return Number.isFinite(n) ? PT.formatNum(n) : '—';
+};
+PT.renderInspectionCensus = function (historyMap) {
+  const board = document.getElementById('censusBoard');
+  if (!board) return;
+  const dbNames = Object.keys(historyMap || {});
+  const summaries = (typeof SUMMARY_DATA !== 'undefined' && SUMMARY_DATA) ? SUMMARY_DATA : [];
+  board.innerHTML = dbNames.map(function (dbName) {
+    const summary = summaries.find(function (s) { return s.DbName === dbName; }) || {};
+    const tagCount = summary.TagCount != null ? summary.TagCount : summary.TotalEquip;
+    const cells = [
+      { label: T('census_tag'), value: tagCount },
+      { label: T('census_instance'), value: summary.InstanceCount },
+      { label: T('census_nine'), value: summary.NineTagCount },
+      { label: T('census_infra'), value: summary.InfraTagCount }
+    ];
+    if (summary.Failed) return '';
+    return '<div class="census-line">' +
+      '<div class="census-line-name">' + PT.getLineName(dbName) + '</div>' +
+      '<div class="census-grid">' + cells.map(function (cell) {
+        return '<div class="census-cell"><div class="census-label">' + cell.label + '</div>' +
+          '<div class="census-value">' + PT.censusNumber(cell.value) + '</div></div>';
+      }).join('') + '</div></div>';
+  }).join('');
 };
 
 PT.updateSummaryTrend = function (mode) {
-  mode = (mode === 'week' || mode === 'year') ? mode : 'month';
+  mode = (mode === 'month' || mode === 'year') ? mode : 'week';
   $('#comp-trend-buttons .btn').removeClass('active');
   $('#comp-trend-buttons .btn[data-mode="' + mode + '"]').addClass('active');
 
@@ -174,7 +210,7 @@ PT.updateSummaryTrend = function (mode) {
       lineStyle: { width: 2, color: color },
       itemStyle: { color: color },
       data: allDates.map(function (date) { return byDate[date] != null ? byDate[date] : null; }),
-      label: { show: mode === 'week', position: 'top', formatter: '{c}%' },
+      label: { show: true, position: 'top', formatter: '{c}%' },
       labelLayout: { hideOverlap: true }
     };
   });
@@ -182,7 +218,7 @@ PT.updateSummaryTrend = function (mode) {
   compChart.setOption({
     tooltip: { trigger: 'axis', valueFormatter: function (v) { return v == null ? '-' : v + '%'; } },
     legend: { bottom: 0, icon: 'roundRect' },
-    grid: { left: 8, right: 12, bottom: 28, top: 16, containLabel: true },
+    grid: { left: 8, right: 16, bottom: 28, top: 28, containLabel: true },
     xAxis: { type: 'category', data: allDates, boundaryGap: false, axisLine: { lineStyle: { color: '#d0d5dd' } } },
     yAxis: PT.trendPctAxis(),
     series: seriesList
@@ -191,46 +227,8 @@ PT.updateSummaryTrend = function (mode) {
 
 PT.initSummaryCharts = function(historyMap) {
     PT.state.summaryHistory = historyMap || {};
-    PT.updateSummaryTrend('month');
-    const dbNames = Object.keys(historyMap || {});
-
-    const tpChart = echarts.init(document.getElementById('throughputChart'));
-    PT.state.charts.push(tpChart);
-    const lastDayData = dbNames.map(function (dbName) {
-        const summary = (typeof SUMMARY_DATA !== 'undefined' && SUMMARY_DATA) ? SUMMARY_DATA.find(function (s) { return s.DbName === dbName; }) : null;
-        const h = historyMap[dbName] || [];
-        const last = h.length ? h[h.length - 1] : null;
-        return {
-            name: PT.getLineName(dbName),
-            equip: last ? (last.TotalEq || 0) : (summary ? (summary.TotalEquip || 0) : 0),
-            pass: last ? (last.PassPoc || 0) : (summary ? (summary.PassPocCount || 0) : 0),
-            fail: last ? (last.FailPoc || 0) : (summary ? (summary.FailPocCount || 0) : 0)
-        };
-    });
-    tpChart.setOption({
-        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-        legend: { bottom: 0, icon: 'roundRect' },
-        grid: { left: 8, right: 12, bottom: 28, top: 16, containLabel: true },
-        xAxis: { type: 'category', data: lastDayData.map(function (d) { return d.name; }) },
-        yAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: 'rgba(60,60,67,0.12)' } } },
-        series: [
-            {
-                name: T('label_eq_count'), type: 'bar', color: '#C5CEDA', barMaxWidth: 28,
-                data: lastDayData.map(function (d) { return d.equip; }),
-                label: { show: true, formatter: function (p) { return p.value > 0 ? PT.formatNum(p.value) : ''; }, color: '#1c1c1e', fontSize: 11 }
-            },
-            {
-                name: T('connect_pass'), type: 'bar', stack: 'connect', color: '#6ED6A8', barMaxWidth: 28,
-                data: lastDayData.map(function (d) { return d.pass; }),
-                label: { show: true, formatter: function (p) { return p.value > 0 ? PT.formatNum(p.value) : ''; }, color: '#ffffff', fontSize: 11 }
-            },
-            {
-                name: T('connect_fail'), type: 'bar', stack: 'connect', color: '#FF9BB8', barMaxWidth: 28,
-                data: lastDayData.map(function (d) { return d.fail; }),
-                label: { show: true, formatter: function (p) { return p.value > 0 ? PT.formatNum(p.value) : ''; }, color: '#ffffff', fontSize: 11 }
-            }
-        ]
-    });
+    PT.updateSummaryTrend('week');
+    PT.renderInspectionCensus(historyMap);
 }
 
 // 파이 차트: 상단 범례와 도넛/바깥 라벨이 겹치지 않도록 범례는 맨 위, 도넛은 아래로 내리고 작게 둔다.
@@ -296,7 +294,7 @@ PT.initDetailCharts = function(dto, history) {
     // ----------------------------
     // C. Trend Chart (Initial: Daily)
     // ----------------------------
-    PT.updateTrend('month');
+    PT.updateTrend('week');
     PT.showErrorTrendForType('ALL', history || []);
     
     /*
@@ -381,7 +379,13 @@ PT.initPieChart = function(domId, dataMap, emptyLabel) {
     PT.state.charts.push(chart);
     chart.setOption({
         color: PT.PLAY,
-        tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+        tooltip: {
+            trigger: 'item',
+            formatter: function (p) {
+                const pct = p.percent != null ? Math.round(p.percent) : 0;
+                return p.name + ': ' + pct + '%(' + PT.formatCompactCount(p.value) + ')';
+            }
+        },
         legend: {
             orient: 'vertical', right: 8, top: 'middle', type: 'scroll', selectedMode: true,
             itemWidth: 12, itemHeight: 12, textStyle: { fontSize: 12 }
@@ -389,7 +393,13 @@ PT.initPieChart = function(domId, dataMap, emptyLabel) {
         series: [{
             type: 'pie', radius: ['48%', '76%'], center: ['36%', '50%'], avoidLabelOverlap: true,
             data: data.length ? data : [{ value: 0, name: emptyLabel, label: { show: false } }],
-            label: { formatter: '{b}\n{c}', fontSize: 12, color: '#3A4254' },
+            label: {
+                formatter: function (p) {
+                    const pct = p.percent != null ? Math.round(p.percent) : 0;
+                    return p.name + '\n' + pct + '%(' + PT.formatCompactCount(p.value) + ')';
+                },
+                fontSize: 12, color: '#3A4254'
+            },
             labelLine: { length: 10, length2: 8 }
         }]
     });
@@ -414,7 +424,7 @@ PT.initPieChart = function(domId, dataMap, emptyLabel) {
 
 // Trend Chart Update Logic (Daily / Weekly / Monthly)
 PT.updateTrend = function(mode) {
-    mode = (mode === 'week' || mode === 'year') ? mode : 'month';
+    mode = (mode === 'month' || mode === 'year') ? mode : 'week';
     $('#trend-buttons .btn').removeClass('active');
     $('#trend-buttons .btn[data-mode="' + mode + '"]').addClass('active');
     const points = PT.connectSeries(window.currentHistory || [], mode);
@@ -782,7 +792,7 @@ PT.renderTrendChart = function(data) {
     PT.state.lineChartInstance.setOption({
         tooltip: { trigger: 'axis', valueFormatter: fmt },
         legend: { bottom: 0 },
-        grid: { left: 8, right: 12, bottom: 28, top: 16, containLabel: true },
+        grid: { left: 8, right: 16, bottom: 28, top: 28, containLabel: true },
         xAxis: { type: 'category', data: data.map(d => d.Date) },
         yAxis: PT.trendPctAxis(),
         series: [
@@ -790,7 +800,7 @@ PT.renderTrendChart = function(data) {
                 name: T('label_quality_point'), type: 'line', data: data.map(function (d) { return d.poc; }),
                 smooth: true, connectNulls: true, color: '#6CB6FF', symbol: 'circle', symbolSize: 7,
                 lineStyle: { width: 2, color: '#6CB6FF' },
-                label: { show: data.length <= 14, formatter: '{c}%', position: 'top' },
+                label: { show: true, formatter: '{c}%', position: 'top' },
                 labelLayout: { hideOverlap: true }
             }
         ]
