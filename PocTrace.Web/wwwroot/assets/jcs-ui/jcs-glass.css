@@ -2789,7 +2789,7 @@ button.icon-close {
   min-height: 120px;
 }
 .atm-kpi-issue:not([disabled]) { cursor: pointer; }
-.atm-kpi-issue:not([disabled]):hover { border-color: var(--danger); }
+.atm-kpi-issue:not([disabled]):hover { border-color: var(--warn); }
 .atm-kpi-issue[disabled] { opacity: 0.55; cursor: default; }
 .atm-kpi-label {
   display: block;
@@ -2805,7 +2805,7 @@ button.icon-close {
   letter-spacing: -0.03em;
   line-height: 1;
 }
-.atm-kpi-issue .atm-kpi-value { color: var(--danger); }
+.atm-kpi-issue .atm-kpi-value { color: var(--warn); }
 .atm-issue-wrap { width: 100%; overflow-x: auto; }
 .atm-issue-table { width: 100%; font-size: 14px; }
 .atm-issue-table th,

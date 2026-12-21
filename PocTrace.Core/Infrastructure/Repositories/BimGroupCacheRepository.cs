@@ -10,7 +10,7 @@ namespace PocTrace.Core.Infrastructure.Repositories
   /// <summary>
   /// ConfigurationGroupLog sidecar (Name + ParentID 경로).
   /// GraphCache와 폴더·버전·실패 도메인이 완전 분리된다.
-  /// v1: names.bin / v2: groups.bin
+  /// v1: names.bin / v2: groups.bin / v3: members.bin
   /// </summary>
   public sealed class BimGroupCacheRepository
   {
@@ -21,6 +21,7 @@ namespace PocTrace.Core.Infrastructure.Repositories
       public int Version { get; set; }
       public IReadOnlyList<string> Names { get; set; }
       public IReadOnlyList<BimGroupRecord> Records { get; set; }
+      public IReadOnlyList<BimGroupMemberRecord> Members { get; set; }
     }
 
     /// <summary>구버전 호환: Name만 저장(v1). 신규 Admin은 Save(records) 사용.</summary>
@@ -38,6 +39,11 @@ namespace PocTrace.Core.Infrastructure.Repositories
     }
 
     public void Save(string dbName, IEnumerable<BimGroupRecord> records)
+    {
+      Save(dbName, records, null);
+    }
+
+    public void Save(string dbName, IEnumerable<BimGroupRecord> records, IEnumerable<BimGroupMemberRecord> members)
     {
       if (string.IsNullOrWhiteSpace(dbName))
         throw new ArgumentException("dbName is required", nameof(dbName));
@@ -59,7 +65,11 @@ namespace PocTrace.Core.Infrastructure.Repositories
       string genDir = CacheGenerationStore.CreateGenerationDirectory(root);
       string groupsPath = Path.Combine(genDir, BimGroupCacheConstants.GroupsFileName);
       string namesPath = Path.Combine(genDir, BimGroupCacheConstants.NamesFileName);
+      string membersPath = Path.Combine(genDir, BimGroupCacheConstants.MembersFileName);
       string manifestPath = Path.Combine(genDir, BimGroupCacheConstants.ManifestFileName);
+      bool withMembers = members != null;
+      var memberList = withMembers ? NormalizeMembers(members) : new List<BimGroupMemberRecord>();
+      int version = withMembers ? BimGroupCacheConstants.CurrentVersion : 2;
 
       try
       {
@@ -72,6 +82,20 @@ namespace PocTrace.Core.Infrastructure.Repositories
             w.Write(r.GroupId.ToByteArray());
             w.Write(r.Name ?? string.Empty);
             w.Write(r.ParentId.ToByteArray());
+          }
+        }
+
+        if (withMembers)
+        {
+          using (var fs = new FileStream(membersPath, FileMode.Create, FileAccess.Write, FileShare.None))
+          using (var w = new BinaryWriter(fs, Encoding.UTF8))
+          {
+            w.Write(memberList.Count);
+            for (int i = 0; i < memberList.Count; i++)
+            {
+              w.Write(memberList[i].GroupId.ToByteArray());
+              w.Write(memberList[i].InstanceId.ToByteArray());
+            }
           }
         }
 
@@ -89,25 +113,36 @@ namespace PocTrace.Core.Infrastructure.Repositories
         using (var w = new BinaryWriter(fs, Encoding.UTF8))
         {
           w.Write(BimGroupCacheConstants.ManifestMagic);
-          w.Write(BimGroupCacheConstants.CurrentVersion);
+          w.Write(version);
           w.Write(savedAt.ToBinary());
           w.Write(list.Count);
+          if (withMembers)
+            w.Write(memberList.Count);
         }
 
-        CacheGenerationStore.PublishGeneration(
-          root,
-          genDir,
-          GlobalConfig.CacheKeepGenerations,
-          new[]
+        string[] published = withMembers
+          ? new[]
+          {
+            BimGroupCacheConstants.GroupsFileName,
+            BimGroupCacheConstants.NamesFileName,
+            BimGroupCacheConstants.MembersFileName,
+            BimGroupCacheConstants.ManifestFileName
+          }
+          : new[]
           {
             BimGroupCacheConstants.GroupsFileName,
             BimGroupCacheConstants.NamesFileName,
             BimGroupCacheConstants.ManifestFileName
-          });
+          };
+        CacheGenerationStore.PublishGeneration(
+          root,
+          genDir,
+          GlobalConfig.CacheKeepGenerations,
+          published);
 
         Log.Information(
-          "[BimGroupCache] Saved {Db}: groups={Count}, path={Dir}",
-          dbName, list.Count, genDir);
+          "[BimGroupCache] Saved {Db}: groups={Count}, members={Members}, path={Dir}",
+          dbName, list.Count, memberList.Count, genDir);
       }
       catch
       {
@@ -121,6 +156,7 @@ namespace PocTrace.Core.Infrastructure.Repositories
       string manifestPath = GlobalConfig.GetBimGroupManifestPath(dbName);
       string namesPath = GlobalConfig.GetBimGroupNamesPath(dbName);
       string groupsPath = GlobalConfig.GetBimGroupGroupsPath(dbName);
+      string membersPath = GlobalConfig.GetBimGroupMembersPath(dbName);
 
       if (!File.Exists(manifestPath))
       {
@@ -140,6 +176,25 @@ namespace PocTrace.Core.Infrastructure.Repositories
         version = r.ReadInt32();
         savedAt = DateTime.FromBinary(r.ReadInt64());
         expectedCount = r.ReadInt32();
+      }
+
+      List<BimGroupMemberRecord> members = null;
+      if (version >= 3 && File.Exists(membersPath))
+      {
+        using (var fs = CacheGenerationStore.OpenRead(membersPath, 64 * 1024))
+        using (var r = new BinaryReader(fs, Encoding.UTF8))
+        {
+          int memberCount = r.ReadInt32();
+          members = new List<BimGroupMemberRecord>(memberCount);
+          for (int i = 0; i < memberCount; i++)
+          {
+            members.Add(new BimGroupMemberRecord
+            {
+              GroupId = new Guid(r.ReadBytes(16)),
+              InstanceId = new Guid(r.ReadBytes(16))
+            });
+          }
+        }
       }
 
       List<BimGroupRecord> records;
@@ -209,7 +264,8 @@ namespace PocTrace.Core.Infrastructure.Repositories
         SavedAt = savedAt,
         IsStale = isStale,
         Names = names,
-        Records = records
+        Records = records,
+        Members = members
       };
     }
 
@@ -224,6 +280,24 @@ namespace PocTrace.Core.Infrastructure.Repositories
         Log.Warning(ex, "[BimGroupCache] TryLoad failed for {Db}", dbName);
         return null;
       }
+    }
+
+    private static List<BimGroupMemberRecord> NormalizeMembers(IEnumerable<BimGroupMemberRecord> members)
+    {
+      var list = new List<BimGroupMemberRecord>();
+      var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+      if (members == null)
+        return list;
+      foreach (var row in members)
+      {
+        if (row == null || row.GroupId == Guid.Empty || row.InstanceId == Guid.Empty)
+          continue;
+        string key = row.GroupId.ToString("N") + row.InstanceId.ToString("N");
+        if (!seen.Add(key))
+          continue;
+        list.Add(new BimGroupMemberRecord { GroupId = row.GroupId, InstanceId = row.InstanceId });
+      }
+      return list;
     }
 
     private static void TryDeleteDirectory(string dir)

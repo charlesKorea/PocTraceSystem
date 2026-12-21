@@ -111,6 +111,7 @@ GraphLoaderRepository → GraphCacheManager
 - **Web ATM 위저드**: Pipe·노즐검수·Hitmap·Matching이 `.panel.atm` Step1(Cache)+Step2(작업). Pipe는 Cache→Tag(batch)→원형 Progress→**KPI+이슈표 동일 화면**→HTML 3D. Matching 실행 중 `#spareMatchJobCard`. ZIP UI 없음. 결과저장=`D:\HookupResult_{user}_yyyyMMdd`에 설비별 `jHook_{EQ}_{건설코드}_{user}_yyyyMMdd_HHmmss` + Summary 1개. 미배치·미설계는 개별 파일 제외·설비/POC 수량 **0**. 미배치 진단은 `D:\jHookLog\jHooklog_{user}_yyMMdd.log`. Export는 `DetailResults`로 설비별 개별 Excel. SVDI 미검증.
 - **Utility Intelligence Workbench**: `#wbSearch` → workbench API → KPI(클릭 상세)·층 할당표·추천·Nozzle Compare Simulation. 부족(Deficit) 패널은 할당 표와 겹쳐 제거. Overall·층 만족율=층×UT **BDI 수요 충족**. 지정노즐 표의 노즐 SLPM·만족율은 **맵핑된 노즐 공급 합(BDI+Use Better)**. 화면의 Use Better=반경 내 비BDI 지정(내부 상태 RADIUS). 할당 표 상단 UT 버튼은 해당 UT만 표시. Simulation 건수는 BDI 노즐보다 가까운 후보만. Mapping UT는 `미사용` 제외, `UT Group BIM` 우선. `test.lock`은 exe·작업폴더·상위·`test.lock.txt`이며 메뉴는 Nozzle Matching만(훅업설계사). 비교 표의 삼우 지정 노즐 점수는 후보와 같은 ConnectionScore(BDI +25). 구형 `JLic.Core.dll`이 옆에 있어도 시연 Admin. APPLY 없음. SVDI·Release **미검증**.
 - **HTML 3D 길이**: 선은 삽입점 직선, 선 옆 숫자는 GraphCache `pipe.Length`(화면 거리 아님). 길이는 Pipe 스텝에만 붙임(앞뒤 Pipe 길이 빌려붙이기 금지). POC STATUS에 경로 배관 길이 합(`Length(m)`) 표시. SVDI HTML 재생성 미검증.
+- **HTML 3D 형상·BIM Group 시트 (2026-12-20)**: 설비는 모서리가 둥근 파란 정육면체이고 앞면에 Sub1 글자 `MAIN=M`, `SUB=S`, `GCS=G`, `environment=E`, `PCS=P`를 쓴다. 설비 이름은 `#1B3A5A`, 옆 Division은 `#8A6232`. 배관 사이 컴포넌트는 주황 원(`#E3924A`). TOF Tag·NOZ ConnectionTag가 설비 Tag와 `EquipmentTagMatcher`로 다르면 호박색. Pipe 검수 완료의 이슈 설비 수량은 `--warn` 노랑. Excel에 `BIM Group` 시트를 추가한다. 설비 Tag로 그룹을 찾고, 추적 객체가 그룹에 없으면 누락, 그룹에만 있는 캐시 객체는 추가로 적는다. 멤버는 GraphCache가 아니라 sidecar **v3** `members.bin`이다. Admin이 DDW `TB_INSTANCEGROUPMEMBERS`를 다시 저장해야 한다. 멤버 조회가 실패하면 v2만 남기고 시트는 `멤버캐시없음`이다. 멤버 테이블 live 열과 S5D `ConfigurationGroupLog.InstanceID`는 현장 미확인. GraphCache 버전은 올리지 않는다. **SVDI·실DB 미검증.**
 - **Twin UI 1·2단계**: `docs/SCS_POC_TRACE_UI_DESIGN_KO.md`. `#panel-twin` navy/cyan·KPI·속성·하단 Replay·트리 필터·Isolate/Connections. 근사 형상·API 불변. SVDI WebGL **미검증**.
 
 ### DDW SQL / 캐시 연구
@@ -188,7 +189,8 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 | jHook 업무 로그 | `D:\jHookLog\jHooklog_{user}_yyMMdd.log` — `stage=` MemoryLoad 진단은 `memory-load_*.log`로 분리. |
 | Excel 저장 | 설비 1대면 Summary.xlsx 생략(개별만). Pipe 날배관 `S: Model Name`=`pipe`. |
 | DDW Hookup | vac/exhaust Main·Sub → Poc `Issue Type=훅업넘버 미입력`(또는 불일치), Feedback=표준 양식. |
-| HTML 3D 층선 | Z=`300/5400/12950/23450` → 1F~4F. 기본 Front. POC Status에 Issues(적/녹). 배관 길이 라벨 없음. |
+| HTML 3D 층선 | Z=`300/5400/12950/23450` → 1F~4F. 기본 Front. POC Status에 Issues(적/녹). 배관 길이 라벨 없음. 설비는 둥근 파란 육면체와 Sub1 글자, 피팅은 주황 원. |
+| BIM Group sidecar | v3 `members.bin`. Excel `BIM Group` 시트가 추적 객체와 그룹 멤버를 대조한다. Admin 재저장 필요. |
 | DDW TOF Tag | Takeoff POC의 `TB_POCINSTANCES.tag` 열을 캐시 tags map에 보강. 속성만 보면 Damper[] 공백·연결정보누락. |
 | DDW TOF 판정 | PocId=damper/duct 쪽만. 훅업 배관 쪽 ByPoc 금지. 날배관→17301768 스텁은 반대쪽 일반 배관으로 통과. |
 | assets | three/leaflet 바이너리 Git 생략. `docs/ASSETS_OFFLINE_KO.md`. |

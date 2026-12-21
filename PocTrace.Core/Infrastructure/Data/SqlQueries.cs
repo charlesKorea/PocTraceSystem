@@ -288,6 +288,23 @@ namespace PocTrace.Core.Infrastructure.Data
             ";
         }
 
+        /// <summary>
+        /// S5D BIM Group 멤버. ConfigurationGroupLog InstanceID.
+        /// 열 이름은 기존 Admin 주석 기준이며 현장 스키마는 미확인이다.
+        /// </summary>
+        public static string GetSelectBimGroupMembers(string dbName)
+        {
+            return $@"
+            SELECT
+                GroupID AS GroupId,
+                InstanceID AS InstanceId
+            FROM {dbName}.dbo.ConfigurationGroupLog WITH (NOLOCK)
+            WHERE OperationType < 2
+              AND GroupID IS NOT NULL
+              AND InstanceID IS NOT NULL
+            ";
+        }
+
         /// <summary>하위 호환: Name만 필요하던 구 Admin/캐시용.</summary>
         public static string GetSelectBimGroupNames(string dbName)
         {

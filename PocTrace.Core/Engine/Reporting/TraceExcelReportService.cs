@@ -249,6 +249,8 @@ namespace PocTrace.Core.Engine.Reporting
                 if (IncludePipeSheet(cache, lineName, writePipeSheet))
                     WritePipeSheet(package.Workbook.Worksheets.Add("Pipe"), cache, details);
 
+                WriteBimGroupSheet(package.Workbook.Worksheets.Add(BimGroupConsistency.SheetName), details, cache);
+
                 /*
                 // Hookup_Validation, 5D_Update_Upload. 위 참조 블록과 함께 연다.
                 if (validationData.Any())
@@ -428,6 +430,32 @@ namespace PocTrace.Core.Engine.Reporting
             return next <= current;
         }
 
+        private static void WriteBimGroupSheet(ExcelWorksheet ws, IList<TraceResult> details, IGraphCache cache)
+        {
+            if (ws == null)
+                return;
+            string[] headers = BimGroupConsistency.Headers;
+            for (int i = 0; i < headers.Length; i++)
+                ws.Cells[1, i + 1].Value = headers[i];
+            List<object[]> rows = BimGroupConsistency.BuildRows(details, cache);
+            for (int r = 0; r < rows.Count; r++)
+            {
+                object[] cells = rows[r];
+                for (int c = 0; c < headers.Length && c < cells.Length; c++)
+                    ws.Cells[r + 2, c + 1].Value = cells[c];
+                string result = cells.Length > 3 ? Convert.ToString(cells[3]) : "";
+                if (!string.Equals(result, "일치", StringComparison.Ordinal)
+                    && string.Equals(Convert.ToString(cells[4]), "요약", StringComparison.Ordinal))
+                {
+                    ws.Cells[r + 2, 4].Style.Font.Color.SetColor(ExcelLook.ErrorRed);
+                    ws.Cells[r + 2, 4].Style.Font.Bold = true;
+                }
+            }
+            ExcelLook.Table(ws, 1, 1, Math.Max(1, rows.Count + 1), headers.Length);
+            ws.Cells.AutoFitColumns();
+            ws.View.FreezePanes(2, 1);
+        }
+
         private static int NumOf(object[] row, int numIndex)
         {
             if (row == null || numIndex < 0 || numIndex >= row.Length || !(row[numIndex] is int))
@@ -464,6 +492,8 @@ namespace PocTrace.Core.Engine.Reporting
                 // Summary는 상단 집계 표만. Name/Division 아래 표(WriteNameParts)는 넣지 않는다.
                 WriteSummaryTable(ws, ordered, line, 1);
                 ws.Cells.AutoFitColumns();
+                if (details != null && cache != null)
+                    WriteBimGroupSheet(package.Workbook.Worksheets.Add(BimGroupConsistency.SheetName), details, cache);
                 if (includeSketch)
                 {
                     bool ddw = DdwLine.IsCacheKey(line);

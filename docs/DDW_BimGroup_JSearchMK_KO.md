@@ -50,25 +50,27 @@ Verify와 Compare는 열린 Revit 파일의 BIM Group 이름 하나로 조회한
 
 Admin의 DDW Cache 버튼이 그래프를 `GraphCache_x2_m`에 쓴 뒤, 같은 연결로 `DdwSql.SelectBimGroups`를 실행해 `BimGroupCache_x2_m`에 저장한다. 그룹 저장이 실패해도 그래프 파일은 지우지 않는다. S5D 캐시 갱신은 계속 `ConfigurationGroupLog`만 읽는다. `x2_m`은 그 경로에서 빠져 있다.
 
-사이드카 SQL은 그룹 테이블만 읽는다.
+사이드카 SQL은 그룹 트리와 멤버를 **따로** 읽는다. 노드 SELECT에는 넣지 않는다.
 
 - live, 이름 공백 제외, capa 제외
-- `GroupId`, `Name`, `ParentId` 세 열. 기존 v2 캐시 형식 그대로
-- `tb_instancegroupmembers`, `tb_attributes` 조인 없음
+- 그룹은 `GroupId`, `Name`, `ParentId`. 멤버는 `TB_INSTANCEGROUPMEMBERS`의 `GroupId`, `InstanceId`를 sidecar **v3** `members.bin`에 둔다
+- ID는 `CONVERT(uniqueidentifier, …)`. `TRY_CONVERT`는 쓰지 않는다
+- 멤버 테이블 live 열은 현장 미확인이라 그룹 live만 건다
+- `tb_attributes` 조인 없음
 - 노드 `GetSelectNodes`에 그룹을 중첩하지 않음
 
 경로 계산은 기존 `BimGroupNameIndex`다. 이름이 EQPID와 같은 그룹을 찾고, `ParentId`를 `GroupId`로 따라 올라가 `부모\…\이름`을 만든다.
 
-SSMS로 같은 문장을 보려면 `DdwSql.ReviewScript`의 14번 배치다. 09~13이 그래프이고 14가 이 트리다.
+SSMS로 같은 문장을 보려면 `DdwSql.ReviewScript`의 14번 배치가 그룹 트리, 16번이 멤버 TOP 20이다. 09~13이 그래프다.
 
 ## 4. 일부러 옮기지 않은 것
 
-JSearchMK의 `LIKE '%그룹명%'`과 멤버 조인은 캐시 SQL에 넣지 않았다. 캐시는 라인 전체의 그룹 트리다. 파일 하나의 멤버 목록은 2천5백만 멤버를 그래프 노드에 붙이는 일이 된다.
+JSearchMK의 `LIKE '%그룹명%'`은 캐시 SQL에 넣지 않았다. 캐시는 라인 전체의 그룹 트리다. 멤버는 그래프 노드에 붙이지 않고 sidecar `members.bin`에만 둔다. 행이 많으면 파일과 메모리가 커질 수 있다.
 
-그래서 지금 사이드카는 S5D 철거 Group 시트와 형식이 같다. S5D에서는 그룹 `Name`이 EQPID다. DDW의 `instance_group_nm`은 Revit BIM Group 이름이다. 설비 Tag와 문자열이 같지 않으면 철거 시트의 경로 매칭은 되지 않는다. 설비와 그룹을 잇는 키는 `tb_instancegroupmembers.instance_id`인데, 그 매핑은 캐시 형식을 바꾸는 일이라 이번 범위 밖에 두었다.
+설비 검수 Excel `BIM Group` 시트는 Tag와 같은 그룹 이름, 없으면 시작 설비 InstanceId가 속한 그룹을 찾는다. 추적에 나온 시작·도착·스텝 객체가 그 그룹에 없으면 누락, 그룹 멤버 중 GraphCache에 있는데 추적에 없으면 추가로 적는다. 캐시에 없는 멤버는 추가 목록에 넣지 않는다. DDW `instance_group_nm`이 Tag와 다르면 이름 불일치도 적는다. S5D 멤버 SQL은 `ConfigurationGroupLog.InstanceID`를 가정하며 현장 스키마는 미확인이다. 멤버 조회가 실패하면 그룹만 v2로 저장한다.
 
 속성으로 BIMID를 만드는 규칙, 노즐 템플릿 필터, 이력 200건 분할도 JSearchMK에 남긴다. 그래프 캐시의 속성 이름은 기존 `DdwSql.SelectAttributes` 목록을 유지한다.
 
 ## 5. 확인
 
-SVDI에서 14번 배치를 실행해 행 수를 확인하는 일은 아직 하지 않았다. 그룹이 약 9만이라 전체 조회는 가능하지만, 이 환경에는 monami 연결이 없다.
+SVDI에서 14번·16번 배치를 실행해 행 수를 확인하는 일은 아직 하지 않았다. 그룹이 약 9만, 멤버가 약 2천5백만이라 전체 조회 시간과 `members.bin` 크기는 현장에서 봐야 한다. 이 환경에는 monami 연결이 없다.

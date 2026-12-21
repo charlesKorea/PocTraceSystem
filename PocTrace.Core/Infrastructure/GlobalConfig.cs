@@ -128,6 +128,9 @@ namespace PocTrace.Core.Infrastructure
     public static string GetBimGroupGroupsPath(string dbName) =>
       Path.Combine(GetLiveBimGroupCacheDirectory(dbName), BimGroupCacheConstants.GroupsFileName);
 
+    public static string GetBimGroupMembersPath(string dbName) =>
+      Path.Combine(GetLiveBimGroupCacheDirectory(dbName), BimGroupCacheConstants.MembersFileName);
+
     /// <summary>철거 전용 3-% (template) Equipment sidecar.</summary>
     public static string GetTemplateEquipmentCacheDirectory(string dbName) =>
       Path.Combine(SharedCachePath, $"TemplateEqpCache_{SanitizeDbName(dbName)}");

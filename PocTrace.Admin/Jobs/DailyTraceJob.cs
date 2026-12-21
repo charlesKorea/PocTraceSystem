@@ -1183,8 +1183,21 @@ namespace PocTrace.Admin.Jobs
                 var rows = await conn.QueryAsync<BimGroupRecord>(
                     new CommandDefinition(DdwSql.SelectBimGroups(prefix), commandTimeout: 0)).ConfigureAwait(false);
                 var records = rows?.ToList() ?? new List<BimGroupRecord>();
-                new BimGroupCacheRepository().Save(DdwLine.CacheKey, records);
-                Log.Information("[BimGroupCache][{Db}] Saved {Count} DDW groups", DdwLine.CacheKey, records.Count);
+                List<BimGroupMemberRecord> members = null;
+                try
+                {
+                    var memberRows = await conn.QueryAsync<BimGroupMemberRecord>(
+                        new CommandDefinition(DdwSql.SelectBimGroupMembers(prefix), commandTimeout: 0)).ConfigureAwait(false);
+                    members = memberRows?.ToList() ?? new List<BimGroupMemberRecord>();
+                }
+                catch (Exception memberEx)
+                {
+                    Log.Warning(memberEx, "[BimGroupCache][{Db}] DDW group members query failed", DdwLine.CacheKey);
+                }
+                new BimGroupCacheRepository().Save(DdwLine.CacheKey, records, members);
+                Log.Information(
+                    "[BimGroupCache][{Db}] Saved {Count} DDW groups, members={Members}",
+                    DdwLine.CacheKey, records.Count, members == null ? -1 : members.Count);
             }
             catch (Exception ex)
             {
@@ -1193,7 +1206,7 @@ namespace PocTrace.Admin.Jobs
         }
 
         /// <summary>
-        /// ConfigurationGroupLog (InstanceID/Name/ParentID) → BimGroupCache_{db} v2.
+        /// ConfigurationGroupLog (Name/ParentID) → BimGroupCache_{db}. 멤버 열은 현장 미확인.
         /// GraphCache 실패와 격리.
         /// </summary>
         private static async Task SaveBimGroupCacheSafeAsync(string connString, string dbName)
@@ -1210,8 +1223,26 @@ namespace PocTrace.Admin.Jobs
                     records = rows?.ToList() ?? new List<BimGroupRecord>();
                 }
 
-                new BimGroupCacheRepository().Save(dbName, records);
-                Log.Information("[BimGroupCache][{Db}] Saved {Count} groups (v2 ParentID)", dbName, records.Count);
+                List<BimGroupMemberRecord> members = null;
+                try
+                {
+                    using (IDbConnection conn = new SqlConnection(connString))
+                    {
+                        var memberRows = await conn.QueryAsync<BimGroupMemberRecord>(
+                            new CommandDefinition(SqlQueries.GetSelectBimGroupMembers(dbName), commandTimeout: 0))
+                            .ConfigureAwait(false);
+                        members = memberRows?.ToList() ?? new List<BimGroupMemberRecord>();
+                    }
+                }
+                catch (Exception memberEx)
+                {
+                    Log.Warning(memberEx, "[BimGroupCache][{Db}] S5D group members query failed", dbName);
+                }
+
+                new BimGroupCacheRepository().Save(dbName, records, members);
+                Log.Information(
+                    "[BimGroupCache][{Db}] Saved {Count} groups, members={Members}",
+                    dbName, records.Count, members == null ? -1 : members.Count);
             }
             catch (Exception ex)
             {

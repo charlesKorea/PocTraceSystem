@@ -9,6 +9,7 @@ using System.Text;
 using OfficeOpenXml;
 using OfficeOpenXml.Drawing;
 using PocTrace.Core.Engine.Cache;
+using PocTrace.Core.Engine.Validation;
 using PocTrace.Core.Infrastructure.Data;
 using PocTrace.Core.Models;
 
@@ -439,7 +440,7 @@ namespace PocTrace.Core.Engine.Reporting
                 string carryUt = "";
                 string pocName = PocName(result);
                 if (prev.HasValue)
-                    AddNameOnce(group, prev.Value, StartCaption(result));
+                    AddNameOnce(group, prev.Value, result);
                 AddStatusRow(
                     group,
                     pocName,
@@ -498,7 +499,7 @@ namespace PocTrace.Core.Engine.Reporting
                 }
                 string end = result.STATUS ?? "";
                 if (IsEndCode(end) && last.HasValue)
-                    AddMark(group, last.Value, end, EndCaption(result));
+                    AddMark(group, last.Value, end, EndCaption(result), EndTagDiffers(result));
             }
             var list = new List<SketchGroup>();
             foreach (string key in order)
@@ -820,24 +821,78 @@ namespace PocTrace.Core.Engine.Reporting
         {
             if (result == null)
                 return "";
-            string name = "";
-            if (!string.IsNullOrEmpty(result.StartNodeName))
-                name = result.StartNodeName.Trim();
-            else if (!string.IsNullOrEmpty(result.StartEquipmentTag))
-                name = result.StartEquipmentTag.Trim();
-            string sub1 = (result.StartNodeSubDivision1 ?? "").Trim();
-            string sub2 = (result.StartNodeSubDivision2 ?? "").Trim();
+            string name = StartName(result);
+            string sub = StartDivision(result);
             string text = name;
-            if (sub1.Length > 0 || sub2.Length > 0)
-            {
-                string sub = sub1;
-                if (sub2.Length > 0)
-                    sub = sub.Length == 0 ? sub2 : sub + " / " + sub2;
+            if (sub.Length > 0)
                 text = text.Length == 0 ? sub : text + "  " + sub;
-            }
             if (text.Length > 60)
                 text = text.Substring(0, 60);
             return text;
+        }
+
+        private static string StartName(TraceResult result)
+        {
+            if (result == null)
+                return "";
+            if (!string.IsNullOrEmpty(result.StartNodeName))
+                return result.StartNodeName.Trim();
+            if (!string.IsNullOrEmpty(result.StartEquipmentTag))
+                return result.StartEquipmentTag.Trim();
+            return "";
+        }
+
+        private static string StartDivision(TraceResult result)
+        {
+            if (result == null)
+                return "";
+            string sub1 = (result.StartNodeSubDivision1 ?? "").Trim();
+            string sub2 = (result.StartNodeSubDivision2 ?? "").Trim();
+            if (sub1.Length == 0)
+                return sub2;
+            if (sub2.Length == 0)
+                return sub1;
+            return sub1 + " / " + sub2;
+        }
+
+        /// <summary>HTML 3D 설비 앞면 글자. MAIN M, SUB S, GCS G, environment E, PCS P.</summary>
+        private static string Sub1Letter(string sub1)
+        {
+            string text = (sub1 ?? "").Trim().ToUpperInvariant();
+            if (text.Length == 0)
+                return "";
+            if (text.IndexOf("ENVIRONMENT", StringComparison.Ordinal) >= 0)
+                return "E";
+            if (text.IndexOf("GCS", StringComparison.Ordinal) >= 0)
+                return "G";
+            if (text.IndexOf("PCS", StringComparison.Ordinal) >= 0)
+                return "P";
+            if (text.IndexOf("MAIN", StringComparison.Ordinal) >= 0)
+                return "M";
+            if (text.IndexOf("SUB", StringComparison.Ordinal) >= 0)
+                return "S";
+            return "";
+        }
+
+        private static bool EndTagDiffers(TraceResult result)
+        {
+            if (result == null)
+                return false;
+            string status = result.STATUS ?? "";
+            string value = "";
+            if (status == "TOF")
+                value = result.TargetNodeTag ?? "";
+            else if (status == "NOZ")
+                value = result.TargetPocConnectionTag ?? "";
+            else
+                return false;
+            value = value.Trim();
+            if (value.Length == 0)
+                return false;
+            string tag = (result.StartEquipmentTag ?? "").Trim();
+            if (tag.Length == 0)
+                return true;
+            return !EquipmentTagMatcher.AreRelated(tag, value);
         }
 
         private static bool IsPipeStep(TraceStep step)
@@ -896,8 +951,9 @@ namespace PocTrace.Core.Engine.Reporting
             return status == "NOZ" || status == "TOF" || status == "CAP" || status == "EMP" || status == "ING";
         }
 
-        private static void AddNameOnce(SketchGroup group, Point3 point, string name)
+        private static void AddNameOnce(SketchGroup group, Point3 point, TraceResult result)
         {
+            string name = StartCaption(result);
             if (string.IsNullOrEmpty(name))
                 return;
             for (int i = 0; i < group.Markers.Count; i++)
@@ -905,7 +961,14 @@ namespace PocTrace.Core.Engine.Reporting
                 if (!IsEndCode(group.Markers[i].Status))
                     return;
             }
-            AddMark(group, point, "EQP", name);
+            AddMark(group, point, "EQP", name, false);
+            SketchMark mark = group.Markers[group.Markers.Count - 1];
+            if (mark != null && mark.Status == "EQP")
+            {
+                mark.NameText = StartName(result);
+                mark.Division = StartDivision(result);
+                mark.Letter = Sub1Letter(result == null ? "" : result.StartNodeSubDivision1);
+            }
         }
 
         private static void AddMark(SketchGroup group, Point3 point, string text)
@@ -914,6 +977,11 @@ namespace PocTrace.Core.Engine.Reporting
         }
 
         private static void AddMark(SketchGroup group, Point3 point, string status, string label)
+        {
+            AddMark(group, point, status, label, false);
+        }
+
+        private static void AddMark(SketchGroup group, Point3 point, string status, string label, bool warn)
         {
             if (string.IsNullOrEmpty(status) && string.IsNullOrEmpty(label))
                 return;
@@ -933,7 +1001,8 @@ namespace PocTrace.Core.Engine.Reporting
                 Y = point.Y,
                 Z = point.Z,
                 Status = status ?? "",
-                Label = string.IsNullOrEmpty(label) ? (status ?? "") : label
+                Label = string.IsNullOrEmpty(label) ? (status ?? "") : label,
+                Warn = warn
             });
         }
 
@@ -1000,6 +1069,10 @@ namespace PocTrace.Core.Engine.Reporting
                     var m = group.Markers[i];
                     sb.Append("{\"s\":").Append(Json(m.Status));
                     sb.Append(",\"l\":").Append(Json(string.IsNullOrEmpty(m.Label) ? m.Status : m.Label));
+                    sb.Append(",\"n\":").Append(Json(m.NameText));
+                    sb.Append(",\"d\":").Append(Json(m.Division));
+                    sb.Append(",\"k\":").Append(Json(m.Letter));
+                    sb.Append(",\"w\":").Append(m.Warn ? "1" : "0");
                     sb.Append(",\"p\":[").Append(Num(m.X)).Append(',').Append(Num(m.Y)).Append(',').Append(Num(m.Z)).Append("]}");
                 }
                 sb.Append("]}");
@@ -1362,21 +1435,74 @@ namespace PocTrace.Core.Engine.Reporting
             "        ctx.stroke();" +
             "      });" +
             "    }" +
-            "    function drawEquipCube(center){" +
+            "    function roundQuad(pts,rad){" +
+            "      ctx.beginPath();" +
+            "      ctx.lineJoin='round';" +
+            "      ctx.lineCap='round';" +
+            "      for(var i=0;i<pts.length;i++){" +
+            "        var prev=pts[(i+pts.length-1)%pts.length],cur=pts[i],next=pts[(i+1)%pts.length];" +
+            "        var v1x=cur.x-prev.x,v1y=cur.y-prev.y,v2x=next.x-cur.x,v2y=next.y-cur.y;" +
+            "        var l1=Math.sqrt(v1x*v1x+v1y*v1y)||1,l2=Math.sqrt(v2x*v2x+v2y*v2y)||1;" +
+            "        var r=Math.min(rad,l1*0.38,l2*0.38);" +
+            "        var ax=cur.x-v1x/l1*r,ay=cur.y-v1y/l1*r;" +
+            "        var bx=cur.x+v2x/l2*r,by=cur.y+v2y/l2*r;" +
+            "        if(i===0)ctx.moveTo(ax,ay);else ctx.lineTo(ax,ay);" +
+            "        ctx.quadraticCurveTo(cur.x,cur.y,bx,by);" +
+            "      }" +
+            "      ctx.closePath();" +
+            "    }" +
+            "    function drawEquipCube(center,letter){" +
             "      var half=Math.max(180,Math.min(520,b.span*0.028));" +
-            "      drawBox(center,half,'rgba(18,138,62,0.22)','rgba(18,138,62,0.38)','#0c6e68');" +
+            "      var c=center;" +
+            "      var corners=[];" +
+            "      var dxs=[-1,1],dys=[-1,1],dzs=[-1,1];" +
+            "      for(var iz=0;iz<2;iz++) for(var iy=0;iy<2;iy++) for(var ix=0;ix<2;ix++)" +
+            "        corners.push(scr([c[0]+dxs[ix]*half,c[1]+dys[iy]*half,c[2]+dzs[iz]*half]));" +
+            "      var faces=[[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]];" +
+            "      var front=0,frontZ=-1e9;" +
+            "      faces.forEach(function(f,idx){" +
+            "        var depth=(corners[f[0]].z+corners[f[1]].z+corners[f[2]].z+corners[f[3]].z)/4;" +
+            "        if(depth>frontZ){frontZ=depth;front=idx;}" +
+            "        var pts=[corners[f[0]],corners[f[1]],corners[f[2]],corners[f[3]]];" +
+            "        roundQuad(pts,7);" +
+            "        ctx.fillStyle=depth>0?'rgba(79,127,168,0.78)':'rgba(47,86,122,0.88)';" +
+            "        ctx.fill();" +
+            "        ctx.strokeStyle='#1E4468';" +
+            "        ctx.lineWidth=1.6;" +
+            "        ctx.stroke();" +
+            "      });" +
+            "      if(letter){" +
+            "        var ff=faces[front];" +
+            "        var cx=(corners[ff[0]].x+corners[ff[1]].x+corners[ff[2]].x+corners[ff[3]].x)/4;" +
+            "        var cy=(corners[ff[0]].y+corners[ff[1]].y+corners[ff[2]].y+corners[ff[3]].y)/4;" +
+            "        var span=Math.max(10,Math.abs(corners[ff[1]].x-corners[ff[0]].x));" +
+            "        ctx.fillStyle='#F7FBFE';" +
+            "        ctx.font='700 '+Math.max(11,Math.min(18,span*0.42))+'px sans-serif';" +
+            "        ctx.textAlign='center';" +
+            "        ctx.textBaseline='middle';" +
+            "        ctx.fillText(letter,cx,cy);" +
+            "        ctx.textAlign='left';" +
+            "        ctx.textBaseline='alphabetic';" +
+            "      }" +
             "    }" +
-            "    function drawFitCube(center){" +
-            "      var half=Math.max(45,Math.min(110,b.span*0.008));" +
-            "      drawBox(center,half,'rgba(12,110,104,0.18)','rgba(12,110,104,0.32)','#0c6e68');" +
+            "    function drawFitCircle(center){" +
+            "      var p=scr(center);" +
+            "      var rad=Math.max(6,Math.min(12,b.span*0.0035+6));" +
+            "      ctx.beginPath();" +
+            "      ctx.arc(p.x,p.y,rad,0,6.3);" +
+            "      ctx.fillStyle='#E3924A';" +
+            "      ctx.fill();" +
+            "      ctx.strokeStyle='#B85E22';" +
+            "      ctx.lineWidth=1.6;" +
+            "      ctx.stroke();" +
             "    }" +
-            "    function drawNozShape(center){" +
+            "    function drawNozShape(center,warn){" +
             "      var half=Math.max(55,Math.min(130,b.span*0.009));" +
             "      var c=center;" +
             "      var tip=scr([c[0],c[1],c[2]+half*1.4]);" +
             "      var base=[scr([c[0]-half,c[1]-half,c[2]-half*0.4]),scr([c[0]+half,c[1]-half,c[2]-half*0.4]),scr([c[0]+half,c[1]+half,c[2]-half*0.4]),scr([c[0]-half,c[1]+half,c[2]-half*0.4])];" +
-            "      ctx.fillStyle='rgba(18,138,62,0.35)';" +
-            "      ctx.strokeStyle='#128a3e';" +
+            "      ctx.fillStyle=warn?'rgba(201,137,26,0.42)':'rgba(47,125,87,0.35)';" +
+            "      ctx.strokeStyle=warn?'#8F5E0C':'#2F7D57';" +
             "      ctx.lineWidth=1.4;" +
             "      for(var i=0;i<4;i++){" +
             "        var j=(i+1)%4;" +
@@ -1386,12 +1512,12 @@ namespace PocTrace.Core.Engine.Reporting
             "      for(var k=1;k<4;k++) ctx.lineTo(base[k].x,base[k].y);" +
             "      ctx.closePath();ctx.fill();ctx.stroke();" +
             "    }" +
-            "    function drawTofShape(center){" +
+            "    function drawTofShape(center,warn){" +
             "      var half=Math.max(50,Math.min(120,b.span*0.0085));" +
             "      var c=center;" +
             "      var p=[scr([c[0]-half,c[1],c[2]]),scr([c[0]+half,c[1],c[2]]),scr([c[0],c[1]-half,c[2]]),scr([c[0],c[1]+half,c[2]]),scr([c[0],c[1],c[2]-half]),scr([c[0],c[1],c[2]+half])];" +
-            "      ctx.strokeStyle='#128a3e';" +
-            "      ctx.fillStyle='rgba(18,138,62,0.25)';" +
+            "      ctx.strokeStyle=warn?'#8F5E0C':'#2F7D57';" +
+            "      ctx.fillStyle=warn?'rgba(201,137,26,0.38)':'rgba(47,125,87,0.25)';" +
             "      ctx.lineWidth=1.6;" +
             "      ctx.beginPath();ctx.moveTo(p[0].x,p[0].y);ctx.lineTo(p[1].x,p[1].y);ctx.lineTo(p[5].x,p[5].y);ctx.closePath();ctx.fill();ctx.stroke();" +
             "      ctx.beginPath();ctx.moveTo(p[2].x,p[2].y);ctx.lineTo(p[3].x,p[3].y);ctx.lineTo(p[5].x,p[5].y);ctx.closePath();ctx.fill();ctx.stroke();" +
@@ -1436,31 +1562,34 @@ namespace PocTrace.Core.Engine.Reporting
             "      if(m.s==='EMP') return;" +
             "      var p=scr(m.p);" +
             "      if(m.s==='FIT'){" +
-            "        drawFitCube(m.p);" +
+            "        drawFitCircle(m.p);" +
             "        if(!m.l)return;" +
-            "        ctx.fillStyle='#083e3b';" +
-            "        ctx.fillText(m.l,p.x+8,p.y+4);" +
+            "        ctx.fillStyle='#8A4318';" +
+            "        ctx.fillText(m.l,p.x+10,p.y+4);" +
             "        return;" +
             "      }" +
             "      if(isEquipMark(m)){" +
-            "        drawEquipCube(m.p);" +
-            "        var elabel=m.l||m.s;" +
-            "        if(elabel&&elabel!=='EQP'){" +
-            "          ctx.fillStyle='#083e3b';" +
-            "          ctx.fillText(elabel,p.x+10,p.y-8);" +
-            "        }" +
+            "        drawEquipCube(m.p,m.k||'');" +
+            "        var ename=m.n||'';" +
+            "        var ediv=m.d||'';" +
+            "        if(!ename&&m.l&&m.l!=='EQP') ename=m.l;" +
+            "        var lx=p.x+12,ly=p.y-10;" +
+            "        if(ename){ ctx.fillStyle='#1B3A5A'; ctx.fillText(ename,lx,ly); lx+=ctx.measureText(ename).width+8; }" +
+            "        if(ediv){ ctx.fillStyle='#8A6232'; ctx.fillText(ediv,lx,ly); }" +
             "        return;" +
             "      }" +
             "      if(m.s==='NOZ'){" +
-            "        drawNozShape(m.p);" +
+            "        var nwarn=m.w===1||m.w==='1';" +
+            "        drawNozShape(m.p,nwarn);" +
             "        var nlabel=m.l||m.s;" +
-            "        if(nlabel){ ctx.fillStyle='#128a3e'; ctx.fillText(nlabel,p.x+8,p.y-4); }" +
+            "        if(nlabel){ ctx.fillStyle=nwarn?'#8A5A08':'#2F7D57'; ctx.fillText(nlabel,p.x+8,p.y-4); }" +
             "        return;" +
             "      }" +
             "      if(m.s==='TOF'){" +
-            "        drawTofShape(m.p);" +
+            "        var twarn=m.w===1||m.w==='1';" +
+            "        drawTofShape(m.p,twarn);" +
             "        var tlabel=m.l||m.s;" +
-            "        if(tlabel){ ctx.fillStyle='#128a3e'; ctx.fillText(tlabel,p.x+8,p.y-4); }" +
+            "        if(tlabel){ ctx.fillStyle=twarn?'#8A5A08':'#2F7D57'; ctx.fillText(tlabel,p.x+8,p.y-4); }" +
             "        return;" +
             "      }" +
             "      var sc=statusColor(m.s);" +
@@ -1548,6 +1677,10 @@ namespace PocTrace.Core.Engine.Reporting
             public float X, Y, Z;
             public string Status;
             public string Label;
+            public string NameText;
+            public string Division;
+            public string Letter;
+            public bool Warn;
         }
     }
 }

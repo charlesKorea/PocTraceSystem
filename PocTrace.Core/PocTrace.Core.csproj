@@ -144,6 +144,8 @@
     <Compile Include="Infrastructure\TextFileEncoding.cs" />
     <Compile Include="Infrastructure\BimGroupCacheConstants.cs" />
     <Compile Include="Infrastructure\BimGroupRecord.cs" />
+    <Compile Include="Infrastructure\BimGroupMemberRecord.cs" />
+    <Compile Include="Engine\Reporting\BimGroupConsistency.cs" />
     <Compile Include="Infrastructure\BimGroupNameIndex.cs" />
     <Compile Include="Infrastructure\TemplateEquipmentCacheConstants.cs" />
     <Compile Include="Infrastructure\CacheFreshnessGuard.cs" />

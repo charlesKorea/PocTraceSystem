@@ -48,7 +48,7 @@ JSearchMK가 보여주는 원격 조회는 **대화형 일부 추출**이다. Po
   GraphCache_{db}/          current.txt → g{utc}_{id}/
     manifest.bin            magic PTCH, version 10
     nodes.bin  pocs.bin  pipes.bin  takeoffs.bin  dynprops.bin
-  BimGroupCache_{db}/       magic PTBG, version 2
+  BimGroupCache_{db}/       magic PTBG, version 3 (members.bin)
   TemplateEqpCache_{db}/    magic PTTE, version 1
 ```
 

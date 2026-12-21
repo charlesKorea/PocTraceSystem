@@ -255,6 +255,28 @@ WHERE g." + Live + @"
         }
 
         /// <summary>
+        /// BIM Group 멤버. 노드 SELECT에 중첩하지 않고 사이드카 v3 members.bin에만 둔다.
+        /// ID는 varbinary(16)로 보고 CONVERT(uniqueidentifier) 한다. TRY_CONVERT는 쓰지 않는다.
+        /// 멤버 테이블 live 열은 현장 미확인이라 그룹 live·capa 제외만 건다.
+        /// </summary>
+        public static string SelectBimGroupMembers(string quotedDb)
+        {
+            return @"
+SELECT
+    CONVERT(uniqueidentifier, m.INSTANCE_GROUP_ID) AS GroupId,
+    CONVERT(uniqueidentifier, m.INSTANCE_ID) AS InstanceId
+FROM " + T(quotedDb, "TB_INSTANCEGROUPMEMBERS") + @" m
+INNER JOIN " + T(quotedDb, "TB_INSTANCEGROUPS") + @" g
+    ON g.INSTANCE_GROUP_ID = m.INSTANCE_GROUP_ID
+   AND g." + Live + @"
+WHERE m.INSTANCE_GROUP_ID IS NOT NULL
+  AND m.INSTANCE_ID IS NOT NULL
+  AND g.INSTANCE_GROUP_NM IS NOT NULL
+  AND LTRIM(RTRIM(" + Text("g.INSTANCE_GROUP_NM", 512) + @")) <> N''
+  AND g.INSTANCE_GROUP_NM NOT LIKE N'%capa%'";
+        }
+
+        /// <summary>
         /// SVDI에서 쿼리마다 실행하는 스크립트. 캐시 버튼이 쓰는 SQL과 같다.
         /// </summary>
         public static string ReviewScript(string quotedDb)
@@ -264,7 +286,7 @@ WHERE g." + Live + @"
             sb.AppendLine("-- 카탈로그는 " + quotedDb + " 이다. 캐시 폴더 키 x2_m 과 다르다.");
             sb.AppendLine("-- 01, 02는 열 이름 확인이다. 03은 배관 version_sequence 와 tb_versions.version_number 가 맞는지 본다.");
             sb.AppendLine("-- 04부터 08은 캐시와 같은 SELECT를 TOP 20으로 감싼 것이다. 열 오류는 여기서 난다.");
-            sb.AppendLine("-- 09부터 14는 캐시 버튼이 제한 없이 실행하는 SQL이다. 14는 BIM Group 트리다.");
+            sb.AppendLine("-- 09부터 14는 캐시 버튼이 제한 없이 실행하는 SQL이다. 14는 BIM Group 트리, 16은 멤버 TOP 20이다.");
             sb.AppendLine("SET NOCOUNT ON;");
             sb.AppendLine("SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;");
             sb.AppendLine("GO");
@@ -297,6 +319,7 @@ WHERE pi." + Live);
             Batch(sb, "13 cache attribute", SelectAttributes(quotedDb));
             Batch(sb, "14 cache bim group", SelectBimGroups(quotedDb));
             Batch(sb, "15 cache utility compatible", SelectUtilityCompatible(quotedDb));
+            Batch(sb, "16 cache bim group members TOP 20", Wrap(SelectBimGroupMembers(quotedDb)));
             return sb.ToString();
         }
 
