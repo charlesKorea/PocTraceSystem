@@ -119,6 +119,7 @@ GraphLoaderRepository → GraphCacheManager
 - Division binary ID 조인·구버전 SSMS 변환 규칙.
 - 기 배치 설비 목록·최초 배치시각: live∪`TB_MODELINSTANCES_HIST` 최소 `version_sequence` (`docs/queries/AllPlacedEquipment.sql`, `docs/AllPlacedEquipment_KO.md`).
 - 기간 내 middle foreline + 같은 건설코드 1-MAIN TOOL의 Sub1/Sub2: `docs/queries/MiddleForelinePlacedPeriod.sql`, `docs/MiddleForelinePlacedPeriod_KO.md`.
+- 건설코드 설비 삭제자·삭제 시각: `docs/queries/DeletedConstructionCode.sql`, `docs/DeletedConstructionCode_KO.md`. 삭제 행은 `version_sequence >= 1000000000`, 시각은 `LAST_UPDATE`.
 - S5D/DDW 캐시 행 집합·레코드 비용·v16 경량화 후보 (`docs/CACHE_SIZE_AND_BOUNDARY_STUDY_KO.md`).
 - Boundary box: GraphCache 확장이 아니라 SpatialCache + AABB + 2단계 packed BVH 설계.
 

@@ -38,7 +38,7 @@
 
 ## SQL (SSMS)
 
-`docs/queries/` — `AllPlacedEquipment.sql`(기 배치 설비·최초 배치시각), `MiddleForelinePlacedPeriod.sql`(기간 내 middle foreline + 건설코드 Main Tool Sub1/Sub2), `EquipmentCoordDuplicates.sql`, `MiddleForeline*.sql`, `DDW_UserVersionAudit.sql`, `TbSpace_Select.sql`, `ModelInstancePocList.sql`. 설명: `AllPlacedEquipment_KO.md`, `MiddleForelinePlacedPeriod_KO.md`, `DDW_UserVersionAudit_KO.md`.
+`docs/queries/` — `AllPlacedEquipment.sql`(기 배치 설비·최초 배치시각), `MiddleForelinePlacedPeriod.sql`(기간 내 middle foreline + 건설코드 Main Tool Sub1/Sub2), `DeletedConstructionCode.sql`(건설코드 설비 삭제자·삭제 시각), `EquipmentCoordDuplicates.sql`, `MiddleForeline*.sql`, `DDW_UserVersionAudit.sql`, `TbSpace_Select.sql`, `ModelInstancePocList.sql`. 설명: `AllPlacedEquipment_KO.md`, `MiddleForelinePlacedPeriod_KO.md`, `DeletedConstructionCode_KO.md`, `DDW_UserVersionAudit_KO.md`.
 
 ## 참고·초안 (현재 기준과 다를 수 있음)
 
