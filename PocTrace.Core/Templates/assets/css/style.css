@@ -519,9 +519,14 @@ h1, h2, h3, h4, h5, h6, .card-title, .dt-custom-title {
 .census-board { display: grid; gap: 12px; }
 .census-line { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
 .census-line-name { font-weight: 700; margin-bottom: 8px; }
-.census-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.census-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 .census-label { font-size: 12px; color: var(--text-muted); }
 .census-value { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-main); }
+.census-delta { font-size: 12px; margin-top: 2px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.census-delta.up { color: #0f7a4a; }
+.census-delta.down { color: #b42318; }
+[data-theme="dark"] .census-delta.up { color: #6ee7b7; }
+[data-theme="dark"] .census-delta.down { color: #fda4af; }
 @media (max-width: 767px) {
     .census-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

@@ -160,6 +160,25 @@ PT.censusNumber = function (value) {
   const n = Number(value);
   return Number.isFinite(n) ? PT.formatNum(n) : '—';
 };
+PT.censusDeltaText = function (today, yesterday) {
+  if (today == null || today === '' || yesterday == null || yesterday === '') return T('census_no_prev');
+  const now = Number(today);
+  const prev = Number(yesterday);
+  if (!Number.isFinite(now) || !Number.isFinite(prev)) return T('census_no_prev');
+  const diff = now - prev;
+  const sign = diff > 0 ? '+' : '';
+  let pct = '';
+  if (prev !== 0) {
+    const rate = Math.round(diff * 1000 / prev) / 10;
+    pct = ' (' + (rate > 0 ? '+' : '') + rate + '%)';
+  }
+  return sign + PT.formatNum(diff) + pct;
+};
+PT.previousHistoryRow = function (rows) {
+  const list = (rows || []).slice().sort(function (a, b) { return String(a.Date || '').localeCompare(String(b.Date || '')); });
+  if (list.length < 2) return null;
+  return list[list.length - 2];
+};
 PT.renderInspectionCensus = function (historyMap) {
   const board = document.getElementById('censusBoard');
   if (!board) return;
@@ -167,20 +186,27 @@ PT.renderInspectionCensus = function (historyMap) {
   const summaries = (typeof SUMMARY_DATA !== 'undefined' && SUMMARY_DATA) ? SUMMARY_DATA : [];
   board.innerHTML = dbNames.map(function (dbName) {
     const summary = summaries.find(function (s) { return s.DbName === dbName; }) || {};
+    const prev = PT.previousHistoryRow(historyMap[dbName]) || {};
     const tagCount = summary.TagCount != null ? summary.TagCount : summary.TotalEquip;
+    const pocCount = summary.PocCount != null ? summary.PocCount : summary.TotalPoc;
+    const prevTag = prev.TagCount != null ? prev.TagCount : prev.TotalEq;
     const cells = [
-      { label: T('census_tag'), value: tagCount },
-      { label: T('census_instance'), value: summary.InstanceCount },
-      { label: T('census_nine'), value: summary.NineTagCount },
-      { label: T('census_gcs'), value: summary.GcsTagCount },
-      { label: T('census_infra'), value: summary.InfraTagCount }
+      { label: T('census_tag'), value: tagCount, prev: prevTag },
+      { label: T('census_nine'), value: summary.NineTagCount, prev: prev.NineTagCount },
+      { label: T('census_gcs'), value: summary.GcsTagCount, prev: prev.GcsTagCount },
+      { label: T('census_infra'), value: summary.InfraTagCount, prev: prev.InfraTagCount },
+      { label: T('census_instance'), value: summary.InstanceCount, prev: prev.InstanceCount },
+      { label: T('census_poc'), value: pocCount, prev: prev.TotalPoc }
     ];
     if (summary.Failed) return '';
     return '<div class="census-line">' +
       '<div class="census-line-name">' + PT.getLineName(dbName) + '</div>' +
       '<div class="census-grid">' + cells.map(function (cell) {
+        const diff = (cell.value == null || cell.prev == null) ? 0 : (Number(cell.value) - Number(cell.prev));
+        const tone = diff > 0 ? ' up' : (diff < 0 ? ' down' : '');
         return '<div class="census-cell"><div class="census-label">' + cell.label + '</div>' +
-          '<div class="census-value">' + PT.censusNumber(cell.value) + '</div></div>';
+          '<div class="census-value">' + PT.censusNumber(cell.value) + '</div>' +
+          '<div class="census-delta' + tone + '">' + PT.censusDeltaText(cell.value, cell.prev) + '</div></div>';
       }).join('') + '</div></div>';
   }).join('');
 };
@@ -829,26 +855,20 @@ PT.renderPlacementYearChart = function (dto) {
         });
         return;
     }
-    const namePoc = T('chart_placement_poc');
     const err1 = (dto && dto.PlacementError1) || T('exec_top');
     const err2 = (dto && dto.PlacementError2) || '';
     const ink = PT.chartInk();
     const muted = PT.chartMuted();
     const series = [
         {
-            name: namePoc, type: 'bar', yAxisIndex: 0, barMaxWidth: 28, color: '#8aa0b8',
-            data: rows.map(function (row) { return Number(row.PocCount) || 0; }),
-            label: { show: true, position: 'top', color: ink, fontSize: 11, formatter: function (p) { return p.value > 0 ? PT.formatCompactCount(p.value) : ''; } }
-        },
-        {
-            name: err1, type: 'line', yAxisIndex: 1, color: '#e07a5f', symbolSize: 8,
+            name: err1, type: 'line', color: '#e07a5f', symbolSize: 8,
             data: rows.map(function (row) { return Number(row.Error1SharePct) || 0; }),
             label: { show: true, position: 'top', color: ink, formatter: '{c}%' }
         }
     ];
     if (err2) {
         series.push({
-            name: err2, type: 'line', yAxisIndex: 1, color: '#3d8bfd', symbolSize: 8,
+            name: err2, type: 'line', color: '#3d8bfd', symbolSize: 8,
             data: rows.map(function (row) { return Number(row.Error2SharePct) || 0; }),
             label: { show: true, position: 'bottom', color: ink, formatter: '{c}%' }
         });
@@ -858,21 +878,16 @@ PT.renderPlacementYearChart = function (dto) {
             trigger: 'axis',
             formatter: function (params) {
                 const row = rows[params[0].dataIndex] || {};
-                let html = '<strong>' + (row.Year || '') + '</strong><br/>' +
-                    namePoc + ': <b>' + PT.formatNum(row.PocCount || 0) + '</b><br/>' +
-                    T('census_tag') + ': <b>' + PT.formatNum(row.TagCount || 0) + '</b>';
-                html += '<br/>' + err1 + ': <b>' + (row.Error1SharePct || 0) + '%</b> (' + PT.formatNum(row.Error1Count || 0) + ')';
-                if (err2) html += '<br/>' + err2 + ': <b>' + (row.Error2SharePct || 0) + '%</b> (' + PT.formatNum(row.Error2Count || 0) + ')';
+                let html = '<strong>' + (row.Year || '') + '</strong>';
+                html += '<br/>' + err1 + ': <b>' + (row.Error1SharePct || 0) + '%</b>';
+                if (err2) html += '<br/>' + err2 + ': <b>' + (row.Error2SharePct || 0) + '%</b>';
                 return html;
             }
         },
         legend: { bottom: 0, textStyle: { color: ink } },
         grid: { left: 12, right: 16, bottom: 36, top: 28, containLabel: true },
         xAxis: { type: 'category', data: rows.map(function (row) { return row.Year; }), axisLabel: { color: muted } },
-        yAxis: [
-            { type: 'value', minInterval: 1, axisLabel: { color: muted, formatter: PT.formatCompactCount }, splitLine: { lineStyle: { color: PT.isDark() ? 'rgba(255,255,255,0.08)' : 'rgba(60,60,67,0.12)' } } },
-            { type: 'value', min: 0, axisLabel: { color: muted, formatter: '{value}%' }, splitLine: { show: false } }
-        ],
+        yAxis: { type: 'value', min: 0, axisLabel: { color: muted, formatter: '{value}%' }, splitLine: { lineStyle: { color: PT.isDark() ? 'rgba(255,255,255,0.08)' : 'rgba(60,60,67,0.12)' } } },
         series: series
     });
 };

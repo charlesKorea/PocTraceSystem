@@ -43,7 +43,7 @@
 1. `PocTrace.Admin.exe` 실행 · `PocTrace.Admin.exe.config`의 SourceDb/PocTraceDB·경로 확인
 2. **Full**: DB조회 → 캐시저장 → 전설비 Trace+검수 → HTML/Excel → Rules/Progress  
    **CacheOnly**: 캐시만 갱신 (Viewer 48h 게이트용)  
-   **HTML Only**: 기존 GraphCache를 읽고 Trace 후 HTML·Rules·Progress만 다시 만든다. DB 그래프 조회, 캐시 저장, Excel은 하지 않는다. 최초 배치일만 DB를 읽는다.
+   **HTML Only**: 기존 GraphCache를 읽고 Trace 후 HTML·Rules·Progress만 다시 만든다. DB 그래프 조회, 캐시 저장, Excel은 하지 않는다.
 3. 산출물: `DailyReportPath`  
    - `index.html`, `report_{db}.html`, `rules.html`, `progress.html`  
    - `data_*.js`, Excel 폴더, History JSON

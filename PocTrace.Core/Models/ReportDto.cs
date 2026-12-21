@@ -13,21 +13,18 @@ namespace PocTrace.Core.Models
     public Dictionary<string, ProcessStatDto> ProcessStats { get; set; } = new Dictionary<string, ProcessStatDto>();
     public Dictionary<string, int> BelongStats { get; set; } = new Dictionary<string, int>();
     public HookupStatsDto HookupStats { get; set; } = new HookupStatsDto();
-    /// <summary>최초 배치 연도별 POC 수량과 상위 오류 점유율. 날짜를 못 읽으면 빈 목록.</summary>
+    /// <summary>배관 마지막 수정 연도별 상위 오류 점유율. 해당 연도가 없으면 빈 목록.</summary>
     public List<PlacementYearStatDto> PlacementYears { get; set; } = new List<PlacementYearStatDto>();
     public string PlacementError1 { get; set; }
     public string PlacementError2 { get; set; }
   }
 
-  /// <summary>한 해에 처음 배치된 설비의 현재 검수 POC와 상위 오류 점유율.</summary>
+  /// <summary>배관 마지막 수정 연도의 상위 오류 점유율. 점유율 = 그해 건수 / 현재 그 오류 전체.</summary>
   public class PlacementYearStatDto
   {
     public string Year { get; set; }
-    public int TagCount { get; set; }
-    public int PocCount { get; set; }
     public int Error1Count { get; set; }
     public int Error2Count { get; set; }
-    /// <summary>Error1Count / PocCount * 100. POC가 없으면 0.</summary>
     public double Error1SharePct { get; set; }
     public double Error2SharePct { get; set; }
   }

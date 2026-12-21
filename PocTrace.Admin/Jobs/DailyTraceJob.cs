@@ -504,11 +504,10 @@ namespace PocTrace.Admin.Jobs
                     var topErrors = PlacementYearStatsBuilder.TopTwoErrors(reportDto.ErrorStats);
                     reportDto.PlacementError1 = topErrors.Count > 0 ? topErrors[0] : "";
                     reportDto.PlacementError2 = topErrors.Count > 1 ? topErrors[1] : "";
-                    var firstPlaced = FirstPlacementLookup.Load(connString, dbName, Log.Logger);
                     reportDto.PlacementYears = PlacementYearStatsBuilder.Build(
-                        allResults, firstPlaced, reportDto.PlacementError1, reportDto.PlacementError2, NormalizeIssueTitle);
-                    Log.Information("[FirstPlacement][{Db}] dates={Dates} years={Years}",
-                        dbName, firstPlaced.Count, reportDto.PlacementYears.Count);
+                        allResults, reportDto.PlacementError1, reportDto.PlacementError2, NormalizeIssueTitle);
+                    Log.Information("[PipeYear][{Db}] years={Years}",
+                        dbName, reportDto.PlacementYears.Count);
 
                     // 2. [New] Belong Stats 집계
                     // IssueBelongTo 값이 없으면 "Unknown" 처리
@@ -612,6 +611,7 @@ namespace PocTrace.Admin.Jobs
                     int failPoc = allResults.Count(r => r.FailCount > 0);
                     int passPoc = totalPoc - failPoc;
                     double ratePoc = totalPoc > 0 ? (double)passPoc / totalPoc * 100.0 : 0;
+                    var census = InspectionCensus.FromEquipments(reportDto.Equipments);
 
                                         // H. 시계열 데이터(History) 업데이트 — DailyReport/data/
                     string dataDir = Path.Combine(baseOutputFolder, "data");
@@ -650,7 +650,12 @@ namespace PocTrace.Admin.Jobs
                         HookupPassRate = Math.Round(hookupPassRate, 1),
                         HookupTotal = reportDto.HookupStats?.TotalObjects ?? 0,
                         CheckRulesCount = checkRulesCount,
-                        ErrorTypeStats = reportDto.ErrorStats
+                        ErrorTypeStats = reportDto.ErrorStats,
+                        TagCount = census.TagCount,
+                        InstanceCount = census.InstanceCount,
+                        NineTagCount = census.NineTagCount,
+                        GcsTagCount = census.GcsTagCount,
+                        InfraTagCount = census.InfraTagCount
                     };
 
                     List<DailyStat> history = new List<DailyStat>();
@@ -778,7 +783,6 @@ namespace PocTrace.Admin.Jobs
                     if (avgPassRate > 100) avgPassRate = 100;
                     if (avgPassRate < 0) avgPassRate = 0;
 
-                    var census = InspectionCensus.FromEquipments(reportDto.Equipments);
                     summaryStats.Add(new
                     {
                         DbName = dbName,
@@ -788,6 +792,7 @@ namespace PocTrace.Admin.Jobs
                         NineTagCount = census.NineTagCount,
                         GcsTagCount = census.GcsTagCount,
                         InfraTagCount = census.InfraTagCount,
+                        PocCount = census.PocCount,
                         PassEquipCount = passEq,
                         FailEquipCount = failEq,
                         TotalPoc = totalPoc,
@@ -1310,6 +1315,12 @@ namespace PocTrace.Admin.Jobs
         public int CheckRulesCount { get; set; }
         /// <summary>그날의 오류 유형별 건수. 구버전 History에는 없다.</summary>
         public Dictionary<string, int> ErrorTypeStats { get; set; }
+        /// <summary>검수 설비 모수. 구버전 History에는 없다.</summary>
+        public int? TagCount { get; set; }
+        public int? InstanceCount { get; set; }
+        public int? NineTagCount { get; set; }
+        public int? GcsTagCount { get; set; }
+        public int? InfraTagCount { get; set; }
     }
 
     // [New] 쿼리 매핑용 DTO 클래스

@@ -13,6 +13,7 @@ namespace PocTrace.Core.Engine.Reporting
     public int NineTagCount { get; set; }
     public int GcsTagCount { get; set; }
     public int InfraTagCount { get; set; }
+    public int PocCount { get; set; }
 
     public static InspectionCensus FromEquipments(IList<EquipmentSummaryDto> equipments)
     {
@@ -33,6 +34,7 @@ namespace PocTrace.Core.Engine.Reporting
           census.NineTagCount++;
         else
           census.InfraTagCount++;
+        census.PocCount += eq.TotalPoc;
       }
       return census;
     }
