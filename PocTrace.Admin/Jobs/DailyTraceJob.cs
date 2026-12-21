@@ -453,6 +453,7 @@ namespace PocTrace.Admin.Jobs
                             MainName = mainTr.StartNodeName, // [New] Main 이름
                             Length = lengthVal,                    // [New] Length
                             Process = !string.IsNullOrEmpty(mainTr.StartNodeSubDivision2) ? mainTr.StartNodeSubDivision2 : "-",
+                            Sub1 = mainTr.StartNodeSubDivision1 ?? "",
                             Result = trs.Any(p => p.FailCount > 0) ? "FAIL" : "PASS",
                             IssueCount = trs.Sum(p => p.IssueList.Count),
                             EqpQty = trs.Select(p => p.StartNodeGUID).Distinct().Count(),
@@ -470,6 +471,15 @@ namespace PocTrace.Admin.Jobs
                         .Where(title => title.Length > 0)
                         .GroupBy(i => i)
                         .ToDictionary(g => g.Key, g => g.Count());
+
+                    var topErrors = PlacementYearStatsBuilder.TopTwoErrors(reportDto.ErrorStats);
+                    reportDto.PlacementError1 = topErrors.Count > 0 ? topErrors[0] : "";
+                    reportDto.PlacementError2 = topErrors.Count > 1 ? topErrors[1] : "";
+                    var firstPlaced = FirstPlacementLookup.Load(connString, dbName, Log.Logger);
+                    reportDto.PlacementYears = PlacementYearStatsBuilder.Build(
+                        allResults, firstPlaced, reportDto.PlacementError1, reportDto.PlacementError2, NormalizeIssueTitle);
+                    Log.Information("[FirstPlacement][{Db}] dates={Dates} years={Years}",
+                        dbName, firstPlaced.Count, reportDto.PlacementYears.Count);
 
                     // 2. [New] Belong Stats 집계
                     // IssueBelongTo 값이 없으면 "Unknown" 처리
@@ -744,6 +754,7 @@ namespace PocTrace.Admin.Jobs
                         TagCount = census.TagCount,
                         InstanceCount = census.InstanceCount,
                         NineTagCount = census.NineTagCount,
+                        GcsTagCount = census.GcsTagCount,
                         InfraTagCount = census.InfraTagCount,
                         PassEquipCount = passEq,
                         FailEquipCount = failEq,

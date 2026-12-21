@@ -14,6 +14,12 @@ namespace PocTrace.Core.Infrastructure
             return HasDigitPrefix(sub1, '1') || HasDigitPrefix(sub1, '6');
         }
 
+        /// <summary>Subdivision1이 6-으로 시작하면 GCS다. 9대공정 모수에서 뺀다.</summary>
+        public static bool IsGcs(string sub1)
+        {
+            return HasDigitPrefix(sub1, '6');
+        }
+
         public static bool IsPocLookup(string sub1)
         {
             string name = (sub1 ?? "").Trim();

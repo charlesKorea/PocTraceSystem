@@ -157,7 +157,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 - **설비 범위**: EQP ID 목록은 Sub1 `1-`·`6-`만 (`GetSelectAllEquipments`, `SelectDdwDailyEquipments`). 그 Tag의 POC는 `EquipmentSub1Scope.IsPocLookup`으로 Sub1 `1-`부터 `7-`까지, x1부터 X2-M까지 같다. Sub1이 이 접두사가 아닌 DDW 설비(environment 등)는 시작 설비에서 빠진다. **현장 건수 미검증.**
 - **Web 포털**: 밝은 화면은 크림 바탕과 파스텔 하늘·민트·복숭아다. `#panel-twin` 색은 그대로다. 보기 전환은 헤더의 요약/작업이며 사이드바 탭이 아니다. 요약은 Pipe 옵션 패널을 접는다. Cache 로드 중 단계 알약, 오류는 한 줄과 다시 실행 버튼. 커맨드 팔레트와 `index.html`·`PortalService.cs` 분리는 아직 없다. **SVDI 미검증.**
 - **C레벨 보고서**: 연결율 기준은 같다. 상위 2개 오류 카드가 스크롤 영역 높이 100%로 늘어나 그래프 아래가 비어 있었다. 카드는 내용 높이, 그래프는 168px다. 색은 파스텔 하늘·복숭아·버터·라일락이다. **생성 HTML·SVDI 미검증.**
-- **Daily Report VOC (2026-12-20)**: index·라인 추세 기본은 최근 1주. 1달은 주 평균, 1년은 월 평균이며 %를 붙인다. 연결율 추세는 전폭, 그 아래 검수 설비 모수(Tag·물리 설비·9대공정 Tag·Infra Tag). 파이 라벨은 `58%(35k)`. 연도별 설계 설비·상위 오류 그래프는 날짜 기준 확인 전이라 넣지 않았다. **Admin Full·생성 HTML·SVDI 미검증.**
+- **Daily Report VOC (2026-12-20)**: index·라인 추세 기본은 최근 1주. 1달은 주 평균, 1년은 월 평균이며 %를 붙인다. 연결율 추세는 전폭, 그 아래 검수 설비 모수(Tag·물리 설비·9대공정 Tag·GCS Tag·Infra Tag). 9대공정은 Sub1 `6-` GCS를 넣지 않는다. 파이 라벨은 `58%(35k)`. 라인 보고서 공정 차트 아래: 최초 배치 연도별 POC 막대와 상위 2개 오류 점유율(그해 오류 건수/그해 POC). DDW 최초 배치일은 live∪HIST 최소 version → `TB_VERSIONS.LAST_UPDATE`. S5D는 `ObjectInstanceLog` 최소 `OPTIME`. GraphCache 버전은 올리지 않는다. 다크모드 차트 글자색을 배경과 분리. **Admin Full·생성 HTML·S5D OPTIME·SVDI 미검증.**
 
 ## 다음 작업 우선순위
 

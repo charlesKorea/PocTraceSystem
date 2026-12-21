@@ -13,6 +13,23 @@ namespace PocTrace.Core.Models
     public Dictionary<string, ProcessStatDto> ProcessStats { get; set; } = new Dictionary<string, ProcessStatDto>();
     public Dictionary<string, int> BelongStats { get; set; } = new Dictionary<string, int>();
     public HookupStatsDto HookupStats { get; set; } = new HookupStatsDto();
+    /// <summary>최초 배치 연도별 POC 수량과 상위 오류 점유율. 날짜를 못 읽으면 빈 목록.</summary>
+    public List<PlacementYearStatDto> PlacementYears { get; set; } = new List<PlacementYearStatDto>();
+    public string PlacementError1 { get; set; }
+    public string PlacementError2 { get; set; }
+  }
+
+  /// <summary>한 해에 처음 배치된 설비의 현재 검수 POC와 상위 오류 점유율.</summary>
+  public class PlacementYearStatDto
+  {
+    public string Year { get; set; }
+    public int TagCount { get; set; }
+    public int PocCount { get; set; }
+    public int Error1Count { get; set; }
+    public int Error2Count { get; set; }
+    /// <summary>Error1Count / PocCount * 100. POC가 없으면 0.</summary>
+    public double Error1SharePct { get; set; }
+    public double Error2SharePct { get; set; }
   }
 
   public class HookupStatsDto
@@ -32,6 +49,8 @@ namespace PocTrace.Core.Models
     public string Tag { get; set; }
     public string ConstCode { get; set; }
     public string Process { get; set; }
+    /// <summary>시작 설비 Subdivision1. GCS(6-) 모수 분류용.</summary>
+    public string Sub1 { get; set; }
     public string Result { get; set; }
     public int IssueCount { get; set; }
     public int EqpQty { get; set; }

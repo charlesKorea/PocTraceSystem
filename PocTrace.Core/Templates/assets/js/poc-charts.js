@@ -8,6 +8,12 @@ window.PocTrace = window.PocTrace || {};
 PT.isDark = function () {
   return document.documentElement.getAttribute('data-theme') === 'dark';
 };
+PT.chartInk = function () {
+  return PT.isDark() ? '#f5f5f7' : '#1c1c1e';
+};
+PT.chartMuted = function () {
+  return PT.isDark() ? '#d0d0d5' : '#5c6570';
+};
 
 const toNum = function (v) {
   if (v == null || v === '') return null;
@@ -166,6 +172,7 @@ PT.renderInspectionCensus = function (historyMap) {
       { label: T('census_tag'), value: tagCount },
       { label: T('census_instance'), value: summary.InstanceCount },
       { label: T('census_nine'), value: summary.NineTagCount },
+      { label: T('census_gcs'), value: summary.GcsTagCount },
       { label: T('census_infra'), value: summary.InfraTagCount }
     ];
     if (summary.Failed) return '';
@@ -210,7 +217,7 @@ PT.updateSummaryTrend = function (mode) {
       lineStyle: { width: 2, color: color },
       itemStyle: { color: color },
       data: allDates.map(function (date) { return byDate[date] != null ? byDate[date] : null; }),
-      label: { show: true, position: 'top', formatter: '{c}%' },
+      label: { show: true, position: 'top', formatter: '{c}%', color: PT.chartInk() },
       labelLayout: { hideOverlap: true }
     };
   });
@@ -323,6 +330,7 @@ PT.initDetailCharts = function(dto, history) {
             PT.state.detailEquipments = dto.Equipments || [];
     (PT.state.detailEquipments).forEach(function (e) { e.FabProcess = PT.fabProcessOf(e); });
     PT.renderProcessChart(PT.state.detailEquipments, PT.state.processMode || 'top');
+    PT.renderPlacementYearChart(dto);
     $('#process-mode').off('click').on('click', 'button', function () {
         $('#process-mode button').removeClass('active');
         $(this).addClass('active');
@@ -388,7 +396,7 @@ PT.initPieChart = function(domId, dataMap, emptyLabel) {
         },
         legend: {
             orient: 'vertical', right: 8, top: 'middle', type: 'scroll', selectedMode: true,
-            itemWidth: 12, itemHeight: 12, textStyle: { fontSize: 12 }
+            itemWidth: 12, itemHeight: 12, textStyle: { fontSize: 12, color: PT.chartInk() }
         },
         series: [{
             type: 'pie', radius: ['48%', '76%'], center: ['36%', '50%'], avoidLabelOverlap: true,
@@ -398,7 +406,7 @@ PT.initPieChart = function(domId, dataMap, emptyLabel) {
                     const pct = p.percent != null ? Math.round(p.percent) : 0;
                     return p.name + '\n' + pct + '%(' + PT.formatCompactCount(p.value) + ')';
                 },
-                fontSize: 12, color: '#3A4254'
+                fontSize: 12, color: PT.chartInk()
             },
             labelLine: { length: 10, length2: 8 }
         }]
@@ -514,9 +522,9 @@ PT.renderProcessChart = function (equipments, mode) {
                     nameRate + ': <b>' + Math.round(failRateOf(key)) + '%</b>';
             }
         },
-        legend: { bottom: 0 },
+        legend: { bottom: 0, textStyle: { color: PT.chartInk() } },
         grid: { left: '3%', right: '4%', bottom: '14%', top: '12%', containLabel: true },
-        xAxis: { type: 'category', data: categories, axisLabel: { interval: 0, rotate: categories.length > 6 ? 30 : 0 } },
+        xAxis: { type: 'category', data: categories, axisLabel: { interval: 0, rotate: categories.length > 6 ? 30 : 0, color: PT.chartMuted() } },
         yAxis: [
             { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: 'rgba(60,60,67,0.12)' } } },
             { type: 'value', min: 0, max: 100, splitLine: { show: false }, axisLabel: { formatter: '{value}%' } }
@@ -535,8 +543,8 @@ PT.renderProcessChart = function (equipments, mode) {
                 data: categories.map(function (k) { return Math.round(failRateOf(k)); }),
                 label: {
                     show: true, position: 'top', offset: [0, -6], formatter: '{c}%', fontWeight: 'bold', fontSize: 12,
-                    color: dark ? '#1c1c1e' : rateColor,
-                    backgroundColor: 'rgba(12,110,104,0.12)',
+                    color: dark ? '#f5f5f7' : rateColor,
+                    backgroundColor: dark ? 'rgba(28,28,30,0.82)' : 'rgba(12,110,104,0.12)',
                     borderRadius: 4, padding: [2, 6]
                 }
             }
@@ -800,7 +808,7 @@ PT.renderTrendChart = function(data) {
                 name: T('label_quality_point'), type: 'line', data: data.map(function (d) { return d.poc; }),
                 smooth: true, connectNulls: true, color: '#6CB6FF', symbol: 'circle', symbolSize: 7,
                 lineStyle: { width: 2, color: '#6CB6FF' },
-                label: { show: true, formatter: '{c}%', position: 'top' },
+                label: { show: true, formatter: '{c}%', position: 'top', color: PT.chartInk() },
                 labelLayout: { hideOverlap: true }
             }
         ]
@@ -809,6 +817,66 @@ PT.renderTrendChart = function(data) {
 
   window.updateTrend = PT.updateTrend;
   window.initSummaryCharts = PT.initSummaryCharts;
+PT.renderPlacementYearChart = function (dto) {
+    const dom = document.getElementById('placementYearChart');
+    if (!dom) return;
+    const rows = (dto && dto.PlacementYears) ? dto.PlacementYears : [];
+    const chart = echarts.init(dom);
+    PT.state.charts.push(chart);
+    if (!rows.length) {
+        chart.setOption({
+            title: { text: T('chart_placement_empty'), left: 'center', top: 'middle', textStyle: { color: PT.chartMuted(), fontSize: 13, fontWeight: 'normal' } }
+        });
+        return;
+    }
+    const namePoc = T('chart_placement_poc');
+    const err1 = (dto && dto.PlacementError1) || T('exec_top');
+    const err2 = (dto && dto.PlacementError2) || '';
+    const ink = PT.chartInk();
+    const muted = PT.chartMuted();
+    const series = [
+        {
+            name: namePoc, type: 'bar', yAxisIndex: 0, barMaxWidth: 28, color: '#8aa0b8',
+            data: rows.map(function (row) { return Number(row.PocCount) || 0; }),
+            label: { show: true, position: 'top', color: ink, fontSize: 11, formatter: function (p) { return p.value > 0 ? PT.formatCompactCount(p.value) : ''; } }
+        },
+        {
+            name: err1, type: 'line', yAxisIndex: 1, color: '#e07a5f', symbolSize: 8,
+            data: rows.map(function (row) { return Number(row.Error1SharePct) || 0; }),
+            label: { show: true, position: 'top', color: ink, formatter: '{c}%' }
+        }
+    ];
+    if (err2) {
+        series.push({
+            name: err2, type: 'line', yAxisIndex: 1, color: '#3d8bfd', symbolSize: 8,
+            data: rows.map(function (row) { return Number(row.Error2SharePct) || 0; }),
+            label: { show: true, position: 'bottom', color: ink, formatter: '{c}%' }
+        });
+    }
+    chart.setOption({
+        tooltip: {
+            trigger: 'axis',
+            formatter: function (params) {
+                const row = rows[params[0].dataIndex] || {};
+                let html = '<strong>' + (row.Year || '') + '</strong><br/>' +
+                    namePoc + ': <b>' + PT.formatNum(row.PocCount || 0) + '</b><br/>' +
+                    T('census_tag') + ': <b>' + PT.formatNum(row.TagCount || 0) + '</b>';
+                html += '<br/>' + err1 + ': <b>' + (row.Error1SharePct || 0) + '%</b> (' + PT.formatNum(row.Error1Count || 0) + ')';
+                if (err2) html += '<br/>' + err2 + ': <b>' + (row.Error2SharePct || 0) + '%</b> (' + PT.formatNum(row.Error2Count || 0) + ')';
+                return html;
+            }
+        },
+        legend: { bottom: 0, textStyle: { color: ink } },
+        grid: { left: 12, right: 16, bottom: 36, top: 28, containLabel: true },
+        xAxis: { type: 'category', data: rows.map(function (row) { return row.Year; }), axisLabel: { color: muted } },
+        yAxis: [
+            { type: 'value', minInterval: 1, axisLabel: { color: muted, formatter: PT.formatCompactCount }, splitLine: { lineStyle: { color: PT.isDark() ? 'rgba(255,255,255,0.08)' : 'rgba(60,60,67,0.12)' } } },
+            { type: 'value', min: 0, axisLabel: { color: muted, formatter: '{value}%' }, splitLine: { show: false } }
+        ],
+        series: series
+    });
+};
+
   window.initDetailCharts = PT.initDetailCharts;
   window.initPieChart = PT.initPieChart;
   window.groupByTime = PT.groupByTime;

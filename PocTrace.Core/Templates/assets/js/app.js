@@ -414,6 +414,11 @@ function renderDetailPage(dto, meta, history) {
                 </div>
                 <div id="barChart" class="chart-body-lg"></div>
             </div>
+            <div class="chart-container-wrapper mb-4">
+                <h5 class="fw-bold mb-1">${T('chart_placement_year')}</h5>
+                <p class="text-muted small mb-2">${T('chart_placement_hint')}</p>
+                <div id="placementYearChart" class="chart-body-lg"></div>
+            </div>
             <div class="card shadow-sm"><div class="card-body"><table id="mainTable" class="table table-hover w-100"></table></div></div>
         </div>
     `;

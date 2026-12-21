@@ -519,9 +519,9 @@ h1, h2, h3, h4, h5, h6, .card-title, .dt-custom-title {
 .census-board { display: grid; gap: 12px; }
 .census-line { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
 .census-line-name { font-weight: 700; margin-bottom: 8px; }
-.census-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.census-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .census-label { font-size: 12px; color: var(--text-muted); }
-.census-value { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.census-value { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-main); }
 @media (max-width: 767px) {
     .census-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -532,14 +532,26 @@ h1, h2, h3, h4, h5, h6, .card-title, .dt-custom-title {
 .report-main .btn-group .btn.active {
     background: var(--primary-color);
     border-color: var(--primary-color);
-    color: #fff;
+    color: var(--on-primary);
+}
+.report-main .btn-outline-secondary {
+    color: var(--text-main);
+    border-color: var(--line);
+}
+[data-theme="dark"] .report-main .btn-outline-secondary {
+    color: #f5f5f7;
+    border-color: rgba(255, 255, 255, 0.28);
+}
+[data-theme="dark"] .text-muted,
+[data-theme="dark"] .small {
+    color: #d0d0d5 !important;
 }
 .line-card-qp, .exec-title { font-variant-numeric: tabular-nums; }
 html:not([data-admin="1"]) .admin-only { display: none !important; }
 #error-top-range .btn.active {
     background: var(--primary-color);
     border-color: var(--primary-color);
-    color: #fff;
+    color: var(--on-primary);
 }
 
 .card {

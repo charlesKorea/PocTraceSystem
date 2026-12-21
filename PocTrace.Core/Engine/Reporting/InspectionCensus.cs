@@ -11,6 +11,7 @@ namespace PocTrace.Core.Engine.Reporting
     public int TagCount { get; set; }
     public int InstanceCount { get; set; }
     public int NineTagCount { get; set; }
+    public int GcsTagCount { get; set; }
     public int InfraTagCount { get; set; }
 
     public static InspectionCensus FromEquipments(IList<EquipmentSummaryDto> equipments)
@@ -26,7 +27,9 @@ namespace PocTrace.Core.Engine.Reporting
         census.TagCount++;
         int qty = eq.EqpQty > 0 ? eq.EqpQty : 1;
         census.InstanceCount += qty;
-        if (FabProcessClassifier.IsNineProcess(eq.Process, eq.Tag, eq.MainName))
+        if (PocTrace.Core.Infrastructure.EquipmentSub1Scope.IsGcs(eq.Sub1))
+          census.GcsTagCount++;
+        else if (FabProcessClassifier.IsNineProcess(eq.Process, eq.Tag, eq.MainName))
           census.NineTagCount++;
         else
           census.InfraTagCount++;
