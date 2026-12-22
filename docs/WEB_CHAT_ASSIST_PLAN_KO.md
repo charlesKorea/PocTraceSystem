@@ -51,7 +51,7 @@ FuzzySharp는 Costura로 `PocTrace.Web.exe` 안에 들어간다. 공유 폴더�
 
 ## 다음: ONNX 임베딩
 
-실행·반입: `docs/WEB_CHAT_ONNX_EMBED_KO.md`. SVDI 1회 반입 한도는 **500MB**. 권장 모델은 MiniLM 다국어 INT8 약 118MB. 노트북 `ai-llm`의 TinyLlama·Qwen GGUF·llama.cpp·Ollama·torch는 생성용이며 임베딩 1차에 쓰지 않는다.
+실행·반입: `docs/WEB_CHAT_ONNX_EMBED_KO.md`. SVDI 1회 반입 한도는 **500MB**. 권장 모델은 MiniLM 다국어 INT8 118,453,870 bytes. Cloud VM에서 CPU 실행은 됐으나, 짧은 한국어 문장의 코사인 1위가 틀린 경우가 있어 Web에는 아직 붙이지 않는다. 노트북 `ai-llm`의 TinyLlama·Qwen GGUF·llama.cpp·Ollama·torch는 생성용이며 임베딩 1차에 쓰지 않는다.
 
 ## 2차 후보: 문장 이해만 보강
 
@@ -62,7 +62,7 @@ FuzzySharp는 Costura로 `PocTrace.Web.exe` 안에 들어간다. 공유 폴더�
 ### 하드웨어·반입
 
 - 보통 SVDI PC: CPU 2.2GHz, RAM 32GB, GPU 전제 없음.
-- 메일 1회 10MB. 분할 압축 후 여러 차례 가능. 조각마다 파일명·순번·SHA-256을 적는다.
+- 1회 반입 500MB. 넘는 파일만 나눈다. 조각마다 파일명·순번·SHA-256을 적는다. 예전 메일 10MB 기준은 모델 반입에 쓰지 않는다.
 - Python은 허가 설치 목록에 있다. pip 인터넷은 전제하지 않는다.
 - Web 예상 메모리: Cache 폴더 크기 × `MemoryEstimateFactor`(기본 3.0) + 300MB. S5D Cache를 올린 뒤 남는 RAM을 실측한 다음 모델 크기를 정한다.
 
@@ -77,9 +77,7 @@ FuzzySharp는 Costura로 `PocTrace.Web.exe` 안에 들어간다. 공유 폴더�
 
 ### 모델 크기
 
-2차 후보는 양자화한 작은 CPU 모델, 파일 약 1GB, 추론 RAM 2~4GB. 7B급은 메일 분할 횟수와 응답 시간 때문에 먼저 쓰지 않는다.
-
-메일 10MB 기준 예시: 500MB ≈ 50통, 1GB ≈ 100통.
+임베딩 1차 후보는 MiniLM INT8 약 118MB다. 생성 모델은 노트북 `ai-llm`의 Qwen2.5-0.5B Q4·TinyLlama 1.1B Q4이며, 500MB를 넘는 파일만 나눈다. 7B급은 반입 횟수와 응답 시간 때문에 먼저 쓰지 않는다.
 
 반입 대상 초안: 모델 파일, CPU 추론 런타임, 오프라인 Python wheel 또는 ONNX Runtime. Git에는 넣지 않는다.
 
