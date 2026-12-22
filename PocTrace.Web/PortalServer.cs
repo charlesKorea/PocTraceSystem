@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Net;
@@ -279,7 +280,9 @@ namespace PocTrace.Web
                     WriteJson(context, 200, _portal.AnswerChat(
                         Value(body, "text"),
                         Value(body, "lang"),
-                        Value(body, "jobId")));
+                        Value(body, "jobId"),
+                        Value(body, "lastTag"),
+                        StringList(body, "lastList")));
                     return;
                 }
 
@@ -961,6 +964,24 @@ namespace PocTrace.Web
         {
             var token = body[name];
             return token == null ? "" : token.ToString();
+        }
+
+        private static IList<string> StringList(JObject body, string name)
+        {
+            var list = new List<string>();
+            var token = body == null ? null : body[name];
+            var array = token as JArray;
+            if (array == null)
+                return list;
+            foreach (JToken item in array)
+            {
+                if (item == null || item.Type == JTokenType.Null)
+                    continue;
+                string value = item.ToString();
+                if (!string.IsNullOrWhiteSpace(value))
+                    list.Add(value.Trim());
+            }
+            return list;
         }
 
         private static bool Flag(JObject body, string name, bool missing = false)

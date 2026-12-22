@@ -106,7 +106,7 @@ Web.exe는 같은 Windows 세션에서 하나만 실행됩니다. 이미 떠 있
 - 캐시 불러오기 진행률은 단계(파일 읽기 → 그래프 준비 → 인덱스)마다 숫자가 올라가고, 한 단계가 길어도 화면이 천천히 움직입니다.
 - 상단 메모리 표시: 실행 시 예상 메모리(캐시 폴더 크기 × `MemoryEstimateFactor` + 300MB), 가용 메모리. 메모리에 올린 뒤에는 이 프로세스 사용량을 보여 줍니다.
 - 상단 `?` 버튼: 기능별 사용 가이드 팝업(한국어/中文).
-- 오른쪽 **대화**: Cache 상태, FAIL 설비, 설비 Tag, 저장 위치. `POST /api/chat`. 오프라인 NuGet과 2차 계획은 `docs/WEB_CHAT_ASSIST_PLAN_KO.md`.
+- 오른쪽 **대화**: Cache 상태, 진행, FAIL·미배치, 수량, 설비 Tag, 저장 위치. `POST /api/chat`. 오프라인 NuGet과 2차 계획은 `docs/WEB_CHAT_ASSIST_PLAN_KO.md`. ONNX 임베딩 반입·실행은 `docs/WEB_CHAT_ONNX_EMBED_KO.md`.
 - 중문 화면에서는 Nozzle, Duct, Damper, Excel, ID, Instance, Tag, Trace 같은 업종 용어를 영어로 둡니다.
 - 표 규칙은 `docs/Web_Table_Layout_Guide_KO.md`.
 

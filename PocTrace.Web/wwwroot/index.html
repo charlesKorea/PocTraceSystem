@@ -932,6 +932,7 @@
       <p class="hint" data-i18n="chatLead">Cache, 이번 결과, 도움말로 답합니다. 숫자는 Cache와 검수 결과만 씁니다.</p>
     </div>
     <div class="chat-log" id="chatLog" role="log" aria-live="polite"></div>
+    <div class="chat-chips" id="chatFollow" hidden></div>
     <div class="chat-chips" id="chatChips">
       <button type="button" class="ghost" data-chat-key="chatAskCache" data-i18n="chatChipCache">Cache 상태</button>
       <button type="button" class="ghost" data-chat-key="chatAskFail" data-i18n="chatChipFail">FAIL 설비</button>
@@ -1574,7 +1575,7 @@
         chatAskFail: "fail 설비 알려줘",
         chatAskSave: "결과 어디에 저장돼",
         chatAskHelp: "사용 방법",
-        chatWelcome: "Cache 상태, FAIL 설비, 설비 Tag, 저장 위치를 물어보세요.",
+        chatWelcome: "Cache 상태, 진행, FAIL·미배치, 수량, 설비 Tag, 저장 위치를 물어보세요.",
         chatFail: "질문을 보내지 못했습니다."
       },
       zh: {
@@ -2156,7 +2157,7 @@
         chatAskFail: "问题设备",
         chatAskSave: "保存位置",
         chatAskHelp: "怎么用",
-        chatWelcome: "可以问 Cache 状态、FAIL 设备、设备 Tag、保存位置。",
+        chatWelcome: "可以问 Cache 状态、进度、FAIL/未布置、数量、设备 Tag、保存位置。",
         chatFail: "无法发送问题。"
       }
     };
@@ -7262,6 +7263,26 @@
       $("helpModal").hidden = true;
       if (helpOpener && helpOpener.focus) helpOpener.focus();
     }
+    var lastChatTag = "";
+    var lastChatList = [];
+    function paintChatFollow(items) {
+      var box = $("chatFollow");
+      if (!box) return;
+      box.innerHTML = "";
+      if (!items || !items.length) {
+        box.hidden = true;
+        return;
+      }
+      box.hidden = false;
+      for (var i = 0; i < items.length; i++) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ghost";
+        btn.textContent = items[i];
+        btn.onclick = function () { sendChat(this.textContent); };
+        box.appendChild(btn);
+      }
+    }
     function appendChat(role, text, source) {
       var log = $("chatLog");
       if (!log) return;
@@ -7290,7 +7311,9 @@
           body: JSON.stringify({
             text: text,
             lang: lang(),
-            jobId: (lastJob && lastJob.id) || jobId || ""
+            jobId: (lastJob && lastJob.id) || jobId || "",
+            lastTag: lastChatTag || "",
+            lastList: lastChatList || []
           })
         });
         var data = {};
@@ -7299,7 +7322,11 @@
           appendChat("bot", data.error || t("chatFail"));
           return;
         }
+        if (data.contextTag) lastChatTag = data.contextTag;
+        if (data.tag) lastChatTag = data.tag;
+        lastChatList = data.contextList && data.contextList.length ? data.contextList : lastChatList;
         appendChat("bot", data.text || "", data.source || "");
+        paintChatFollow(data.followups || []);
       } catch (err) {
         appendChat("bot", t("chatFail"));
       } finally {

@@ -11,7 +11,8 @@
 - 조회는 메모리 Cache만 본다. `EnsureCacheReady`를 부르지 않아 다른 Job이 돌아도 대화가 막히지 않는다. Trace를 새로 시작하지 않는다.
 - 대화 기록은 브라우저 메모리만. `Y:` 공용 이력에 쓰지 않는다.
 
-지원 질문: Cache 상태, FAIL 설비, Tag/건설코드 조회, Tag 이슈, 저장 위치, 사용법, 검수 기록, 라이선스. 그 외는 “답할 수 없습니다”.
+지원 질문: Cache 상태·48시간, 진행 중 Job, FAIL·미배치·미설계, PASS/FAIL 수량, Tag/건설코드 조회, Tag 이슈, 저장 위치, 사용법, 검수 기록, 라이선스. 그 외는 “답할 수 없습니다”.
+답에는 Sub1/Sub2, BIM, ERR, 배관 길이, Feedback 줄을 붙인다. 브라우저는 마지막 Tag와 목록을 기억하고 “그 설비”, “첫 번째 설비”를 받는다. 답 아래 후속 칩이 있다.
 
 코드: `PocTrace.Web/ChatAssist.cs`, `PortalService.AnswerChat`, `PortalServer` `POST /api/chat`.
 
@@ -47,6 +48,10 @@ FuzzySharp는 Costura로 `PocTrace.Web.exe` 안에 들어간다. 공유 폴더�
 - Trace/Matching 자동 실행, DB 쓰기
 - `history.html` 대화 열
 - GraphCache 버전 상향, TraceEngine 재작성
+
+## 다음: ONNX 임베딩
+
+실행·반입: `docs/WEB_CHAT_ONNX_EMBED_KO.md`. SVDI 1회 반입 한도는 **500MB**. 권장 모델은 MiniLM 다국어 INT8 약 118MB. 노트북 `ai-llm`의 TinyLlama·Qwen GGUF·llama.cpp·Ollama·torch는 생성용이며 임베딩 1차에 쓰지 않는다.
 
 ## 2차 후보: 문장 이해만 보강
 

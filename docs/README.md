@@ -26,6 +26,7 @@
 | `SCS_POC_TRACE_UI_DESIGN_KO.md` | Twin 작업면 UI 설계·1·2단계 구현 메모. 3단계(ATM) 미구현 |
 | `PIPE_WEB_UX_REDESIGN_REVIEW_KO.md` | Pipe 검수 ATM 위저드 UX 제안 1~7 적합성 검토 (코드 미수정) |
 | `WEB_CHAT_ASSIST_PLAN_KO.md` | Web 오른쪽 대화 1차(규칙+FuzzySharp)와 2차 로컬 모델 계획 · 오프라인 NuGet |
+| `WEB_CHAT_ONNX_EMBED_KO.md` | 대화 의도용 MiniLM ONNX 다운로드·SVDI 500MB 반입·CPU 실행 |
 | `../AGENTS.md` | Cursor Agent 진입점 |
 
 ## 사용자·검수

@@ -36,6 +36,7 @@ Admin Full이 `DailyReport\assets`로 복사할 때 Git에 없는 파일은 배�
 ## Web 대화 NuGet (FuzzySharp)
 
 화면 vendor가 아니라 **빌드용**이다. `docs/WEB_CHAT_ASSIST_PLAN_KO.md`의 nupkg 링크·SHA-256을 따르고, 받은 `FuzzySharp.2.0.2.nupkg`를 `C:\OfflineDev\nuget-packages`에 둔다. 실행 폴더에는 `FuzzySharp.dll`을 두지 않는다.
+ONNX 임베딩 모델·wheel 반입은 `docs/WEB_CHAT_ONNX_EMBED_KO.md`. 공용 위치 초안은 `X:\jHOOK\PocTraceAssist\embed\`.
 
 ## 새 채팅 / 에이전트
 

@@ -653,6 +653,7 @@ tr.issue td { background: var(--chip); color: var(--text); white-space: pre-wrap
 .chat-msg.bot { background: var(--chip); }
 .chat-src { color: var(--muted); font-size: 11px; margin-top: 4px; }
 .chat-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.chat-chips[hidden] { display: none; }
 .chat-chips button.ghost { min-height: 32px; padding: 4px 8px; font-size: 12px; }
 .chat-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
 .chat-form input {

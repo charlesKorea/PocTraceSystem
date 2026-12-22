@@ -1003,7 +1003,7 @@ namespace PocTrace.Web
             }
         }
 
-        public object AnswerChat(string text, string lang, string jobId)
+        public object AnswerChat(string text, string lang, string jobId, string lastTag, IList<string> lastList)
         {
             string raw = (text ?? "").Trim();
             if (raw.Length == 0)
@@ -1014,8 +1014,10 @@ namespace PocTrace.Web
             JobRecord job = null;
             if (!string.IsNullOrWhiteSpace(jobId))
                 job = FindJob(jobId);
-            if (job == null)
+            if (job == null || job.State != "done" || (job.Kind != "trace" && job.Kind != "batch"))
                 job = LatestTraceJob();
+
+            JobRecord runningJob = RunningJob();
 
             bool cacheReady;
             string loadedDb;
@@ -1027,7 +1029,7 @@ namespace PocTrace.Web
                 cacheReady = !string.IsNullOrEmpty(_loadedDb) && _services.CacheManager.IsInitialized;
             }
 
-            ChatAssist.Match preview = ChatAssist.Classify(raw);
+            ChatAssist.Match preview = ChatAssist.Classify(raw, lastTag, lastList);
             IList<HistoryRow> historyRows = null;
             if (preview.Intent == "history")
             {
@@ -1047,7 +1049,22 @@ namespace PocTrace.Web
                 IsAdmin,
                 _services.CacheManager,
                 job,
+                runningJob,
+                GlobalConfig.CacheMaxAgeHours,
+                lastTag,
+                lastList,
                 historyRows);
+        }
+
+        private JobRecord RunningJob()
+        {
+            lock (_gate)
+            {
+                return _jobs.Values
+                    .Where(j => j != null && j.State == "running")
+                    .OrderByDescending(j => j.CreatedUtc)
+                    .FirstOrDefault();
+            }
         }
 
         private JobRecord LatestTraceJob()
