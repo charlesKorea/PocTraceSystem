@@ -157,7 +157,7 @@ window.PocTrace = window.PocTrace || {};
             var snap = snapshotOf(mod.Id);
             var el = document.getElementById('ov-spark-' + String(mod.Id || 'mod').replace(/[^a-zA-Z0-9_-]/g, ''));
             if (el && snap && Array.isArray(snap.Spark) && snap.Spark.length && PT.renderSparkline)
-                PT.renderSparkline(el, snap.Spark, snap.Delta != null && Number(snap.Delta) < 0, '#6CB6FF');
+                PT.renderSparkline(el, snap.Spark, snap.Delta != null && Number(snap.Delta) < 0, (PT.lineColor ? PT.lineColor('x1') : '#6CB6FF'));
         });
     };
 })(window.PocTrace);

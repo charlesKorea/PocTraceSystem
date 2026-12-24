@@ -350,7 +350,7 @@ window.PocTrace = window.PocTrace || {};
           {
             name: 'Length%', type: 'bar',
             data: utils.map(function (u) { return u.LengthPct; }),
-            color: '#0071e3',
+            color: (PT.isClassicSkin && PT.isClassicSkin()) ? '#0071e3' : ((PT.chartColor && PT.chartColor(1)) || '#0071e3'),
             label: {
               show: true, position: 'top',
               formatter: function (p) {
@@ -363,7 +363,7 @@ window.PocTrace = window.PocTrace || {};
           {
             name: 'BOM%', type: 'bar',
             data: utils.map(function (u) { return u.BomPct; }),
-            color: '#34c759',
+            color: (PT.isClassicSkin && PT.isClassicSkin()) ? '#34c759' : ((PT.cssToken && PT.cssToken('--success-color', '#34c759')) || '#34c759'),
             label: {
               show: true, position: 'top',
               formatter: function (p) {
@@ -376,7 +376,7 @@ window.PocTrace = window.PocTrace || {};
           {
             name: 'Progress%', type: 'line',
             data: utils.map(function (u) { return u.ProgressPct; }),
-            color: '#ff9f0a',
+            color: (PT.isClassicSkin && PT.isClassicSkin()) ? '#ff9f0a' : ((PT.cssToken && PT.cssToken('--warn-color', '#ff9f0a')) || '#ff9f0a'),
             label: { show: true, formatter: '{c}' }
           }
         ]
@@ -446,20 +446,43 @@ window.PocTrace = window.PocTrace || {};
           {
             name: t('progress_in_progress'), type: 'bar',
             data: hist.map(function (h) { return Number(h.InProgressCount) || 0; }),
-            color: '#ff9f0a', barMaxWidth: 36,
+            color: (PT.isClassicSkin && PT.isClassicSkin()) ? '#ff9f0a' : ((PT.cssToken && PT.cssToken('--warn-color', '#ff9f0a')) || '#ff9f0a'), barMaxWidth: 36,
             label: { show: true, position: 'top', formatter: '{c}' }
           },
           {
             name: t('progress_avg_pct'), type: 'line', yAxisIndex: 1,
             data: hist.map(function (h) { return Number(h.AvgProgressPct) || 0; }),
-            color: '#0071e3', smooth: true,
+            color: (PT.isClassicSkin && PT.isClassicSkin()) ? '#0071e3' : ((PT.chartColor && PT.chartColor(1)) || '#0071e3'), smooth: true,
             label: { show: true, formatter: '{c}' }
           }
         ]
       });
     }
+    PT.state.progressTrendInit = initProgressTrendChart;
     if (typeof PT.bindLazyCharts === 'function') {
       PT.bindLazyCharts('#progress-chart-panel', initProgressTrendChart);
+    }
+  };
+
+  PT.refreshAdminCharts = function () {
+    var trend = document.getElementById('progressTrendChart');
+    if (trend && trend.getAttribute('data-chart-ready') === '1' && typeof PT.state.progressTrendInit === 'function') {
+      if (typeof PT.disposeChartDom === 'function') PT.disposeChartDom(trend);
+      trend.removeAttribute('data-chart-ready');
+      PT.state.progressTrendInit();
+    }
+    var util = document.getElementById('progressUtilityChart');
+    if (util && typeof echarts !== 'undefined' && echarts.getInstanceByDom && echarts.getInstanceByDom(util)) {
+      var active = document.querySelector('#progressTable tbody tr.table-active .progress-tag-link');
+      if (active) active.click();
+    }
+    if (document.getElementById('rulesTrendChart') && typeof RULES_CATALOG !== 'undefined' && typeof PT.renderRulesPage === 'function') {
+      if (typeof PT.disposeChartDom === 'function') PT.disposeChartDom('rulesTrendChart');
+      PT.renderRulesPage(
+        typeof RULES_CATALOG !== 'undefined' ? RULES_CATALOG : [],
+        typeof RULES_HISTORY !== 'undefined' ? RULES_HISTORY : [],
+        typeof RULES_META !== 'undefined' ? RULES_META : {}
+      );
     }
   };
 

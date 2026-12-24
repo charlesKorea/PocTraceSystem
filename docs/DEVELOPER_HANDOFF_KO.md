@@ -180,6 +180,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 - **Daily Report 모듈 기반 (2026-12-23)**: 연결율은 검수 모듈 `connection`으로 등록했다. Shell·Registry·공통 UI 헬퍼만 추가했고, 연결율 판정·History·H/U 주석 화면은 그대로다. 새 검수 수식은 넣지 않았다. 상세는 `docs/DailyReport_Architecture_KO.md`. **Admin HTML 재생성·SVDI file:// 화면 미검증.**
 - **Daily Report Dashboard Shell (2026-12-24)**: Header는 PocTrace / Overview / 정합성 검수 드롭다운 / Admin 메뉴다. 검수 메뉴는 Registry에서 만들고 미구현 모듈은 숨긴다. 필터는 URL → localStorage → 기본값. 즐겨찾기·최근 사용은 브라우저 로컬. 연결율 판정과 H/U 주석은 그대로다. **Admin HTML 재생성·SVDI file:// 화면 미검증.**
 - **Daily Report Overview·connectivity (2026-12-24)**: 첫 화면 `index.html`은 Overview다. 연결율 모듈 Id는 `connectivity`이고 본문은 `connectivity.html`, 라인은 기존 `report_{db}.html`과 별칭 `connectivity_{db}.html`이다. Overview는 `data_overview.js`만 읽고, 연결율 KPI는 기존 산술평균을 유지한다. 이전 Id `connection`과 옛 Summary `index.html`은 호환한다. H/U 주석은 그대로다. **Admin HTML 재생성·SVDI file:// 화면 미검증.**
+- **Daily Report Theme Engine (2026-12-24)**: 기본 테마 `poc-classic`이 기존 라이트·다크 원형이다. `arctic-blue`, `graphite`, `ocean-teal`, `midnight`를 설정에서 고른다. 테마와 Light/Dark/System은 따로 저장한다. 토큰은 `tokens.css`, 테마 CSS는 `assets/css/themes/`. 테마 변경은 새로고침 없이 필터·검색을 유지하고 차트를 다시 칠한다. 연결율 판정과 H/U 주석은 그대로다. **Admin HTML 재생성·SVDI file:// 화면 미검증.**
 
 ## 다음 작업 우선순위
 

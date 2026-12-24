@@ -8,11 +8,43 @@ window.PocTrace = window.PocTrace || {};
 PT.isDark = function () {
   return document.documentElement.getAttribute('data-theme') === 'dark';
 };
+PT.isClassicSkin = function () {
+  return (document.documentElement.getAttribute('data-theme-id') || 'poc-classic') === 'poc-classic';
+};
+PT.cssToken = function (name, fallback) {
+  if (PT.theme && typeof PT.theme.token === 'function') return PT.theme.token(name, fallback);
+  var value = '';
+  try { value = getComputedStyle(document.documentElement).getPropertyValue(name); } catch (e) { value = ''; }
+  value = (value || '').trim();
+  return value || fallback || '';
+};
 PT.chartInk = function () {
-  return PT.isDark() ? '#f5f5f7' : '#1c1c1e';
+  return PT.cssToken('--chart-ink', PT.isDark() ? '#f5f5f7' : '#1c1c1e');
 };
 PT.chartMuted = function () {
-  return PT.isDark() ? '#d0d0d5' : '#5c6570';
+  return PT.cssToken('--chart-muted', PT.isDark() ? '#d0d0d5' : '#5c6570');
+};
+PT.chartColor = function (index) {
+  var names = ['--chart-1', '--chart-2', '--chart-3', '--chart-4', '--chart-5', '--chart-6'];
+  var fallbacks = ['#6CB6FF', '#FF9BB8', '#FFD56A', '#B7A6F5', '#7ED9A8', '#F0B45A'];
+  var i = Math.max(0, (Number(index) || 1) - 1) % 6;
+  return PT.cssToken(names[i], fallbacks[i]);
+};
+PT.playPalette = function () {
+  if (PT.isClassicSkin()) return ['#6CB6FF', '#FF9BB8', '#FFD56A', '#B7A6F5'];
+  return [PT.chartColor(1), PT.chartColor(2), PT.chartColor(3), PT.chartColor(4)];
+};
+PT.statusChartColor = function (name) {
+  var key = String(name || '').toUpperCase();
+  if (PT.isClassicSkin()) {
+    var classic = { OK: '#22c55e', MISSING: '#ef4444', MISMATCH: '#f97316', TAG_ERROR: '#eab308', DATA_ERROR: '#a855f7' };
+    return classic[key] || '#6366f1';
+  }
+  if (key === 'OK' || key === 'PASS') return PT.cssToken('--success-color', '#22c55e');
+  if (key === 'MISSING' || key === 'FAIL') return PT.cssToken('--danger-color', '#ef4444');
+  if (key === 'MISMATCH' || key === 'TAG_ERROR') return PT.cssToken('--warn-color', '#f97316');
+  if (key === 'DATA_ERROR') return PT.cssToken('--info-color', '#a855f7');
+  return PT.chartColor(1);
 };
 
 const toNum = function (v) {
@@ -94,7 +126,10 @@ PT.trendPctAxis = function () {
 PT.PLAY = ['#6CB6FF', '#FF9BB8', '#FFD56A', '#B7A6F5'];
 PT.LINE_COLOR = { x1: '#6CB6FF', x2: '#FF9BB8', x2_2: '#7ED9A8', x2_m: '#F0B45A' };
 PT.lineColor = function (dbName) {
-  return PT.LINE_COLOR[String(dbName || '').toLowerCase()] || '#0c6e68';
+  var key = String(dbName || '').toLowerCase();
+  if (PT.isClassicSkin()) return PT.LINE_COLOR[key] || '#0c6e68';
+  var idx = { x1: 1, x2: 2, x2_2: 5, x2_m: 6 }[key];
+  return idx ? PT.chartColor(idx) : PT.cssToken('--primary-color', '#0c6e68');
 };
 PT.connectRate = function (row) {
   if (!row) return null;
@@ -252,7 +287,7 @@ PT.updateSummaryTrend = function (mode) {
     tooltip: { trigger: 'axis', valueFormatter: function (v) { return v == null ? '-' : v + '%'; } },
     legend: { bottom: 0, icon: 'roundRect' },
     grid: { left: 8, right: 16, bottom: 28, top: 28, containLabel: true },
-    xAxis: { type: 'category', data: allDates, boundaryGap: false, axisLine: { lineStyle: { color: '#d0d5dd' } } },
+    xAxis: { type: 'category', data: allDates, boundaryGap: false, axisLine: { lineStyle: { color: PT.cssToken('--chart-axis', '#d0d5dd') } } },
     yAxis: PT.trendPctAxis(),
     series: seriesList
   });
@@ -302,14 +337,7 @@ PT.initDetailCharts = function(dto, history) {
                     labelLine: { length: 8, length2: 8 },
                     itemStyle: {
                         color: function(params) {
-                            const colors = {
-                                'OK': '#22c55e',
-                                'MISSING': '#ef4444',
-                                'MISMATCH': '#f97316',
-                                'TAG_ERROR': '#eab308',
-                                'DATA_ERROR': '#a855f7'
-                            };
-                            return colors[params.name] || '#6366f1';
+                            return PT.statusChartColor(params.name);
                         }
                     }
                 }]
@@ -319,7 +347,7 @@ PT.initDetailCharts = function(dto, history) {
         const hookupChart = echarts.init(hookupDom);
         PT.state.charts.push(hookupChart);
         hookupChart.setOption({
-            title: { text: 'No Hookup Data', left: 'center', top: 'center', textStyle: { color: '#999' } },
+            title: { text: 'No Hookup Data', left: 'center', top: 'center', textStyle: { color: PT.chartMuted() } },
             series: []
         });
     }
@@ -412,7 +440,7 @@ PT.initPieChart = function(domId, dataMap, emptyLabel) {
     const chart = echarts.init(document.getElementById(domId));
     PT.state.charts.push(chart);
     chart.setOption({
-        color: PT.PLAY,
+        color: PT.playPalette(),
         tooltip: {
             trigger: 'item',
             formatter: function (p) {
@@ -527,8 +555,8 @@ PT.renderProcessChart = function (equipments, mode) {
     const dark = PT.isDark();
     const nameFail = T('proc_connect_fail');
     const nameRate = T('proc_fail_rate');
-    const rateColor = '#7A6FF0';
-    const countLabelColor = dark ? '#e5e5ea' : '#343a40';
+    const rateColor = PT.isClassicSkin() ? '#7A6FF0' : PT.cssToken('--accent-color', '#7A6FF0');
+    const countLabelColor = PT.isClassicSkin() ? (dark ? '#e5e5ea' : '#343a40') : PT.chartInk();
     const dom = document.getElementById('barChart');
     if (!dom) return;
     if (PT.state.processChart) {
@@ -552,12 +580,12 @@ PT.renderProcessChart = function (equipments, mode) {
         grid: { left: '3%', right: '4%', bottom: '14%', top: '12%', containLabel: true },
         xAxis: { type: 'category', data: categories, axisLabel: { interval: 0, rotate: categories.length > 6 ? 30 : 0, color: PT.chartMuted() } },
         yAxis: [
-            { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: 'rgba(60,60,67,0.12)' } } },
+            { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: PT.cssToken('--chart-grid', 'rgba(60,60,67,0.12)') } } },
             { type: 'value', min: 0, max: 100, splitLine: { show: false }, axisLabel: { formatter: '{value}%' } }
         ],
         series: [
             {
-                name: nameFail, type: 'bar', color: '#FF9BB8', barMaxWidth: 36,
+                name: nameFail, type: 'bar', color: PT.isClassicSkin() ? '#FF9BB8' : PT.chartColor(2), barMaxWidth: 36,
                 data: categories.map(function (k) { return procStats[k].failPoc || 0; }),
                 label: { show: true, position: 'top', color: countLabelColor, fontWeight: 'bold', fontSize: 11, formatter: function (p) { return PT.formatNum(p.value); } }
             },
@@ -565,12 +593,14 @@ PT.renderProcessChart = function (equipments, mode) {
                 name: nameRate, type: 'line', yAxisIndex: 1, color: rateColor,
                 symbol: 'circle', symbolSize: 9, z: 10,
                 lineStyle: { width: 2, type: 'dashed' },
-                itemStyle: { color: rateColor, borderColor: dark ? '#1c1c1e' : '#ffffff', borderWidth: 2 },
+                itemStyle: { color: rateColor, borderColor: PT.cssToken('--card-bg', dark ? '#1c1c1e' : '#ffffff'), borderWidth: 2 },
                 data: categories.map(function (k) { return Math.round(failRateOf(k)); }),
                 label: {
                     show: true, position: 'top', offset: [0, -6], formatter: '{c}%', fontWeight: 'bold', fontSize: 12,
-                    color: dark ? '#f5f5f7' : rateColor,
-                    backgroundColor: dark ? 'rgba(28,28,30,0.82)' : 'rgba(12,110,104,0.12)',
+                    color: PT.isClassicSkin() ? (dark ? '#f5f5f7' : rateColor) : PT.chartInk(),
+                    backgroundColor: PT.isClassicSkin()
+                        ? (dark ? 'rgba(28,28,30,0.82)' : 'rgba(12,110,104,0.12)')
+                        : PT.cssToken('--info-bg', 'rgba(12,110,104,0.12)'),
                     borderRadius: 4, padding: [2, 6]
                 }
             }
@@ -666,7 +696,7 @@ PT.renderTopErrorTrend = function(errorStats, history, range) {
         else if (gapDays > 0) hint.textContent = T('chart_error_top_gap');
         else hint.textContent = '';
     }
-    const colors = ['#FF9BB8', '#6CB6FF'];
+    const colors = PT.isClassicSkin() ? ['#FF9BB8', '#6CB6FF'] : [PT.chartColor(2), PT.chartColor(1)];
     const valueOf = function (stats, name) {
         if (!stats) return null;
         const value = stats[name];
@@ -711,7 +741,7 @@ PT.renderTopErrorTrend = function(errorStats, history, range) {
     PT.state.errorTopTrend = chart;
     PT.state.charts.push(chart);
     chart.setOption({
-        title: ranked.length ? { show: false } : { text: T('chart_error_top_empty'), left: 'center', top: 'middle', textStyle: { color: '#999', fontSize: 13, fontWeight: 'normal' } },
+        title: ranked.length ? { show: false } : { text: T('chart_error_top_empty'), left: 'center', top: 'middle', textStyle: { color: PT.chartMuted(), fontSize: 13, fontWeight: 'normal' } },
         tooltip: { trigger: 'axis' },
         legend: { top: 0, left: 'center', type: 'scroll', data: ranked.map(function (item) { return item.name; }), itemWidth: 12, itemHeight: 10, textStyle: { fontSize: 11 } },
         grid: { left: 4, right: 8, bottom: 4, top: 22, containLabel: true },
@@ -723,7 +753,12 @@ PT.renderTopErrorTrend = function(errorStats, history, range) {
 
 PT.renderSparkline = function (el, values, dropped, color) {
     if (!el || typeof echarts === 'undefined') return;
-    const stroke = dropped ? '#FF9BB8' : (color || '#6CB6FF');
+    PT.state.sparks = PT.state.sparks || [];
+    PT.state.sparks = PT.state.sparks.filter(function (item) { return item.el !== el; });
+    PT.state.sparks.push({ el: el, values: values, dropped: dropped, color: color });
+    const stroke = dropped
+        ? (PT.isClassicSkin() ? '#FF9BB8' : PT.cssToken('--danger-color', '#FF9BB8'))
+        : (color || (PT.isClassicSkin() ? '#6CB6FF' : PT.chartColor(1)));
     const chart = echarts.init(el);
     PT.state.charts.push(chart);
     chart.setOption({
@@ -785,7 +820,7 @@ PT.showErrorTrendForType = function(issueType, history) {
             smooth: true,
             symbol: 'circle',
             symbolSize: 7,
-            color: '#FF9BB8',
+            color: PT.isClassicSkin() ? '#FF9BB8' : PT.chartColor(2),
             data: values,
             areaStyle: { opacity: 0.08 },
             label: { show: true, formatter: function (p) { return PT.formatNum(p.value); } }
@@ -832,8 +867,8 @@ PT.renderTrendChart = function(data) {
         series: [
             {
                 name: T('label_quality_point'), type: 'line', data: data.map(function (d) { return d.poc; }),
-                smooth: true, connectNulls: true, color: '#6CB6FF', symbol: 'circle', symbolSize: 7,
-                lineStyle: { width: 2, color: '#6CB6FF' },
+                smooth: true, connectNulls: true, color: PT.isClassicSkin() ? '#6CB6FF' : PT.chartColor(1), symbol: 'circle', symbolSize: 7,
+                lineStyle: { width: 2, color: PT.isClassicSkin() ? '#6CB6FF' : PT.chartColor(1) },
                 label: { show: true, formatter: '{c}%', position: 'top', color: PT.chartInk() },
                 labelLayout: { hideOverlap: true }
             }
@@ -846,6 +881,7 @@ PT.renderTrendChart = function(data) {
 PT.renderPlacementYearChart = function (dto) {
     const dom = document.getElementById('placementYearChart');
     if (!dom) return;
+    PT.state.placementDto = dto;
     const rows = (dto && dto.PlacementYears) ? dto.PlacementYears : [];
     const chart = echarts.init(dom);
     PT.state.charts.push(chart);
@@ -861,14 +897,14 @@ PT.renderPlacementYearChart = function (dto) {
     const muted = PT.chartMuted();
     const series = [
         {
-            name: err1, type: 'line', color: '#e07a5f', symbolSize: 8,
+            name: err1, type: 'line', color: PT.isClassicSkin() ? '#e07a5f' : PT.chartColor(2), symbolSize: 8,
             data: rows.map(function (row) { return Number(row.Error1SharePct) || 0; }),
             label: { show: true, position: 'top', color: ink, formatter: '{c}%' }
         }
     ];
     if (err2) {
         series.push({
-            name: err2, type: 'line', color: '#3d8bfd', symbolSize: 8,
+            name: err2, type: 'line', color: PT.isClassicSkin() ? '#3d8bfd' : PT.chartColor(1), symbolSize: 8,
             data: rows.map(function (row) { return Number(row.Error2SharePct) || 0; }),
             label: { show: true, position: 'bottom', color: ink, formatter: '{c}%' }
         });
@@ -887,8 +923,80 @@ PT.renderPlacementYearChart = function (dto) {
         legend: { bottom: 0, textStyle: { color: ink } },
         grid: { left: 12, right: 16, bottom: 36, top: 28, containLabel: true },
         xAxis: { type: 'category', data: rows.map(function (row) { return row.Year; }), axisLabel: { color: muted } },
-        yAxis: { type: 'value', min: 0, axisLabel: { color: muted, formatter: '{value}%' }, splitLine: { lineStyle: { color: PT.isDark() ? 'rgba(255,255,255,0.08)' : 'rgba(60,60,67,0.12)' } } },
+        yAxis: { type: 'value', min: 0, axisLabel: { color: muted, formatter: '{value}%' }, splitLine: { lineStyle: { color: PT.cssToken('--chart-grid', PT.isDark() ? 'rgba(255,255,255,0.08)' : 'rgba(60,60,67,0.12)') } } },
         series: series
+    });
+};
+
+PT.disposeChartDom = function (target) {
+    var el = typeof target === 'string' ? document.getElementById(target) : target;
+    if (!el || typeof echarts === 'undefined' || typeof echarts.getInstanceByDom !== 'function') return;
+    var inst = echarts.getInstanceByDom(el);
+    if (inst) {
+        try { inst.dispose(); } catch (e) { /* ignore */ }
+    }
+};
+
+PT.refreshChartTheme = function () {
+    if (typeof echarts === 'undefined') return;
+    var sparks = (PT.state.sparks || []).slice();
+    sparks.forEach(function (item) {
+        if (!item || !item.el) return;
+        PT.disposeChartDom(item.el);
+        var sparkColor = item.color;
+        if (!item.dropped) {
+            var sparkId = item.el.id || '';
+            if (sparkId.indexOf('spark-') === 0) sparkColor = PT.lineColor(sparkId.slice(6));
+            else sparkColor = PT.lineColor('x1');
+        }
+        PT.renderSparkline(item.el, item.values, item.dropped, sparkColor);
+    });
+    if (document.getElementById('compLineChart') && PT.state.summaryHistory) {
+        var summaryMode = ($('#comp-trend-buttons .btn.active').data('mode')) || 'week';
+        PT.disposeChartDom('compLineChart');
+        PT.updateSummaryTrend(summaryMode);
+    }
+    if (document.getElementById('pieChartError') && typeof REPORT_DATA !== 'undefined') {
+        PT.disposeChartDom('pieChartError');
+        PT.initPieChart('pieChartError', REPORT_DATA.ErrorStats, 'No Error');
+    }
+    if (document.getElementById('errorTopTrend') && PT.state.errorTopArgs) {
+        var range = ($('#error-top-range .btn.active').data('range')) || PT.state.errorTopArgs.range || 'week';
+        PT.disposeChartDom('errorTopTrend');
+        PT.renderTopErrorTrend(PT.state.errorTopArgs.errorStats, PT.state.errorTopArgs.history, range);
+    }
+    if (document.getElementById('lineChart') && window.currentHistory) {
+        var trendMode = ($('#trend-buttons .btn.active').data('mode')) || 'week';
+        PT.disposeChartDom('lineChart');
+        PT.updateTrend(trendMode);
+    }
+    if (document.getElementById('barChart') && PT.state.detailEquipments) {
+        PT.renderProcessChart(PT.state.detailEquipments, PT.state.processMode || 'top');
+    }
+    if (document.getElementById('placementYearChart') && PT.state.placementDto) {
+        PT.disposeChartDom('placementYearChart');
+        PT.renderPlacementYearChart(PT.state.placementDto);
+    }
+    if (document.getElementById('errorTrendChart') && window.currentHistory) {
+        PT.showErrorTrendForType('ALL', window.currentHistory);
+    }
+    document.querySelectorAll('.qp-spark, [id^="qp-spark"]').forEach(function (el) {
+        var inst = echarts.getInstanceByDom ? echarts.getInstanceByDom(el) : null;
+        if (!inst) return;
+        var opt = inst.getOption() || {};
+        var series = (opt.series && opt.series[0]) || {};
+        var data = series.data || [];
+        if (el.id && data.length) {
+            PT.disposeChartDom(el);
+            PT.renderQpSparkline(el.id, data);
+        }
+    });
+    if (typeof PT.refreshAdminCharts === 'function') PT.refreshAdminCharts();
+    PT.state.charts = (PT.state.charts || []).filter(function (chart) {
+        return chart && !(chart.isDisposed && chart.isDisposed());
+    });
+    (PT.state.charts || []).forEach(function (chart) {
+        if (chart && !chart.isDisposed()) chart.resize();
     });
 };
 

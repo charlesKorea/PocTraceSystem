@@ -24,6 +24,7 @@ namespace PocTrace.Core.Utils
     /// <summary>배포 시마다 덮어쓸 휘발성 파일 (UI 수정 반영).</summary>
     private static readonly string[] VolatileCss =
     {
+      "tokens.css",
       "style.css",
       "bootstrap.min.css",
       "dataTables.bootstrap5.min.css",
@@ -34,6 +35,7 @@ namespace PocTrace.Core.Utils
 
     private static readonly string[] VolatileJs =
     {
+      "poc-theme.js",
       "poc-core.js",
       "poc-charts.js",
       "poc-grid.js",
@@ -153,6 +155,7 @@ namespace PocTrace.Core.Utils
       else
       {
         SyncVolatileFiles(Path.Combine(sourceAssets, "css"), Path.Combine(destAssets, "css"), VolatileCss);
+        SyncThemeCss(Path.Combine(sourceAssets, "css", "themes"), Path.Combine(destAssets, "css", "themes"));
         SyncVolatileFiles(Path.Combine(sourceAssets, "js"), Path.Combine(destAssets, "js"), VolatileJs);
         // fonts (bootstrap-icons)
         string srcFonts = Path.Combine(sourceAssets, "fonts");
@@ -240,6 +243,15 @@ namespace PocTrace.Core.Utils
         if (!File.Exists(src)) continue;
         File.Copy(src, Path.Combine(dstDir, name), true);
       }
+    }
+
+    /// <summary>테마 CSS는 이후 배포에서도 덮어쓴다. 폴더가 없으면 만든다.</summary>
+    private static void SyncThemeCss(string srcDir, string dstDir)
+    {
+      if (!Directory.Exists(srcDir)) return;
+      Directory.CreateDirectory(dstDir);
+      foreach (var src in Directory.GetFiles(srcDir, "*.css"))
+        File.Copy(src, Path.Combine(dstDir, Path.GetFileName(src)), true);
     }
 
     public void GenerateReport(string dbName, object results, object historyData, int checkRulesCount = 0)

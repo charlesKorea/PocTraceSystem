@@ -97,13 +97,13 @@ window.PocTrace = window.PocTrace || {};
     const series = [
       {
         name: t('kpi_check_rules'), type: 'line', data: counts,
-        smooth: true, color: '#1d3557', symbolSize: 9, z: 10,
+        smooth: true, color: (PT.isClassicSkin && PT.isClassicSkin()) ? '#1d3557' : ((PT.chartColor && PT.chartColor(1)) || '#1d3557'), symbolSize: 9, z: 10,
         label: { show: true, formatter: '{c}' },
         lineStyle: { width: 3 }
       },
       {
         name: t('rules_total_hits'), type: 'line', yAxisIndex: 1, data: hits,
-        smooth: true, color: '#457b9d', symbol: 'diamond', symbolSize: 8, z: 9,
+        smooth: true, color: (PT.isClassicSkin && PT.isClassicSkin()) ? '#457b9d' : ((PT.chartColor && PT.chartColor(2)) || '#457b9d'), symbol: 'diamond', symbolSize: 8, z: 9,
         areaStyle: { opacity: 0.08 },
         lineStyle: { width: 2, type: 'dashed' }
       }

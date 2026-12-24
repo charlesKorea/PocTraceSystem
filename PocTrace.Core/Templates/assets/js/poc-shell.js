@@ -381,6 +381,7 @@ window.PocTrace = window.PocTrace || {};
             var clearFav = document.getElementById('settings-clear-fav');
             if (clearRecent) clearRecent.addEventListener('click', function () { writeList(RECENT_KEY, []); });
             if (clearFav) clearFav.addEventListener('click', function () { writeList(FAV_KEY, []); });
+            if (PT.theme && typeof PT.theme.mount === 'function') PT.theme.mount();
         },
         closeSettings: function () {
             var panel = document.getElementById('settings-panel');

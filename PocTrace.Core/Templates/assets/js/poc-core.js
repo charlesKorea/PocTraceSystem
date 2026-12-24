@@ -543,13 +543,13 @@ PT.renderQpSparkline = function (domId, values) {
         data: vals,
         smooth: true,
         symbol: 'none',
-        lineStyle: { width: 2, color: '#0071e3' },
+        lineStyle: { width: 2, color: (PT.isClassicSkin && PT.isClassicSkin()) ? '#0071e3' : ((PT.cssToken && PT.cssToken('--primary-color', '#0071e3')) || '#0071e3') },
         areaStyle: {
           color: {
             type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
             colorStops: [
-              { offset: 0, color: 'rgba(0,113,227,0.35)' },
-              { offset: 1, color: 'rgba(0,113,227,0.02)' }
+              { offset: 0, color: (PT.isClassicSkin && PT.isClassicSkin()) ? 'rgba(0,113,227,0.35)' : 'rgba(37,99,235,0.28)' },
+              { offset: 1, color: (PT.isClassicSkin && PT.isClassicSkin()) ? 'rgba(0,113,227,0.02)' : 'rgba(37,99,235,0.02)' }
             ]
           }
         }
@@ -566,8 +566,9 @@ PT.renderQpSparkline = function (domId, values) {
     const y = h - pad - ((v - min) / span) * (h - pad * 2);
     return x.toFixed(1) + ',' + y.toFixed(1);
   }).join(' ');
+  var sparkStroke = (PT.isClassicSkin && PT.isClassicSkin()) ? '#4361ee' : ((PT.cssToken && PT.cssToken('--primary-color', '#4361ee')) || '#4361ee');
   el.innerHTML = '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h +
-    '" aria-hidden="true"><polyline fill="none" stroke="#4361ee" stroke-width="2" points="' + pts + '"/></svg>';
+    '" aria-hidden="true"><polyline fill="none" stroke="' + sparkStroke + '" stroke-width="2" points="' + pts + '"/></svg>';
 };
 
 PT.buildMainNameIndex = function(eqList) {
@@ -628,31 +629,48 @@ PT.aggregateData = function(rawData) {
 }
 
   if (window.echarts && !echarts.__pocTheme) {
-    const axis = {
-      axisLine: { lineStyle: { color: 'rgba(255,255,255,0.28)' } },
-      axisTick: { lineStyle: { color: 'rgba(255,255,255,0.28)' } },
-      axisLabel: { color: '#c8c8cc' },
-      splitLine: { lineStyle: { color: 'rgba(255,255,255,0.08)' } },
-      nameTextStyle: { color: '#98989d' }
+    function token(name, fallback) {
+      if (PT.cssToken) return PT.cssToken(name, fallback);
+      var value = '';
+      try { value = getComputedStyle(document.documentElement).getPropertyValue(name); } catch (e) { value = ''; }
+      return (value || '').trim() || fallback;
+    }
+    PT.buildChartTheme = function () {
+      var axisColor = token('--chart-axis', PT.isDark && PT.isDark() ? 'rgba(255,255,255,0.28)' : '#d0d5dd');
+      var axis = {
+        axisLine: { lineStyle: { color: axisColor } },
+        axisTick: { lineStyle: { color: axisColor } },
+        axisLabel: { color: token('--chart-muted', '#5c6570') },
+        splitLine: { lineStyle: { color: token('--chart-grid', 'rgba(60,60,67,0.12)') } },
+        nameTextStyle: { color: token('--chart-muted', '#5c6570') }
+      };
+      return {
+        color: [
+          token('--chart-1', '#6CB6FF'),
+          token('--chart-2', '#FF9BB8'),
+          token('--chart-3', '#FFD56A'),
+          token('--chart-4', '#B7A6F5'),
+          token('--chart-5', '#7ED9A8'),
+          token('--chart-6', '#F0B45A')
+        ],
+        backgroundColor: 'transparent',
+        textStyle: { color: token('--chart-legend', '#3a4254') },
+        title: { textStyle: { color: token('--chart-ink', '#1c1c1e') }, subtextStyle: { color: token('--chart-muted', '#5c6570') } },
+        legend: { textStyle: { color: token('--chart-legend', '#3a4254') } },
+        tooltip: {
+          backgroundColor: token('--chart-tooltip-bg', '#ffffff'),
+          borderColor: token('--line', 'rgba(90, 100, 130, 0.16)'),
+          textStyle: { color: token('--chart-tooltip-fg', '#3a4254') }
+        },
+        categoryAxis: axis,
+        valueAxis: axis,
+        timeAxis: axis,
+        logAxis: axis
+      };
     };
-    echarts.registerTheme('poc-dark', {
-      textStyle: { color: '#c8c8cc' },
-      title: { textStyle: { color: '#f5f5f7' }, subtextStyle: { color: '#98989d' } },
-      legend: { textStyle: { color: '#c8c8cc' } },
-      tooltip: {
-        backgroundColor: '#1c1c1e',
-        borderColor: 'rgba(255,255,255,0.12)',
-        textStyle: { color: '#f5f5f7' }
-      },
-      categoryAxis: axis,
-      valueAxis: axis,
-      timeAxis: axis,
-      logAxis: axis
-    });
     const origInit = echarts.init.bind(echarts);
     echarts.init = function (dom, theme, opts) {
-      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-      return origInit(dom, theme || (dark ? 'poc-dark' : undefined), opts);
+      return origInit(dom, theme || PT.buildChartTheme(), opts);
     };
     echarts.__pocTheme = true;
   }

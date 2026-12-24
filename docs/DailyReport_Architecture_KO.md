@@ -1,6 +1,6 @@
 # Daily Report 확장 구조
 
-기준: 2026-12-24. 연결율을 독립 검수 모듈 `connectivity`로 두고, 첫 화면은 통합 Overview다. 연결율 판정, History 수식, H/U Number 주석 처리는 바꾸지 않는다.
+기준: 2026-12-24. 연결율을 독립 검수 모듈 `connectivity`로 두고, 첫 화면은 통합 Overview다. 연결율 판정, History 수식, H/U Number 주석 처리는 바꾸지 않는다. 화면 테마는 공통 Theme Engine이 맡는다.
 
 ## 목적
 
@@ -22,6 +22,7 @@ Admin DailyTraceJob
               rules.html, progress.html
               layout.html (공통 Shell)
                 ├─ poc-modules.js   Registry 읽기. connection → connectivity
+                ├─ poc-theme.js     Theme Registry, 모드, 차트 토큰
                 ├─ poc-shell.js     Header, 검수 메뉴, breadcrumb, 필터 유지
                 ├─ poc-overview.js  Overview 카드. 모듈 Summary만 읽음
                 ├─ poc-connectivity.js  기존 Summary/라인 렌더러
@@ -81,11 +82,11 @@ Header → Breadcrumb → Filter Toolbar → KPI → Chart → Detail Grid → F
 
 ## 필터 상태 우선순위
 
-1. URL 쿼리 (`period`, `filter`, `line`, `lang`, `theme`, `admin`)
-2. `localStorage` (`poc_filter_period`, `poc_filter_result`, `poc_filter_line`, `poc_lang`, `poc_theme`, `poc_admin`)
-3. 화면 기본값 (기간 `week`, 언어 `ko`, 테마 `light`)
+1. URL 쿼리 (`period`, `filter`, `line`, `lang`, `theme`, `skin`, `admin`)
+2. `localStorage` (`poc_filter_period`, `poc_filter_result`, `poc_filter_line`, `poc_lang`, `poc_theme`, `poc_theme_id`, `poc_theme_mode`, `poc_admin`)
+3. 화면 기본값 (기간 `week`, 언어 `ko`, 테마 `poc-classic`, 모드 `light`)
 
-저장소가 되면 `lang`/`theme` 쿼리는 주소에서 지우고 나머지 쿼리는 남긴다. 저장소가 막히면 링크에 `lang`/`theme`/`admin`을 붙인다. 모듈을 옮길 때 대상이 지원하면 기간·결과 필터와 라인 경로를 유지한다. `index.html`, `connectivity.html`, `report_{db}.html`, `rules.html`, `progress.html` 직접 열기, 새 탭, 뒤로가기, 새로고침을 그대로 쓴다.
+저장소가 되면 `lang`/`theme`/`skin` 쿼리는 주소에서 지우고 나머지 쿼리는 남긴다. 저장소가 막히면 링크에 `lang`/`theme`/`skin`/`admin`을 붙인다. 모듈을 옮길 때 대상이 지원하면 기간·결과 필터와 라인 경로를 유지한다. `index.html`, `connectivity.html`, `report_{db}.html`, `rules.html`, `progress.html` 직접 열기, 새 탭, 뒤로가기, 새로고침을 그대로 쓴다.
 
 ## 역할
 
@@ -95,6 +96,7 @@ Header → Breadcrumb → Filter Toolbar → KPI → Chart → Detail Grid → F
 | 생성 | `HtmlReportGenerator.cs` | HTML/JS/History 파일 기록. Overview는 `ConnectivityOverview`가 기존 Summary 숫자만 옮긴다. |
 | 등록 | `DailyReportModule.cs`, `DailyReportModuleRegistry.cs` | Id, 한·영·중 이름·설명·그룹, 아이콘, 순서, 사용·구현 여부, HTML/데이터/History 경로, 지원 기능. |
 | Shell | `layout.html`, `poc-shell.js` | Header, 검수 메뉴, breadcrumb, 필터 유지, footer. |
+| Theme | `tokens.css`, `themes/*.css`, `poc-theme.js` | 테마 Registry, Light/Dark/System, 차트 토큰 동기화. |
 | Overview | `poc-overview.js`, `data_overview.js` | 활성 모듈 카드. 전체 History와 설비 Grid는 읽지 않는다. |
 | 연결율 화면 | `poc-connectivity.js`, `poc-charts.js`, `poc-grid.js` | 기존 Summary/라인 보고서. KPI, 추세, 오류, Grid, 검색, 필터, Export, 인쇄, History. |
 | Admin 화면 | `poc-rules.js`, `poc-progress.js` | `?admin=1` 일 때만. |
@@ -129,6 +131,19 @@ Header → Breadcrumb → Filter Toolbar → KPI → Chart → Detail Grid → F
 - Check Rules, Design Progress는 Admin 전용을 유지한다.
 - GraphCache 버전, Trace 결과, Excel 결과서는 이 작업 범위가 아니다.
 - 기존 `report_{db}.html` 파일 이름과 공유 폴더 `file://` 실행을 유지한다.
+
+## Theme Engine
+
+Daily Report 전 페이지가 `layout.html`을 쓰므로 새 검수 모듈도 같은 테마를 받는다.
+
+- 기본 테마는 `poc-classic`이다. 현재 라이트·다크 색과 화면을 보존한다.
+- 추가 테마: `arctic-blue`, `graphite`, `ocean-teal`, `midnight`. 설정 패널에서 고른다.
+- `data-theme`는 해석된 `light`/`dark`다. `data-theme-id`는 테마, `data-theme-mode`는 `light`/`dark`/`system`이다. 예전 `poc_theme=dark`는 다크 모드로 읽는다.
+- 토큰은 `assets/css/tokens.css`, 구조는 `style.css`, 테마별 값은 `assets/css/themes/`다. 외부 폰트·CDN은 쓰지 않는다.
+- 테마를 바꿔도 페이지를 새로고침하지 않는다. 필터, 표 검색, 선택 상태를 유지하고 차트 축·범례·Tooltip·시리즈 색만 다시 맞춘다.
+- 상태 색의 의미(성공·경고·실패)는 테마와 무관하다. Classic이 아닌 테마의 시리즈 색은 토큰 팔레트를 쓴다.
+- 인쇄는 흰 바탕·검은 글자의 기존 Print 시트를 유지한다.
+- Admin 재배포 때 `tokens.css`, `themes/*.css`, `poc-theme.js`를 덮어쓴다.
 
 ## 이번 단계에서 하지 않은 것
 
