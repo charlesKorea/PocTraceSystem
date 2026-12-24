@@ -293,6 +293,7 @@ namespace PocTrace.Core.Utils
       string html = layoutContent.Replace("{{DATA_SCRIPT}}", DataScripts($"data_{dbName}.js"));
       html = html.Replace("{{TITLE}}", "M-Link : Report [" + LineNames.Display(dbName) + "]");
       html = html.Replace($"{{{{ACTIVE_{activeKey}}}}}", "active");
+      html = html.Replace("{{ACTIVE_INSPECT}}", "active");
       html = CleanTokens(html);
 
       File.WriteAllText(Path.Combine(_destinationPath, $"report_{dbName}.html"), html, Encoding.UTF8);
@@ -344,6 +345,7 @@ namespace PocTrace.Core.Utils
       string html = layoutContent.Replace("{{DATA_SCRIPT}}", DataScripts("data_summary.js"));
       html = html.Replace("{{TITLE}}", "M-Link : Integrated Summary");
       html = html.Replace("{{ACTIVE_SUMMARY}}", "active");
+      html = html.Replace("{{ACTIVE_INSPECT}}", "");
       html = CleanTokens(html);
 
       File.WriteAllText(Path.Combine(_destinationPath, "index.html"), html, Encoding.UTF8);

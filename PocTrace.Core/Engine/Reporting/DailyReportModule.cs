@@ -15,7 +15,11 @@ namespace PocTrace.Core.Engine.Reporting
         public string Icon { get; set; }
         public int Order { get; set; }
         public bool Enabled { get; set; }
+        public bool Implemented { get; set; }
         public bool AdminOnly { get; set; }
+        public string GroupKo { get; set; }
+        public string GroupEn { get; set; }
+        public string GroupZh { get; set; }
         /// <summary>inspection = 데이터 정합성 검수. admin = 기존 Admin 보조 화면.</summary>
         public string Kind { get; set; }
         public string HtmlPath { get; set; }
@@ -36,6 +40,9 @@ namespace PocTrace.Core.Engine.Reporting
             DescriptionZh = "";
             Icon = "";
             Kind = "inspection";
+            GroupKo = "";
+            GroupEn = "";
+            GroupZh = "";
             HtmlPath = "";
             LineHtmlPattern = "";
             DataPath = "";
@@ -43,6 +50,7 @@ namespace PocTrace.Core.Engine.Reporting
             Features = new string[0];
             Renderer = "";
             Enabled = true;
+            Implemented = true;
         }
     }
 }

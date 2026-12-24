@@ -39,9 +39,13 @@ PT.rebuildLineNav = function() {
     });
 
     const page = (location.pathname.split('/').pop() || location.href.split('/').pop() || '').split('?')[0];
+    const progressPage = (typeof IS_PROGRESS_PAGE !== 'undefined' && IS_PROGRESS_PAGE === true)
+        || /^report_progress_/i.test(page) || /^progress\.html$/i.test(page);
     const currentDb = (typeof REPORT_META !== 'undefined' && REPORT_META.dbName)
         ? String(REPORT_META.dbName).toLowerCase()
-        : '';
+        : ((typeof PROGRESS_META !== 'undefined' && PROGRESS_META && PROGRESS_META.dbName && PROGRESS_META.dbName !== 'ALL')
+            ? String(PROGRESS_META.dbName).toLowerCase()
+            : '');
 
     const failed = {};
     if (typeof SUMMARY_DATA !== 'undefined' && Array.isArray(SUMMARY_DATA)) {
@@ -53,7 +57,7 @@ PT.rebuildLineNav = function() {
 
     lines.forEach(db => {
         const isFailed = !!failed[String(db).toLowerCase()];
-        const href = isFailed ? 'index.html' : ('report_' + db + '.html');
+        const href = isFailed ? 'index.html' : (progressPage ? ('report_progress_' + db + '.html') : ('report_' + db + '.html'));
         const isActive = !isFailed && (page === href || currentDb === String(db).toLowerCase());
         const label = PT.getLineName(db) + (isFailed ? ' (실패)' : '');
         const cls = 'rail-link' + (isActive ? ' is-active' : '') + (isFailed ? ' is-failed' : '');
@@ -93,7 +97,7 @@ PT.mountCommandBar = function() {
 
     function baseItems() {
         const list = [
-            { group: t('cmdk_pages'), label: t('nav_summary'), href: 'index.html' }
+            { group: t('cmdk_pages'), label: t('nav_overview'), href: 'index.html' }
         ];
         if (document.documentElement.getAttribute('data-admin') === '1') {
             list.push({ group: t('cmdk_pages'), label: t('nav_rules'), href: 'rules.html' });
@@ -101,11 +105,10 @@ PT.mountCommandBar = function() {
         }
         if (PT.modules && typeof PT.modules.inspections === 'function') {
             PT.modules.inspections().forEach(function (mod) {
-                if (!mod || mod.Id === 'connection') return;
                 list.push({
-                    group: t('cmdk_pages'),
+                    group: t('nav_inspect'),
                     label: PT.modules.label(mod),
-                    href: mod.HtmlPath
+                    href: (PT.shell && typeof PT.shell.moduleHref === 'function') ? PT.shell.moduleHref(mod) : mod.HtmlPath
                 });
             });
         }

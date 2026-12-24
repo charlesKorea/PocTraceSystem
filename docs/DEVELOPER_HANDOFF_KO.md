@@ -178,6 +178,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 - **Daily Report VOC (2026-12-20)**: index·라인 추세 기본은 최근 1주. 1달은 주 평균, 1년은 월 평균이며 %를 붙인다. 연결율 추세는 전폭, 그 아래 검수 설비 모수 순서는 EQPID, 9대공정, GCS, Infra, 총 설비, 총 POC. 각 수량에 전일 대비 증감과 %를 붙인다. 9대공정은 Sub1 `6-` GCS를 넣지 않는다. 파이 라벨은 `58%(35k)`. 라인 보고서 공정 차트 아래: 설비 배관 마지막 수정 연도(2020년부터, 0건 연도 생략)별 상위 2개 오류 점유율(그해 건수/현재 그 오류 전체). 수량은 표시하지 않는다. 배관 날짜는 Trace Step의 Pipe `OpTime` 최대값이다. GraphCache 버전은 올리지 않는다. 다크모드 차트 글자색을 배경과 분리. Admin **HTML Only**는 공유 GraphCache를 읽고 Trace·HTML만 다시 만든다. DB 그래프 조회, 캐시 저장, Excel은 하지 않는다. Daily Report `index.html`은 저장소 파일이 아니라 Admin이 `DailyReportPath`에 만든다. **Admin Full·HTML Only·생성 HTML·SVDI 미검증.**
 - **UI·Web 메모리/I/O (2026-12-23)**: Viewer 배치 Excel 백그라운드 읽기, Web `WriteFile` 스트리밍, 배치 `ToList` 1회, 이력 `EnumerateFiles`·조기 필터. Trace/SQL/GraphCache/결과서 형식은 그대로다. `PortalService.cs` 전면 분리는 하지 않았다. 기존 `GC.Collect`는 유지했다. **SVDI 대용량 Excel·ZIP·공유 이력 실측과 Viewer UI 실기동은 미검증.**
 - **Daily Report 모듈 기반 (2026-12-23)**: 연결율은 검수 모듈 `connection`으로 등록했다. Shell·Registry·공통 UI 헬퍼만 추가했고, 연결율 판정·History·H/U 주석 화면은 그대로다. 새 검수 수식은 넣지 않았다. 상세는 `docs/DailyReport_Architecture_KO.md`. **Admin HTML 재생성·SVDI file:// 화면 미검증.**
+- **Daily Report Dashboard Shell (2026-12-24)**: Header는 PocTrace / Overview / 정합성 검수 드롭다운 / Admin 메뉴다. 검수 메뉴는 Registry에서 만들고 미구현 모듈은 숨긴다. 필터는 URL → localStorage → 기본값. 즐겨찾기·최근 사용은 브라우저 로컬. 연결율 판정과 H/U 주석은 그대로다. **Admin HTML 재생성·SVDI file:// 화면 미검증.**
 
 ## 다음 작업 우선순위
 

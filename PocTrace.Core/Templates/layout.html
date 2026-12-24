@@ -45,7 +45,15 @@
                 } catch (e) { storageOk = false; }
             }
             if (storageOk && (query.lang || query.theme)) {
-                try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+                try {
+                    var keep = [];
+                    Object.keys(query).forEach(function (key) {
+                        if (!key || key === 'lang' || key === 'theme') return;
+                        keep.push(encodeURIComponent(key) + '=' + encodeURIComponent(query[key] || ''));
+                    });
+                    var next = location.pathname + (keep.length ? ('?' + keep.join('&')) : '') + (location.hash || '');
+                    history.replaceState(null, '', next);
+                } catch (e) {}
             }
             document.documentElement.lang = lang === 'zh' ? 'zh-CN' : (lang === 'en' ? 'en' : 'ko');
             document.documentElement.setAttribute('data-lang', lang);
@@ -77,6 +85,7 @@
                     }
                     params.push('lang=' + encodeURIComponent(lang));
                     params.push('theme=' + encodeURIComponent(theme));
+                    if (admin) params.push('admin=1');
                     return path + '?' + params.join('&') + hash;
                 },
                 commit: function () {
@@ -101,13 +110,24 @@
 <body>
     <div class="app-frame">
         <header class="report-top">
-            <a class="brand-link" href="index.html">M-Link <span>Pipe Trace</span></a>
+            <a class="brand-link" href="index.html">
+                <span class="brand-mark" aria-hidden="true"></span>
+                PocTrace <span data-i18n="brand_sub">Daily Report</span>
+            </a>
+            <button type="button" id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="main-nav">
+                <i class="bi bi-list" aria-hidden="true"></i>
+                <span data-i18n="nav_menu">메뉴</span>
+            </button>
             <ul class="report-nav" id="main-nav">
                 <li>
-                    <a class="nav-link {{ACTIVE_SUMMARY}}" href="index.html" data-i18n="nav_summary">Summary</a>
+                    <a class="nav-link {{ACTIVE_SUMMARY}}" href="index.html" data-i18n="nav_overview">Overview</a>
                 </li>
-                <li id="module-nav-item" hidden>
-                    <span id="module-nav" class="module-nav"></span>
+                <li class="nav-inspect">
+                    <button type="button" id="inspect-toggle" class="nav-link inspect-toggle {{ACTIVE_INSPECT}}" aria-haspopup="true" aria-expanded="false" aria-controls="inspect-menu">
+                        <span data-i18n="nav_inspect">정합성 검수</span>
+                        <span class="inspect-current" id="inspect-current"></span>
+                        <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                    </button>
                 </li>
                 <li class="admin-only">
                     <a class="nav-link {{ACTIVE_RULES}}" href="rules.html" data-i18n="nav_rules">Check Rules</a>
@@ -117,11 +137,8 @@
                 </li>
             </ul>
             <div class="top-tools">
-                <button type="button" id="theme-toggle" class="theme-toggle" aria-pressed="false">
-                    <span class="when-light" data-i18n="theme_dark">다크</span>
-                    <span class="when-dark" data-i18n="theme_light">라이트</span>
-                </button>
                 <button type="button" id="cmdk-open" class="cmdk-trigger">
+                    <i class="bi bi-search" aria-hidden="true"></i>
                     <span data-i18n="cmdk_open">검색</span>
                     <kbd>Ctrl</kbd><kbd>K</kbd>
                 </button>
@@ -136,22 +153,50 @@
                         if (sel && window.PocTracePrefs) sel.value = window.PocTracePrefs.getLang();
                     })();
                 </script>
+                <button type="button" id="theme-toggle" class="icon-btn theme-toggle" aria-pressed="false" aria-label="theme">
+                    <i class="bi bi-moon-stars when-light" aria-hidden="true"></i>
+                    <i class="bi bi-sun when-dark" aria-hidden="true"></i>
+                    <span class="when-light sr-only" data-i18n="theme_dark">다크</span>
+                    <span class="when-dark sr-only" data-i18n="theme_light">라이트</span>
+                </button>
+                <button type="button" id="settings-open" class="icon-btn" aria-haspopup="true" aria-expanded="false" aria-controls="settings-panel" aria-label="settings">
+                    <i class="bi bi-gear" aria-hidden="true"></i>
+                </button>
                 <span class="meta-date" id="meta-date"></span>
             </div>
         </header>
+
+        <div id="inspect-menu" class="inspect-menu" hidden></div>
+        <nav class="page-crumb" id="page-crumb" aria-label="breadcrumb"></nav>
+        <div class="page-toolbar" id="page-toolbar" hidden></div>
 
         <div class="app-body">
             <aside class="line-rail" id="line-rail" aria-label="lines">
                 <div class="rail-label" data-i18n="rail_lines">라인</div>
                 <ul id="line-nav"></ul>
             </aside>
-            <main class="report-main" id="main-container">
-                <div class="text-center mt-5">
-                    <div class="spinner-border text-primary" role="status"></div>
-                    <p class="mt-2 text-muted">Loading Dashboard...</p>
+            <main class="report-main" id="report-main">
+                <div id="page-kpi" class="page-slot" hidden></div>
+                <div id="page-chart" class="page-slot" hidden></div>
+                <div id="main-container">
+                    <div class="text-center mt-5">
+                        <div class="spinner-border text-primary" role="status"></div>
+                        <p class="mt-2 text-muted">Loading Dashboard...</p>
+                    </div>
                 </div>
+                <div id="page-grid" class="page-slot" hidden></div>
             </main>
         </div>
+        <footer class="page-footer" id="page-footer">
+            <span id="page-footer-date"></span>
+        </footer>
+    </div>
+
+    <div id="settings-panel" class="settings-panel" hidden role="dialog" aria-label="settings">
+        <div class="settings-title" data-i18n="settings_title">설정</div>
+        <p class="settings-hint" data-i18n="settings_hint">언어·테마·즐겨찾기는 이 브라우저에만 저장됩니다.</p>
+        <button type="button" id="settings-clear-recent" class="settings-action" data-i18n="settings_clear_recent">최근 사용 지우기</button>
+        <button type="button" id="settings-clear-fav" class="settings-action" data-i18n="settings_clear_fav">즐겨찾기 지우기</button>
     </div>
 
     <div class="cmdk" id="cmdk" hidden>

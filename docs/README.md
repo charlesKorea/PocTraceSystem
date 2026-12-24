@@ -13,7 +13,7 @@
 | `DDW_OVERVIEW_KO.md` | DDW `x2_m`·캐시 요약 |
 | `SPARE_NOZZLE_KO.md` | Spare Hitmap / Nozzle Matching 확정 규칙 |
 | `CLEVEL_REPORT_UI_IDEAS_KO.md` | 일일 보고서 C레벨 배치 아이디어 10가지 (미구현) |
-| `DailyReport_Architecture_KO.md` | Daily Report Shell·Module Registry·신규 검수 추가 절차 |
+| `DailyReport_Architecture_KO.md` | Daily Report Shell·Header·검수 메뉴·Module Registry·신규 검수 추가 절차 |
 | `UTILITY_WORKBENCH_KO.md` | Utility Intelligence Workbench (Matching 위 분석 레이어) |
 | `UTILITY_INTELLIGENCE_AUDIT.md` | Utility Intelligence Phase 0 기술 감사 (데이터·위험·단계 계획) |
 | `UTILITY_INTELLIGENCE_UX_SPEC.md` | Utility Intelligence Phase 1 UX 스펙 (IA·와이어·상태·mock 분리) |

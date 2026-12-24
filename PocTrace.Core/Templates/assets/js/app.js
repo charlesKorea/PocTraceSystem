@@ -93,9 +93,11 @@ $(document).ready(function () {
     window.addEventListener('resize', () => PT.state.charts.forEach(c => c && !c.isDisposed() && c.resize()));
 
     $(document).on('click', '#trend-buttons .btn', function() {
+        if (PT.filters && typeof PT.filters.savePeriod === 'function') PT.filters.savePeriod($(this).data('mode'));
         window.updateTrend($(this).data('mode'));
     });
     $(document).on('click', '#comp-trend-buttons .btn', function() {
+        if (PT.filters && typeof PT.filters.savePeriod === 'function') PT.filters.savePeriod($(this).data('mode'));
         PT.updateSummaryTrend($(this).data('mode'));
     });
     $(document).on('click', '#error-top-range .btn', function() {
@@ -108,6 +110,7 @@ $(document).ready(function () {
     $(document).on('click', '#result-filter-group button', function() {
         $('#result-filter-group button').removeClass('active');
         $(this).addClass('active');
+        if (PT.filters && typeof PT.filters.saveResult === 'function') PT.filters.saveResult($(this).data('filter'));
         if (typeof PT.setResultFilter === 'function') PT.setResultFilter($(this).data('filter'));
         if (typeof PT.scrollToNode === 'function') PT.scrollToNode('#mainTable');
     });
@@ -119,6 +122,7 @@ $(document).ready(function () {
             });
         }, 0);
     });
+    if (PT.shell && typeof PT.shell.afterRender === 'function') PT.shell.afterRender();
 });
 
 
