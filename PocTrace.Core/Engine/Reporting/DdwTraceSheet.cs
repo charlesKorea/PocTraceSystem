@@ -509,7 +509,7 @@ namespace PocTrace.Core.Engine.Reporting
             sb.AppendLine("-- [DDW pipe number] SSMS. live는 version_sequence < 1000000000. id는 캐시에 있는 DDW id만 적는다.");
             if (attributeOwner != Guid.Empty)
             {
-                sb.AppendLine(AttributeSql(from, "S5_LATERAL_NUMBER", attributeOwner));
+                sb.AppendLine(AttributeSql(from, "HookNumber", attributeOwner));
             }
             else
             {
@@ -519,14 +519,14 @@ namespace PocTrace.Core.Engine.Reporting
             {
                 sb.AppendLine("-- takeoff poc의 tag");
                 sb.AppendLine(AttributeSql(from, "tag", takeoff.PocId));
-                sb.AppendLine("-- takeoff poc에서 connected poc를 한 번만 따라가 owner의 S5_LATERAL_NUMBER를 본다. duct pipe 객체는 캐시에 없다.");
+                sb.AppendLine("-- takeoff poc에서 connected poc를 한 번만 따라가 owner의 HookNumber를 본다. duct pipe 객체는 캐시에 없다.");
                 sb.Append("SELECT p.INSTANCE_ID AS takeoff_poc, p.CONNECTED_POC_ID, nxt.OWNER_INSTANCE_ID AS connected_owner, a.ATTRIBUTE_VAL AS pipe_number FROM ");
                 sb.Append(pocFrom);
                 sb.Append(" p LEFT JOIN ");
                 sb.Append(pocFrom);
                 sb.Append(" nxt ON CONVERT(uniqueidentifier, nxt.INSTANCE_ID) = CONVERT(uniqueidentifier, p.CONNECTED_POC_ID) AND nxt.version_sequence < 1000000000 LEFT JOIN ");
                 sb.Append(from);
-                sb.Append(" a ON CONVERT(uniqueidentifier, a.OWNER_ID) = CONVERT(uniqueidentifier, nxt.OWNER_INSTANCE_ID) AND a.ATTRIBUTE_NM = 'S5_LATERAL_NUMBER' AND a.version_sequence < 1000000000 WHERE p.version_sequence < 1000000000 AND CONVERT(uniqueidentifier, p.INSTANCE_ID) = '");
+                sb.Append(" a ON CONVERT(uniqueidentifier, a.OWNER_ID) = CONVERT(uniqueidentifier, nxt.OWNER_INSTANCE_ID) AND a.ATTRIBUTE_NM = 'HookNumber' AND a.version_sequence < 1000000000 WHERE p.version_sequence < 1000000000 AND CONVERT(uniqueidentifier, p.INSTANCE_ID) = '");
                 sb.Append(Id(takeoff.PocId));
                 sb.AppendLine("';");
             }
@@ -539,7 +539,7 @@ namespace PocTrace.Core.Engine.Reporting
             if (step != null && step.NodeId != Guid.Empty && step.NodeId != attributeOwner)
             {
                 sb.AppendLine("-- 비교용. 스텝 객체 id가 owner와 다를 때.");
-                sb.AppendLine(AttributeSql(from, "S5_LATERAL_NUMBER", step.NodeId));
+                sb.AppendLine(AttributeSql(from, "HookNumber", step.NodeId));
             }
             return sb.ToString();
         }

@@ -193,7 +193,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 | 업데이트 중 | `Y:\jHook\Maintenance.lock` → 비Admin Web/UI/철거/노즐 팝업 후 종료. Admin 통과. |
 | jHook 업무 로그 | `D:\jHookLog\jHooklog_{user}_yyMMdd.log` — `stage=` MemoryLoad 진단은 `memory-load_*.log`로 분리. |
 | Excel 저장 | 설비 1대면 Summary.xlsx 생략(개별만). Pipe 날배관 `S: Model Name`=`pipe`. |
-| DDW Hookup | vac/exhaust Main·Sub → Poc `Issue Type=훅업넘버 미입력`(또는 불일치), Feedback=표준 양식. |
+| DDW Hookup | `HookNumber`가 훅업·pipe number. `S5_LATERAL_NUMBER`는 1차 BIM lateral. exhaust는 Sub1 무관, vac는 Main·Sub. 공백이면 Poc `Issue Type=훅업넘버 미입력`, 다르면 불일치. Admin 재캐시. |
 | HTML 3D 층선 | Z=`300/5400/12950/23450` → 1F~4F. 기본 Front. POC Status에 Issues(적/녹). 배관 길이 라벨 없음. 설비는 둥근 파란 육면체와 Sub1 글자, 피팅은 주황 원. |
 | BIM Group sidecar | v3 `members.bin`. Excel `BIM Group` 시트가 추적 객체와 그룹 멤버를 대조한다. Admin 재저장 필요. |
 | DDW TOF Tag | Takeoff POC의 `TB_POCINSTANCES.tag` 열을 캐시 tags map에 보강. 속성만 보면 Damper[] 공백·연결정보누락. |

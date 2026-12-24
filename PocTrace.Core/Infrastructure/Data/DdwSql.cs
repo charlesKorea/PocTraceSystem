@@ -196,7 +196,7 @@ SELECT
     " + Op + @"
 FROM " + T(quotedDb, "TB_ATTRIBUTES") + @" a
 WHERE a." + Live + @"
-  AND a.ATTRIBUTE_NM IN (N'Element ID_Number', N'__MODULE_INFO', N'tag', N'Construction-code', N'ConnectionTag', N'S5_LATERAL_NUMBER', N'HookupNumber', N'BIM_DESIGN_INFO')";
+  AND a.ATTRIBUTE_NM IN (N'Element ID_Number', N'__MODULE_INFO', N'tag', N'Construction-code', N'ConnectionTag', N'HookNumber', N'HookupNumber', N'BIM_DESIGN_INFO')";
         }
 
         /// <summary>tb_space 구역. Hitmap/HTML 3D 박스. 단위 mm.</summary>

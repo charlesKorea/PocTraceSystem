@@ -11,7 +11,7 @@ namespace PocTrace.Core.Infrastructure.Data
 {
     /// <summary>
     /// TbStar 또는 WebDdw 한 프로파일만 실행한다. 컬럼이 없으면 다른 프로파일로 넘어가지 않는다.
-    /// Hookup은 tb_attributes 의 S5_LATERAL_NUMBER 를 POC owner 로 채운다.
+    /// Hookup과 pipe number는 tb_attributes 의 HookNumber 다. S5_LATERAL_NUMBER 는 1차 BIM lateral 이라 넣지 않는다.
     /// </summary>
     public sealed class DdwGraphQueryProvider : IGraphQueryProvider
     {

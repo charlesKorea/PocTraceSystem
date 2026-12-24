@@ -40,7 +40,7 @@ POC → Pipe → … → Takeoff?
 | 8 | SP-UT-VOC | 검수 VOC | UT상이 | NOZ: IWW1↔FWW, IWW2↔NFW, CMP exhaust↔폐수, GCS SN2↔GN2, GN2↔PN2, CMP Main Drain→Nozzle PASS 등. TOF: Diff Pump GN2 Exhaust PASS; IMP+GN2+T.UT≠Exhaust면 FAIL. EQP: FORE-LINE/By Pass Connected UT 계열 검사. VENT/FORE/VAC 계열끼리 Connected UT는 동의어. `UtMapping.csv` 그룹 맵 | 예외대상이름이면 전체 스킵 | `UtilityMismatchRule` | 동명 + UtMapping.csv |
 | 9 | SP-POCUT | 검수 | POCUT상이 · STATUS=NOZ | PZ&lt;5400: GO2→O2 상이. PZ≥5400: PO2→O2 상이 | 층별 O2 매핑 | `PocUtMismatchRule` | 동명 |
 | 10 | SP-FIXRESOLVE | 검수 | FixResolve · EQP | Division에 Equipment 없음, 또는 동일 StartPoc 분기 1개이고 S.GUID=T.GUID | 자기회귀/비설비 | `FixResolveRule` | 동명 |
-| 11 | SP-HOOKUP | Hookup | Main/Sub + Exhaust/Vac | Expected Hookup vs DynProps (파이프라인 외 고정 Rule) | MISSING/MISMATCH 등 | `HookupValidationService` | 동명 |
+| 11 | SP-HOOKUP | Hookup | Exhaust는 Sub1 무관. Vac는 Main/Sub | Expected Hookup vs DynProps (파이프라인 외 고정 Rule). DDW 값은 `HookNumber` | MISSING/MISMATCH 등. DDW Poc 시트는 `훅업넘버 미입력`/`불일치` | `HookupValidationService`, DDW는 `TraceValidator.ApplyDdwHookupIssue` | 동명 |
 | 12 | SP-BLIND-FLANGE-CAP | Trace 엔진 (S5D·DDW) | Name 또는 QCode에 **blind**와 **flange** 동시 포함. DDW는 `DISPLAY_NM`(예: `blind-mf-flange_sus_nw100`)을 Name/QCode에 둠. `INSTANCE_NM`만 보면 `bulk-060` → Loop ING | `IsCapName`(Name+QCode) → **CAP**. ING 사후보정도 Name/QCode | 구 캐시는 Admin **DDW Cache 재생성** 필요 | Cap 종단 | `DdwSql` Name=DISPLAY_NM 우선, `DdwCapRule` |
 
 ---

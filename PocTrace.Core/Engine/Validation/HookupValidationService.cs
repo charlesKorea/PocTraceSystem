@@ -80,11 +80,13 @@ namespace PocTrace.Core.Engine.Validation
                 string utilityName = result.StartPocUtilityName ?? "";
                 string subDivision1 = result.StartNodeSubDivision1 ?? "";
 
-                //26.05.26
-                //Main Tool, Sub Tool에 대해서만 훅업넘버 검사한다.
-                if (!util.IsStringContains(subDivision1, "MAIN") && !util.IsStringContains(subDivision1, "SUB"))
+                // vac는 Main/Sub만 검사한다. exhaust는 시작 설비 Sub1과 관계없이 검사한다.
+                bool exhaustGroup = utGroup.IndexOf("exhaust", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (!exhaustGroup
+                    && !util.IsStringContains(subDivision1, "MAIN")
+                    && !util.IsStringContains(subDivision1, "SUB"))
                 {
-                    continue; //Main, Sub 외 훅업넘버 체크 불필요
+                    continue;
                 }
 
                 // [수정] pocNo에서 '_' 다음의 2자리 숫자만 추출 (예: value_01 → "01", value_02 → "02")
@@ -125,7 +127,6 @@ namespace PocTrace.Core.Engine.Validation
                 }
                 else if (utGroup.IndexOf("exhaust", StringComparison.OrdinalIgnoreCase) >= 0 &&
                          !string.IsNullOrWhiteSpace(utilityName) &&
-                         !string.IsNullOrWhiteSpace(subDivision1) &&
                          !string.IsNullOrWhiteSpace(moduleName) &&
                          !string.IsNullOrWhiteSpace(processedPocNo))
                 {

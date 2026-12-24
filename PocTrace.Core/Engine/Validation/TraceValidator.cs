@@ -123,8 +123,9 @@ namespace PocTrace.Core.Engine.Validation
             if (!vac && !exhaust)
                 return;
 
+            // exhaust는 시작 설비 Sub1과 관계없이 검사한다. vac만 Main/Sub로 제한한다.
             string sub1 = result.StartNodeSubDivision1 ?? "";
-            if (!util.IsStringContains(sub1, "MAIN") && !util.IsStringContains(sub1, "SUB"))
+            if (!exhaust && !util.IsStringContains(sub1, "MAIN") && !util.IsStringContains(sub1, "SUB"))
                 return;
 
             string expected;
@@ -220,7 +221,7 @@ namespace PocTrace.Core.Engine.Validation
             }
             string utilityName = result.StartPocUtilityName ?? "";
             string subDivision1 = result.StartNodeSubDivision1 ?? "";
-            if (string.IsNullOrWhiteSpace(utilityName) || string.IsNullOrWhiteSpace(subDivision1))
+            if (string.IsNullOrWhiteSpace(utilityName))
                 return false;
             expected = tag + "_EXHAUST_" + utilityName + "_" + subDivision1 + "_" + moduleName + "(" + processedPocNo + ")";
             return true;

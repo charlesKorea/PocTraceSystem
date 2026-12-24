@@ -135,9 +135,8 @@ namespace PocTrace.Core.Infrastructure.Data
             var bimDesignInfos = new Dictionary<Guid, string>();
             var hookups = new List<DynamicPropertiesData>();
             AbsorbAttributes(attributes, elementIds, modules, tags, constructions, connectionTags, bimDesignInfos, props, diag);
-            hookups.AddRange(props.Values);
             // [DEBUG pipe number] 주석 처리하면 이 한 줄이 멈춘다.
-            Serilog.Log.Information("[DDW pipe number] cache S5_LATERAL_NUMBER={Count}", diag.PipeNumberAttributes);
+            Serilog.Log.Information("[DDW pipe number] cache HookNumber={Count}", diag.PipeNumberAttributes);
 
             var pipeRows = new List<DdwPipeRow>();
             var pipeIds = new HashSet<Guid>();
@@ -156,7 +155,6 @@ namespace PocTrace.Core.Infrastructure.Data
                     if (DdwTypeCodes.IsOutsideHookupPipe(row.PipeType))
                     {
                         // 1차 duct/tray 배관 객체는 그래프에 넣지 않는다.
-                        // pipe number는 그 id의 S5_LATERAL_NUMBER 속성만 dynprops에 남긴다.
                         diag.SkippedOutsidePipes++;
                         continue;
                     }
@@ -382,6 +380,9 @@ namespace PocTrace.Core.Infrastructure.Data
                     });
                 }
             }
+
+            SpreadHookup(props, pipePocs, pocDtos);
+            hookups.AddRange(props.Values);
 
             return new GraphLoadBundle
             {
@@ -625,18 +626,73 @@ namespace PocTrace.Core.Infrastructure.Data
                     Put(connectionTags, row, diag);
                 else if (string.Equals(row.Name, "BIM_DESIGN_INFO", StringComparison.OrdinalIgnoreCase))
                     Put(bimDesignInfos, row, diag);
-                else if (string.Equals(row.Name, "S5_LATERAL_NUMBER", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(row.Value))
+                else if (IsHookNumberAttribute(row.Name) && !string.IsNullOrEmpty(row.Value))
                 {
                     var dp = Prop(props, row.OwnerId);
-                    dp.PipeNumber = row.Value;
-                    diag.PipeNumberAttributes++;
-                }
-                else if (string.Equals(row.Name, "HookupNumber", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(row.Value))
-                {
-                    var dp = Prop(props, row.OwnerId);
-                    dp.HookupNumber = row.Value;
+                    bool primary = string.Equals(row.Name, "HookNumber", StringComparison.OrdinalIgnoreCase);
+                    if (primary || string.IsNullOrWhiteSpace(dp.HookupNumber))
+                    {
+                        dp.HookupNumber = row.Value;
+                        dp.PipeNumber = row.Value;
+                        diag.PipeNumberAttributes++;
+                    }
                 }
             }
+        }
+
+        /// <summary>DDW 2차 훅업 번호. HookNumber가 본이름이고 HookupNumber는 예전 별칭이다.</summary>
+        private static bool IsHookNumberAttribute(string name)
+        {
+            return string.Equals(name, "HookNumber", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(name, "HookupNumber", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// HookNumber가 배관·모델 id에 있으면 그 id를 쓰고, POC id에만 있으면 배관 id와 모델 id로 올린다.
+        /// 추적 스텝과 GetHookupNumber는 배관 id·노드 id를 본다.
+        /// </summary>
+        private static void SpreadHookup(
+            Dictionary<Guid, DynamicPropertiesData> props,
+            IEnumerable<DdwPocRow> pipePocs,
+            List<PocData> modelPocs)
+        {
+            if (props == null)
+                return;
+            if (pipePocs != null)
+            {
+                foreach (var row in pipePocs)
+                {
+                    if (row == null || row.InstanceId == Guid.Empty || row.OwnerInstanceId == Guid.Empty)
+                        continue;
+                    CopyHookupIfEmpty(props, row.OwnerInstanceId, row.InstanceId);
+                    CopyHookupIfEmpty(props, row.InstanceId, row.OwnerInstanceId);
+                }
+            }
+            if (modelPocs != null)
+            {
+                for (int i = 0; i < modelPocs.Count; i++)
+                {
+                    var poc = modelPocs[i];
+                    if (poc == null || poc.InstanceId == Guid.Empty || poc.OwnerId == Guid.Empty)
+                        continue;
+                    CopyHookupIfEmpty(props, poc.OwnerId, poc.InstanceId);
+                    CopyHookupIfEmpty(props, poc.InstanceId, poc.OwnerId);
+                }
+            }
+        }
+
+        private static void CopyHookupIfEmpty(Dictionary<Guid, DynamicPropertiesData> props, Guid targetId, Guid sourceId)
+        {
+            if (targetId == Guid.Empty || sourceId == Guid.Empty || targetId == sourceId)
+                return;
+            DynamicPropertiesData source;
+            if (!props.TryGetValue(sourceId, out source) || source == null || string.IsNullOrWhiteSpace(source.HookupNumber))
+                return;
+            var target = Prop(props, targetId);
+            if (!string.IsNullOrWhiteSpace(target.HookupNumber))
+                return;
+            target.HookupNumber = source.HookupNumber;
+            target.PipeNumber = source.HookupNumber;
         }
 
         private static DynamicPropertiesData Prop(Dictionary<Guid, DynamicPropertiesData> props, Guid ownerId)

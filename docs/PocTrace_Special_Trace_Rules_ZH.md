@@ -40,7 +40,7 @@ POC → Pipe → … → Takeoff?
 | 8 | SP-UT-VOC | 检核 VOC | UT 不符 | NOZ：IWW1↔FWW 等例外；TOF：Diff Pump / IMP-GN2；EQP：FORE-LINE/By Pass；VENT/FORE/VAC 同义；`UtMapping.csv` | 例外名称则整规则跳过 | `UtilityMismatchRule` | 同左 |
 | 9 | SP-POCUT | 检核 | POCUT 不符 · NOZ | PZ&lt;5400：GO2→O2；PZ≥5400：PO2→O2 | 分层 O2 | `PocUtMismatchRule` | 同左 |
 | 10 | SP-FIXRESOLVE | 检核 | FixResolve · EQP | Division 非 Equipment，或单分支且 S.GUID=T.GUID | 自回归/非设备 | `FixResolveRule` | 同左 |
-| 11 | SP-HOOKUP | Hookup | Main/Sub + Exhaust/Vac | Expected Hookup vs DynProps | MISSING/MISMATCH 等 | `HookupValidationService` | 同左 |
+| 11 | SP-HOOKUP | Hookup | Exhaust 不看 Sub1。Vac 仍为 Main/Sub | Expected Hookup vs DynProps。DDW 值来自 `HookNumber` | MISSING/MISMATCH。DDW Poc 为 `훅업넘버 미입력`/`불일치` | `HookupValidationService`，DDW 为 `TraceValidator.ApplyDdwHookupIssue` | 同左 |
 | 12 | SP-BLIND-FLANGE-CAP | Trace 引擎 (S5D·DDW) | Name 或 QCode 同时含 **blind** 与 **flange**。DDW 用 `DISPLAY_NM` 写入 Name/QCode；仅 `INSTANCE_NM`(bulk-060) 会 Loop ING | `IsCapName`(Name+QCode)→**CAP**；ING 校正同条件 | 旧缓存需 Admin **DDW Cache 重建** | Cap 终结 | `DdwSql` / `DdwCapRule` |
 
 ---
