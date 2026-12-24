@@ -135,12 +135,9 @@ window.PocTrace = window.PocTrace || {};
     }
 
     function targetSupports(path, feature) {
-        var name = String(path || '').split('?')[0].split('/').pop().toLowerCase();
-        if (name === 'index.html' || /^report_(?!progress_)/.test(name))
-            return feature === 'period' || feature === 'filter' || feature === 'line';
-        if (name === 'progress.html' || name.indexOf('report_progress_') === 0)
-            return feature === 'line';
-        return false;
+        if (!PT.modules || typeof PT.modules.pageModule !== 'function') return false;
+        var mod = PT.modules.pageModule(path);
+        return !!(mod && PT.modules.hasFeature(mod, feature));
     }
 
     PT.shell = {
@@ -173,7 +170,7 @@ window.PocTrace = window.PocTrace || {};
             var extra = {};
             if (PT.modules.hasFeature(mod, 'period') && PT.filters.period() !== 'week')
                 extra.period = PT.filters.period();
-            if (PT.modules.hasFeature(mod, 'filter') && PT.filters.result() && /^report_/.test(href))
+            if (PT.modules.hasFeature(mod, 'filter') && PT.filters.result() && /^(report_|connectivity_)/.test(href))
                 extra.filter = PT.filters.result();
             return appendParams(href, extra);
         },
@@ -183,16 +180,16 @@ window.PocTrace = window.PocTrace || {};
             var overview = document.querySelector('#main-nav a[href="index.html"], #main-nav a[href^="index.html"]');
             var inspect = document.getElementById('inspect-toggle');
             var current = document.getElementById('inspect-current');
+            var inspectMod = PT.modules.byId(id);
+            var isInspect = inspectMod && String(inspectMod.Kind || '') === 'inspection';
             if (overview) {
-                if (page === 'index.html') overview.classList.add('active');
-                else if (page.indexOf('report_') === 0 && page.indexOf('report_progress_') !== 0)
-                    overview.classList.remove('active');
+                if (id === 'overview' || (page === 'index.html' && id !== 'connectivity')) overview.classList.add('active');
+                else overview.classList.remove('active');
             }
-            if (inspect && id === 'connection' && page !== 'index.html')
+            if (inspect && isInspect)
                 inspect.classList.add('active');
-            if (current && id === 'connection') {
-                var mod = PT.modules.byId('connection');
-                current.textContent = PT.modules.label(mod);
+            if (current && isInspect) {
+                current.textContent = PT.modules.label(inspectMod);
             } else if (current) {
                 current.textContent = '';
             }
@@ -299,7 +296,11 @@ window.PocTrace = window.PocTrace || {};
             return html;
         },
         menuItem: function (mod, current, favs) {
-            var on = favs.indexOf(mod.Id) >= 0;
+            var favKey = PT.modules.canonicalId ? PT.modules.canonicalId(mod.Id) : mod.Id;
+            var on = favs.some(function (id) {
+                var key = PT.modules.canonicalId ? PT.modules.canonicalId(id) : id;
+                return key === favKey;
+            });
             var active = mod.Id === current ? ' is-current' : '';
             var icon = mod.Icon ? ('bi ' + mod.Icon) : 'bi bi-grid';
             return '<div class="inspect-row' + active + '">' +
@@ -316,13 +317,23 @@ window.PocTrace = window.PocTrace || {};
             pool.forEach(function (mod) { map[mod.Id] = mod; });
             var out = [];
             (ids || []).forEach(function (id) {
-                if (map[id]) out.push(map[id]);
+                var key = PT.modules.canonicalId ? PT.modules.canonicalId(id) : id;
+                var found = null;
+                pool.forEach(function (mod) {
+                    var modKey = PT.modules.canonicalId ? PT.modules.canonicalId(mod.Id) : mod.Id;
+                    if (modKey === key) found = mod;
+                });
+                if (found) out.push(found);
             });
             return out;
         },
         toggleFavorite: function (id) {
-            var list = readList(FAV_KEY).filter(function (item) { return item !== id; });
-            if (readList(FAV_KEY).indexOf(id) < 0) list.unshift(id);
+            var key = PT.modules && PT.modules.canonicalId ? PT.modules.canonicalId(id) : id;
+            var current = readList(FAV_KEY).map(function (item) {
+                return PT.modules && PT.modules.canonicalId ? PT.modules.canonicalId(item) : item;
+            });
+            var list = current.filter(function (item) { return item !== key; });
+            if (current.indexOf(key) < 0) list.unshift(key);
             writeList(FAV_KEY, list.slice(0, 20));
         },
         recordRecent: function () {
@@ -419,7 +430,7 @@ window.PocTrace = window.PocTrace || {};
         guardUnknownModule: function () {
             if (!PT.modules) return;
             var id = PT.modules.currentId();
-            var known = id === 'connection' || id === 'rules' || id === 'progress';
+            var known = id === 'overview' || id === 'connectivity' || id === 'connection' || id === 'rules' || id === 'progress';
             if (known) return;
             var mod = PT.modules.byId(id);
             var main = document.getElementById('main-container');
@@ -436,8 +447,9 @@ window.PocTrace = window.PocTrace || {};
         syncLineRail: function () {
             var rail = document.getElementById('line-rail');
             if (!rail || !PT.modules) return;
+            var id = PT.modules.currentId();
             var mod = currentMod();
-            var show = !mod || PT.modules.hasFeature(mod, 'line');
+            var show = id !== 'overview' && (!mod || PT.modules.hasFeature(mod, 'line'));
             rail.hidden = !show;
             document.documentElement.classList.toggle('no-line-rail', !show);
         },
@@ -479,13 +491,17 @@ window.PocTrace = window.PocTrace || {};
             var page = pageName();
             var parts = [];
             parts.push('<a href="' + appendParams('index.html', {}) + '">' + t('nav_overview', 'Overview') + '</a>');
+            if (id === 'overview') {
+                host.innerHTML = parts.join('<span class="crumb-sep">/</span>');
+                return;
+            }
             if (id === 'rules' || id === 'progress') {
                 parts.push('<span>' + (mod ? PT.modules.label(mod) : id) + '</span>');
             } else {
-                parts.push('<a href="' + this.moduleHref(mod || PT.modules.byId('connection')) + '">' + t('nav_inspect', '정합성 검수') + '</a>');
+                parts.push('<a href="' + this.moduleHref(mod || PT.modules.inspections()[0]) + '">' + t('nav_inspect', '정합성 검수') + '</a>');
                 parts.push('<span>' + (mod ? PT.modules.label(mod) : t('nav_summary', '연결율')) + '</span>');
                 var line = PT.modules.currentLine();
-                if (line && page.indexOf('report_') === 0 && page.indexOf('report_progress_') !== 0)
+                if (line && (page.indexOf('connectivity_') === 0 || (page.indexOf('report_') === 0 && page.indexOf('report_progress_') !== 0)))
                     parts.push('<span>' + (PT.getLineName ? PT.getLineName(line) : line) + '</span>');
             }
             host.innerHTML = parts.join('<span class="crumb-sep">/</span>');
@@ -518,7 +534,8 @@ window.PocTrace = window.PocTrace || {};
                 var path = href.split('?')[0];
                 if (targetSupports(path, 'period') && PT.filters.period() && PT.filters.period() !== 'week')
                     extra.period = PT.filters.period();
-                if (targetSupports(path, 'filter') && /^report_(?!progress_)/.test(path.split('/').pop()) && PT.filters.result())
+                var file = path.split('/').pop();
+                if (targetSupports(path, 'filter') && /^(report_(?!progress_)|connectivity_)/.test(file) && PT.filters.result())
                     extra.filter = PT.filters.result();
                 var next = appendParams(href, extra);
                 if (next && next !== href) a.setAttribute('href', next);

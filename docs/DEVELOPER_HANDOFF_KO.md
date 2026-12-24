@@ -179,6 +179,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 - **UI·Web 메모리/I/O (2026-12-23)**: Viewer 배치 Excel 백그라운드 읽기, Web `WriteFile` 스트리밍, 배치 `ToList` 1회, 이력 `EnumerateFiles`·조기 필터. Trace/SQL/GraphCache/결과서 형식은 그대로다. `PortalService.cs` 전면 분리는 하지 않았다. 기존 `GC.Collect`는 유지했다. **SVDI 대용량 Excel·ZIP·공유 이력 실측과 Viewer UI 실기동은 미검증.**
 - **Daily Report 모듈 기반 (2026-12-23)**: 연결율은 검수 모듈 `connection`으로 등록했다. Shell·Registry·공통 UI 헬퍼만 추가했고, 연결율 판정·History·H/U 주석 화면은 그대로다. 새 검수 수식은 넣지 않았다. 상세는 `docs/DailyReport_Architecture_KO.md`. **Admin HTML 재생성·SVDI file:// 화면 미검증.**
 - **Daily Report Dashboard Shell (2026-12-24)**: Header는 PocTrace / Overview / 정합성 검수 드롭다운 / Admin 메뉴다. 검수 메뉴는 Registry에서 만들고 미구현 모듈은 숨긴다. 필터는 URL → localStorage → 기본값. 즐겨찾기·최근 사용은 브라우저 로컬. 연결율 판정과 H/U 주석은 그대로다. **Admin HTML 재생성·SVDI file:// 화면 미검증.**
+- **Daily Report Overview·connectivity (2026-12-24)**: 첫 화면 `index.html`은 Overview다. 연결율 모듈 Id는 `connectivity`이고 본문은 `connectivity.html`, 라인은 기존 `report_{db}.html`과 별칭 `connectivity_{db}.html`이다. Overview는 `data_overview.js`만 읽고, 연결율 KPI는 기존 산술평균을 유지한다. 이전 Id `connection`과 옛 Summary `index.html`은 호환한다. H/U 주석은 그대로다. **Admin HTML 재생성·SVDI file:// 화면 미검증.**
 
 ## 다음 작업 우선순위
 

@@ -53,12 +53,23 @@ PT.rebuildLineNav = function() {
             if (row && row.Failed && row.DbName)
                 failed[String(row.DbName).toLowerCase()] = true;
         });
+    } else if (typeof OVERVIEW_MODULES !== 'undefined' && Array.isArray(OVERVIEW_MODULES)) {
+        OVERVIEW_MODULES.forEach(function (mod) {
+            (mod && mod.Lines ? mod.Lines : []).forEach(function (row) {
+                if (row && row.Failed && row.DbName)
+                    failed[String(row.DbName).toLowerCase()] = true;
+            });
+        });
     }
+
+    const summaryHref = (typeof IS_SUMMARY !== 'undefined' && IS_SUMMARY === true && /^index\.html$/i.test(page))
+        ? 'index.html'
+        : 'connectivity.html';
 
     lines.forEach(db => {
         const isFailed = !!failed[String(db).toLowerCase()];
-        const href = isFailed ? 'index.html' : (progressPage ? ('report_progress_' + db + '.html') : ('report_' + db + '.html'));
-        const isActive = !isFailed && (page === href || currentDb === String(db).toLowerCase());
+        const href = isFailed ? summaryHref : (progressPage ? ('report_progress_' + db + '.html') : ('report_' + db + '.html'));
+        const isActive = !isFailed && (page === href || page.toLowerCase() === ('connectivity_' + String(db).toLowerCase() + '.html') || currentDb === String(db).toLowerCase());
         const label = PT.getLineName(db) + (isFailed ? ' (실패)' : '');
         const cls = 'rail-link' + (isActive ? ' is-active' : '') + (isFailed ? ' is-failed' : '');
         $nav.append(

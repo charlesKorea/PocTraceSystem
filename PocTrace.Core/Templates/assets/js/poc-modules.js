@@ -2,7 +2,7 @@
 window.PocTrace = window.PocTrace || {};
 (function (PT) {
     var FALLBACK = [{
-        Id: 'connection',
+        Id: 'connectivity',
         NameKo: '연결율',
         NameEn: 'Connection rate',
         NameZh: '连接率',
@@ -18,10 +18,10 @@ window.PocTrace = window.PocTrace || {};
         GroupKo: '연결',
         GroupEn: 'Connection',
         GroupZh: '连接',
-        HtmlPath: 'index.html',
+        HtmlPath: 'connectivity.html',
         LineHtmlPattern: 'report_{db}.html',
         Features: ['kpi', 'chart', 'filter', 'grid', 'history', 'empty', 'line', 'period'],
-        Renderer: 'connection'
+        Renderer: 'connectivity'
     }];
 
     function lang() {
@@ -40,7 +40,21 @@ window.PocTrace = window.PocTrace || {};
         return !!mod && mod.Implemented !== false && mod.Enabled !== false;
     }
 
+    function canonicalId(id) {
+        var key = String(id || '').toLowerCase();
+        if (key === 'connection') return 'connectivity';
+        return key;
+    }
+
+    function lineFromPage(page) {
+        var match = String(page || '').toLowerCase().match(/^(?:report_(?:progress_)?|connectivity_)([a-z0-9_]+)\.html$/);
+        if (!match) return '';
+        if (match[1] === 'progress') return '';
+        return match[1];
+    }
+
     PT.modules = {
+        canonicalId: canonicalId,
         all: function () {
             if (typeof MODULE_REGISTRY !== 'undefined' && Array.isArray(MODULE_REGISTRY) && MODULE_REGISTRY.length)
                 return MODULE_REGISTRY.slice();
@@ -62,38 +76,41 @@ window.PocTrace = window.PocTrace || {};
             });
         },
         byId: function (id) {
-            var key = String(id || '').toLowerCase();
+            var key = canonicalId(id);
             var list = this.all();
             for (var i = 0; i < list.length; i++) {
-                if (String(list[i].Id || '').toLowerCase() === key)
+                if (canonicalId(list[i].Id) === key)
                     return list[i];
             }
             return null;
         },
         currentId: function () {
             if (typeof ACTIVE_MODULE === 'string' && ACTIVE_MODULE)
-                return ACTIVE_MODULE;
+                return canonicalId(ACTIVE_MODULE) === 'overview' ? 'overview' : canonicalId(ACTIVE_MODULE);
+            if (typeof IS_OVERVIEW !== 'undefined' && IS_OVERVIEW === true)
+                return 'overview';
             if (typeof IS_RULES_PAGE !== 'undefined' && IS_RULES_PAGE === true)
                 return 'rules';
             if (typeof IS_PROGRESS_PAGE !== 'undefined' && IS_PROGRESS_PAGE === true)
                 return 'progress';
             if (typeof IS_SUMMARY !== 'undefined' && IS_SUMMARY === true)
-                return 'connection';
-            if (typeof REPORT_DATA !== 'undefined')
-                return 'connection';
+                return 'connectivity';
             var page = pageName().toLowerCase();
+            if (page === 'index.html' && (typeof IS_SUMMARY === 'undefined' || IS_SUMMARY !== true))
+                return 'overview';
+            if (page === 'connectivity.html' || page.indexOf('connectivity_') === 0)
+                return 'connectivity';
             if (page === 'rules.html') return 'rules';
             if (page === 'progress.html' || page.indexOf('report_progress_') === 0) return 'progress';
-            return 'connection';
+            if (page.indexOf('report_') === 0) return 'connectivity';
+            return '';
         },
         currentLine: function () {
             if (typeof REPORT_META !== 'undefined' && REPORT_META && REPORT_META.dbName)
                 return String(REPORT_META.dbName);
             if (typeof PROGRESS_META !== 'undefined' && PROGRESS_META && PROGRESS_META.dbName && PROGRESS_META.dbName !== 'ALL')
                 return String(PROGRESS_META.dbName);
-            var page = pageName().toLowerCase();
-            var match = page.match(/^report_(?:progress_)?([a-z0-9_]+)\.html$/);
-            return match ? match[1] : '';
+            return lineFromPage(pageName());
         },
         hasFeature: function (mod, name) {
             if (!mod) return false;
@@ -110,6 +127,35 @@ window.PocTrace = window.PocTrace || {};
             if (db && this.hasFeature(mod, 'line') && mod.LineHtmlPattern)
                 return String(mod.LineHtmlPattern).replace('{db}', db);
             return mod.HtmlPath || 'index.html';
+        },
+        pageModule: function (path) {
+            var name = String(path || '').split('?')[0].split('/').pop().toLowerCase();
+            if (!name) name = 'index.html';
+            if (name === 'index.html') {
+                if (typeof IS_SUMMARY !== 'undefined' && IS_SUMMARY === true)
+                    return this.byId('connectivity');
+                return null;
+            }
+            if (name === 'connectivity.html' || name.indexOf('connectivity_') === 0)
+                return this.byId('connectivity');
+            var list = this.all();
+            for (var i = 0; i < list.length; i++) {
+                var mod = list[i];
+                if (String(mod.HtmlPath || '').toLowerCase() === name)
+                    return mod;
+                var pattern = String(mod.LineHtmlPattern || '');
+                if (pattern) {
+                    var prefix = pattern.split('{db}')[0].toLowerCase();
+                    var suffix = (pattern.split('{db}')[1] || '').toLowerCase();
+                    if (name.indexOf('report_progress_') === 0 && prefix === 'report_')
+                        continue;
+                    if (name.indexOf(prefix) === 0 && name.slice(-suffix.length) === suffix)
+                        return mod;
+                }
+            }
+            if (/^report_(?!progress_)/.test(name))
+                return this.byId('connectivity');
+            return null;
         },
         label: function (mod) {
             if (!mod) return '';

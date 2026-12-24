@@ -850,7 +850,7 @@ namespace PocTrace.Admin.Jobs
 
                 } // End Loop (DB)
 
-                AdminJobProgress.Report("Summary HTML", 96, "index.html", null, null);
+                AdminJobProgress.Report("Overview HTML", 96, "index.html", null, null);
                 htmlGenerator.GenerateSummary(summaryStats, allLineHistories);
 
                 // Rules 페이지: 카탈로그 + 일별 Rule 수/히트 히스토리

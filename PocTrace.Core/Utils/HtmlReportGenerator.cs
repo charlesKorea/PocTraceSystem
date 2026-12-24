@@ -44,6 +44,8 @@ namespace PocTrace.Core.Utils
       "poc-modules.js",
       "poc-ui.js",
       "poc-shell.js",
+      "poc-connectivity.js",
+      "poc-overview.js",
       "app.js",
       "lang.js",
       "echarts.min.js",
@@ -278,7 +280,7 @@ namespace PocTrace.Core.Utils
         sw.Write("const HISTORY_DATA = ");
         sw.Write(JsonConvert.SerializeObject(historyData));
         sw.WriteLine(";");
-        sw.WriteLine("const ACTIVE_MODULE = \"connection\";");
+        sw.WriteLine("const ACTIVE_MODULE = \"connectivity\";");
       }
 
       WriteModuleManifest();
@@ -297,6 +299,7 @@ namespace PocTrace.Core.Utils
       html = CleanTokens(html);
 
       File.WriteAllText(Path.Combine(_destinationPath, $"report_{dbName}.html"), html, Encoding.UTF8);
+      File.WriteAllText(Path.Combine(_destinationPath, $"connectivity_{dbName}.html"), html, Encoding.UTF8);
     }
 
     public void GenerateSummary(List<dynamic> summaryStats, object allHistories)
@@ -337,17 +340,48 @@ namespace PocTrace.Core.Utils
         sw.Write(JsonConvert.SerializeObject(new { genDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") }));
         sw.WriteLine(";");
         sw.WriteLine("const IS_SUMMARY = true;");
-        sw.WriteLine("const ACTIVE_MODULE = \"connection\";");
+        sw.WriteLine("const ACTIVE_MODULE = \"connectivity\";");
       }
 
       WriteModuleManifest();
       string layoutContent = GetLayoutContent();
-      string html = layoutContent.Replace("{{DATA_SCRIPT}}", DataScripts("data_summary.js"));
-      html = html.Replace("{{TITLE}}", "M-Link : Integrated Summary");
+      string summaryHtml = layoutContent.Replace("{{DATA_SCRIPT}}", DataScripts("data_summary.js"));
+      summaryHtml = summaryHtml.Replace("{{TITLE}}", "M-Link : 연결율");
+      summaryHtml = summaryHtml.Replace("{{ACTIVE_SUMMARY}}", "");
+      summaryHtml = summaryHtml.Replace("{{ACTIVE_INSPECT}}", "active");
+      summaryHtml = CleanTokens(summaryHtml);
+
+      File.WriteAllText(Path.Combine(_destinationPath, "connectivity.html"), summaryHtml, Encoding.UTF8);
+      WriteOverview(summaryStats, allHistories, layoutContent);
+    }
+
+    /// <summary>Overview 전용 경량 Summary. 연결율 전체 History·설비 Grid는 넣지 않는다.</summary>
+    private void WriteOverview(List<dynamic> summaryStats, object allHistories, string layoutContent)
+    {
+      var snapshot = PocTrace.Core.Engine.Reporting.ConnectivityOverview.Build(summaryStats, allHistories);
+      string jsFilePath = Path.Combine(EnsureDataDir(), "data_overview.js");
+      using (var fs = new FileStream(jsFilePath, FileMode.Create, FileAccess.Write, FileShare.Read))
+      using (var sw = new StreamWriter(fs, Encoding.UTF8, bufferSize: 65536))
+      {
+        sw.Write("const OVERVIEW_META = ");
+        sw.Write(JsonConvert.SerializeObject(new { genDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") }));
+        sw.WriteLine(";");
+        sw.Write("const OVERVIEW_MODULES = ");
+        sw.Write(JsonConvert.SerializeObject(new[] { snapshot }));
+        sw.WriteLine(";");
+        sw.Write("const AVAILABLE_LINES = ");
+        sw.Write(JsonConvert.SerializeObject(
+          PocTrace.Core.Infrastructure.GlobalConfig.TargetDatabases ?? new string[0]));
+        sw.WriteLine(";");
+        sw.WriteLine("const IS_OVERVIEW = true;");
+        sw.WriteLine("const ACTIVE_MODULE = \"overview\";");
+      }
+
+      string html = layoutContent.Replace("{{DATA_SCRIPT}}", DataScripts("data_overview.js"));
+      html = html.Replace("{{TITLE}}", "M-Link : Overview");
       html = html.Replace("{{ACTIVE_SUMMARY}}", "active");
       html = html.Replace("{{ACTIVE_INSPECT}}", "");
       html = CleanTokens(html);
-
       File.WriteAllText(Path.Combine(_destinationPath, "index.html"), html, Encoding.UTF8);
     }
 

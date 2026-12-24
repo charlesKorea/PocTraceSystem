@@ -9,6 +9,8 @@ namespace PocTrace.Core.Engine.Reporting
     /// </summary>
     public static class DailyReportModuleRegistry
     {
+        public const string ConnectivityId = "connectivity";
+        /// <summary>이전 Registry Id. 새 Id는 connectivity.</summary>
         public const string ConnectionId = "connection";
         public const string RulesId = "rules";
         public const string ProgressId = "progress";
@@ -28,12 +30,20 @@ namespace PocTrace.Core.Engine.Reporting
         {
             if (string.IsNullOrWhiteSpace(id))
                 return null;
+            string key = CanonicalId(id);
             for (int i = 0; i < BuiltIn.Length; i++)
             {
-                if (string.Equals(BuiltIn[i].Id, id, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(BuiltIn[i].Id, key, StringComparison.OrdinalIgnoreCase))
                     return Clone(BuiltIn[i]);
             }
             return null;
+        }
+
+        public static string CanonicalId(string id)
+        {
+            if (string.Equals(id, ConnectionId, StringComparison.OrdinalIgnoreCase))
+                return ConnectivityId;
+            return id ?? "";
         }
 
         private static DailyReportModule[] CreateBuiltIn()
@@ -42,7 +52,7 @@ namespace PocTrace.Core.Engine.Reporting
             {
                 new DailyReportModule
                 {
-                    Id = ConnectionId,
+                    Id = ConnectivityId,
                     NameKo = "연결율",
                     NameEn = "Connection rate",
                     NameZh = "连接率",
@@ -58,12 +68,12 @@ namespace PocTrace.Core.Engine.Reporting
                     GroupKo = "연결",
                     GroupEn = "Connection",
                     GroupZh = "连接",
-                    HtmlPath = "index.html",
+                    HtmlPath = "connectivity.html",
                     LineHtmlPattern = "report_{db}.html",
                     DataPath = "data/data_summary.js",
                     HistoryPath = "data/Stats_History_{db}.json",
                     Features = new[] { "kpi", "chart", "filter", "grid", "history", "empty", "line", "period" },
-                    Renderer = "connection"
+                    Renderer = "connectivity"
                 },
                 new DailyReportModule
                 {
