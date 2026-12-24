@@ -432,6 +432,10 @@ window.PocTrace = window.PocTrace || {};
                 if (PT.ui) PT.ui.empty(main);
                 return;
             }
+            if (mod.DevOnly && id !== 'example') {
+                if (PT.ui) PT.ui.empty(main);
+                return;
+            }
             if (mod.AdminOnly && document.documentElement.getAttribute('data-admin') !== '1') {
                 main.innerHTML = '<div class="chart-container-wrapper"><h3 class="fw-bold">' +
                     t('admin_only_page', 'Admin only') + '</h3></div>';

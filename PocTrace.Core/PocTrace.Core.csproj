@@ -164,6 +164,9 @@
     <Compile Include="Engine\Reporting\DailyReportModule.cs" />
     <Compile Include="Engine\Reporting\DailyReportModuleRegistry.cs" />
     <Compile Include="Engine\Reporting\ConnectivityOverview.cs" />
+    <Compile Include="Engine\Reporting\HistoryFileStore.cs" />
+    <Compile Include="Engine\Reporting\ExampleModuleDtos.cs" />
+    <Compile Include="Engine\Reporting\ExampleModuleSample.cs" />
     <Compile Include="Engine\Reporting\EqCodeTemplate.cs" />
     <Compile Include="Engine\Reporting\BatchUploadBinder.cs" />
     <Compile Include="Engine\TraceAlgorithm.cs" />

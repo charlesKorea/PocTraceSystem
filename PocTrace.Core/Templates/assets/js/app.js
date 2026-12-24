@@ -96,6 +96,8 @@ $(document).ready(function () {
     } else if (PT.modules && PT.modules.currentId() === 'connectivity' && PT.connectivity && typeof PT.connectivity.renderDetail === 'function'
         && typeof REPORT_DATA !== 'undefined' && typeof REPORT_META !== 'undefined') {
         PT.connectivity.renderDetail(REPORT_DATA, REPORT_META, typeof HISTORY_DATA !== 'undefined' ? HISTORY_DATA : []);
+    } else if ((typeof IS_EXAMPLE_PAGE !== 'undefined' && IS_EXAMPLE_PAGE === true) || (PT.modules && PT.modules.currentId() === 'example')) {
+        if (typeof PT.renderExamplePage === 'function') PT.renderExamplePage();
     }
 
     if (typeof PT.rebuildLineNav === 'function') PT.rebuildLineNav();

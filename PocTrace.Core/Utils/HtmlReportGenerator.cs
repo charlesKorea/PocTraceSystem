@@ -50,6 +50,7 @@ namespace PocTrace.Core.Utils
       "poc-shell.js",
       "poc-connectivity.js",
       "poc-overview.js",
+      "poc-example.js",
       "app.js",
       "lang.js",
       "echarts.min.js",
@@ -182,6 +183,7 @@ namespace PocTrace.Core.Utils
         File.Copy(sourceLayout, destLayout, true);
 
       WriteModuleManifest();
+      GenerateExamplePages();
     }
 
     /// <summary>
@@ -245,6 +247,82 @@ namespace PocTrace.Core.Utils
         string src = Path.Combine(srcDir, name);
         if (!File.Exists(src)) continue;
         File.Copy(src, Path.Combine(dstDir, name), true);
+      }
+    }
+
+    /// <summary>개발용 Example 화면. 합성 데이터만 쓰고 연결율·Stats_History는 건드리지 않는다.</summary>
+    public void GenerateExamplePages()
+    {
+      var rows = PocTrace.Core.Engine.Reporting.ExampleModuleSample.Rows();
+      var summary = PocTrace.Core.Engine.Reporting.ExampleModuleSample.Summary(rows);
+      var history = PocTrace.Core.Engine.Reporting.ExampleModuleSample.History();
+      string historyFile = Path.Combine(EnsureDataDir(), "Example_History.json");
+      System.Collections.Generic.List<PocTrace.Core.Engine.Reporting.ExampleHistoryDto> existingExample;
+      if (PocTrace.Core.Engine.Reporting.HistoryFileStore.TryReadList(historyFile, out existingExample))
+      {
+        if (!PocTrace.Core.Engine.Reporting.HistoryFileStore.TryWriteList(historyFile, history))
+          Log.Warning("[HtmlReport] Example_History.json write failed; previous file kept");
+      }
+      else
+      {
+        Log.Warning("[HtmlReport] Example_History.json read failed; previous file kept");
+      }
+
+      WriteExampleData("data_example.js", "ALL", rows, summary, history);
+      string layoutContent = GetLayoutContent();
+      string html = layoutContent.Replace("{{DATA_SCRIPT}}", DataScripts("data_example.js"));
+      html = html.Replace("{{TITLE}}", "M-Link : Example");
+      html = html.Replace("{{ACTIVE_INSPECT}}", "");
+      html = CleanTokens(html);
+      File.WriteAllText(Path.Combine(_destinationPath, "example.html"), html, Encoding.UTF8);
+
+      var lines = PocTrace.Core.Engine.Reporting.ExampleModuleSample.Lines;
+      for (int i = 0; i < lines.Length; i++)
+      {
+        string dbName = lines[i];
+        var lineRows = PocTrace.Core.Engine.Reporting.ExampleModuleSample.RowsForLine(dbName);
+        var lineSummary = PocTrace.Core.Engine.Reporting.ExampleModuleSample.Summary(lineRows);
+        WriteExampleData("data_example_" + dbName + ".js", dbName, lineRows, lineSummary, history);
+        string lineHtml = layoutContent.Replace("{{DATA_SCRIPT}}", DataScripts("data_example_" + dbName + ".js"));
+        lineHtml = lineHtml.Replace("{{TITLE}}", "M-Link : Example [" + dbName + "]");
+        lineHtml = CleanTokens(lineHtml);
+        File.WriteAllText(Path.Combine(_destinationPath, "example_" + dbName + ".html"), lineHtml, Encoding.UTF8);
+      }
+    }
+
+    private void WriteExampleData(
+      string fileName,
+      string dbName,
+      System.Collections.Generic.IList<PocTrace.Core.Engine.Reporting.ExampleInspectionRowDto> rows,
+      PocTrace.Core.Engine.Reporting.ExampleSummaryDto summary,
+      System.Collections.Generic.IList<PocTrace.Core.Engine.Reporting.ExampleHistoryDto> history)
+    {
+      string jsPath = Path.Combine(EnsureDataDir(), fileName);
+      using (var fs = new FileStream(jsPath, FileMode.Create, FileAccess.Write, FileShare.Read))
+      using (var sw = new StreamWriter(fs, Encoding.UTF8, bufferSize: 65536))
+      {
+        sw.WriteLine("const ACTIVE_MODULE = \"example\";");
+        sw.WriteLine("const IS_EXAMPLE_PAGE = true;");
+        sw.Write("const EXAMPLE_META = ");
+        sw.Write(JsonConvert.SerializeObject(new
+        {
+          dbName = dbName,
+          genDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+          devOnly = true
+        }));
+        sw.WriteLine(";");
+        sw.Write("const EXAMPLE_SUMMARY = ");
+        sw.Write(JsonConvert.SerializeObject(summary));
+        sw.WriteLine(";");
+        sw.Write("const EXAMPLE_HISTORY = ");
+        sw.Write(JsonConvert.SerializeObject(history));
+        sw.WriteLine(";");
+        sw.Write("const EXAMPLE_ROWS = ");
+        sw.Write(JsonConvert.SerializeObject(rows));
+        sw.WriteLine(";");
+        sw.Write("const AVAILABLE_LINES = ");
+        sw.Write(JsonConvert.SerializeObject(PocTrace.Core.Engine.Reporting.ExampleModuleSample.Lines));
+        sw.WriteLine(";");
       }
     }
 
@@ -435,28 +513,25 @@ namespace PocTrace.Core.Utils
       };
 
       var history = new List<object>();
-      if (File.Exists(historyFile))
+      List<Dictionary<string, object>> loadedRules;
+      bool rulesReadable = PocTrace.Core.Engine.Reporting.HistoryFileStore.TryReadList(historyFile, out loadedRules);
+      if (rulesReadable && loadedRules != null)
       {
-        try
+        foreach (var row in loadedRules)
         {
-          var loaded = JsonConvert.DeserializeObject<List<Dictionary<string, object>>>(TextFileEncoding.ReadAllText(historyFile));
-          if (loaded != null)
-          {
-            foreach (var row in loaded)
-            {
-              if (row.ContainsKey("Date") && string.Equals(Convert.ToString(row["Date"]), today, StringComparison.Ordinal))
-                continue;
-              history.Add(row);
-            }
-          }
+          if (row != null && row.ContainsKey("Date") && string.Equals(Convert.ToString(row["Date"]), today, StringComparison.Ordinal))
+            continue;
+          history.Add(row);
         }
-        catch (Exception ex)
-        {
-          Log.Warning(ex, "[HtmlReport] Rules_History.json read failed");
-        }
+        history.Add(todayEntry);
+        if (!PocTrace.Core.Engine.Reporting.HistoryFileStore.TryWriteList(historyFile, history))
+          Log.Warning("[HtmlReport] Rules_History.json write failed; previous file kept");
       }
-      history.Add(todayEntry);
-      File.WriteAllText(historyFile, JsonConvert.SerializeObject(history, Formatting.Indented), Encoding.UTF8);
+      else
+      {
+        Log.Warning("[HtmlReport] Rules_History.json read failed; previous file kept");
+        history.Add(todayEntry);
+      }
 
       string jsPath = Path.Combine(EnsureDataDir(), "data_rules.js");
       using (var fs = new FileStream(jsPath, FileMode.Create, FileAccess.Write, FileShare.Read))
@@ -513,28 +588,25 @@ namespace PocTrace.Core.Utils
       };
 
       var history = new List<object>();
-      if (File.Exists(historyFile))
+      List<Dictionary<string, object>> loadedProgress;
+      bool progressReadable = PocTrace.Core.Engine.Reporting.HistoryFileStore.TryReadList(historyFile, out loadedProgress);
+      if (progressReadable && loadedProgress != null)
       {
-        try
+        foreach (var row in loadedProgress)
         {
-          var loaded = JsonConvert.DeserializeObject<List<Dictionary<string, object>>>(TextFileEncoding.ReadAllText(historyFile));
-          if (loaded != null)
-          {
-            foreach (var row in loaded)
-            {
-              if (row.ContainsKey("Date") && string.Equals(Convert.ToString(row["Date"]), today, StringComparison.Ordinal))
-                continue;
-              history.Add(row);
-            }
-          }
+          if (row != null && row.ContainsKey("Date") && string.Equals(Convert.ToString(row["Date"]), today, StringComparison.Ordinal))
+            continue;
+          history.Add(row);
         }
-        catch (Exception ex)
-        {
-          Log.Warning(ex, "[HtmlReport] Progress_History read failed for {Db}", dbName);
-        }
+        history.Add(todayEntry);
+        if (!PocTrace.Core.Engine.Reporting.HistoryFileStore.TryWriteList(historyFile, history))
+          Log.Warning("[HtmlReport] Progress_History write failed for {Db}; previous file kept", dbName);
       }
-      history.Add(todayEntry);
-      File.WriteAllText(historyFile, JsonConvert.SerializeObject(history, Formatting.Indented), Encoding.UTF8);
+      else
+      {
+        Log.Warning("[HtmlReport] Progress_History read failed for {Db}; previous file kept", dbName);
+        history.Add(todayEntry);
+      }
 
       string jsPath = Path.Combine(EnsureDataDir(), $"data_progress_{dbName}.js");
       using (var fs = new FileStream(jsPath, FileMode.Create, FileAccess.Write, FileShare.Read))

@@ -659,32 +659,21 @@ namespace PocTrace.Admin.Jobs
                         InfraTagCount = census.InfraTagCount
                     };
 
-                    List<DailyStat> history = new List<DailyStat>();
-                    if (File.Exists(historyFile))
+                    List<DailyStat> history;
+                    bool historyReadable = HistoryFileStore.TryReadList(historyFile, out history);
+                    if (historyReadable)
                     {
-                        try
-                        {
-                            string json = TextFileEncoding.ReadAllText(historyFile);
-                            history = JsonConvert.DeserializeObject<List<DailyStat>>(json) ?? new List<DailyStat>();
-                        }
-                        catch (Exception historyEx)
-                        {
-                            string backup = historyFile + ".corrupt-" + DateTime.Now.ToString("yyyyMMddHHmmss");
-                            Log.Error(historyEx, "Stats history unreadable for {Db}. Backup={Backup}", dbName, backup);
-                            try { File.Copy(historyFile, backup, overwrite: true); }
-                            catch (Exception copyEx)
-                            {
-                                Log.Warning(copyEx, "Could not backup corrupt history {File}", historyFile);
-                            }
-                            history = new List<DailyStat>();
-                        }
+                        history.RemoveAll(x => x.Date == todayStat.Date); // 오늘자 중복 제거
+                        history.Add(todayStat);
+                        history = history.OrderBy(x => x.Date).ToList(); // 날짜 정렬
+                        if (!HistoryFileStore.TryWriteList(historyFile, history))
+                            Log.Error("Stats history write failed for {Db}. Previous file kept.", dbName);
                     }
-                    history.RemoveAll(x => x.Date == todayStat.Date); // 오늘자 중복 제거
-                    history.Add(todayStat);
-                    history = history.OrderBy(x => x.Date).ToList(); // 날짜 정렬
-
-                    // History 파일 저장 (다음 실행을 위해)
-                    TextFileEncoding.WriteAllText(historyFile, JsonConvert.SerializeObject(history));
+                    else
+                    {
+                        Log.Error("Stats history unreadable for {Db}. Previous file kept.", dbName);
+                        history = new List<DailyStat> { todayStat };
+                    }
 
 
                     // -------------------------------------------------------------

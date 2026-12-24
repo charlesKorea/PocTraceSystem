@@ -50,13 +50,28 @@ window.PocTrace = window.PocTrace || {};
                 host.appendChild(btn);
             });
         },
+        loading: function (el, message) {
+            var host = typeof el === 'string' ? document.querySelector(el) : el;
+            if (!host) return;
+            host.innerHTML = '<div class="module-loading text-muted">' + String(message || t('module_loading', '불러오는 중')) + '</div>';
+        },
+        error: function (el, message) {
+            var host = typeof el === 'string' ? document.querySelector(el) : el;
+            if (!host) return;
+            host.innerHTML = '<div class="module-error">' + String(message || t('module_error', '화면을 열지 못했습니다.')) + '</div>';
+        },
         chart: function (el, option) {
             var host = typeof el === 'string' ? document.querySelector(el) : el;
             if (!host || !window.echarts) return null;
+            var existing = window.echarts.getInstanceByDom ? window.echarts.getInstanceByDom(host) : null;
+            if (existing) {
+                try { existing.dispose(); } catch (e) {}
+            }
             var chart = window.echarts.init(host);
-            if (option) chart.setOption(option);
+            if (option) chart.setOption(option, true);
             PT.state = PT.state || { charts: [] };
             PT.state.charts = PT.state.charts || [];
+            PT.state.charts = PT.state.charts.filter(function (item) { return item && item !== existing; });
             PT.state.charts.push(chart);
             return chart;
         },
@@ -65,6 +80,12 @@ window.PocTrace = window.PocTrace || {};
             if (!host) return null;
             var cols = columns || [];
             var data = rows || [];
+            if (window.jQuery && jQuery.fn && jQuery.fn.dataTable && jQuery.fn.dataTable.isDataTable)
+            {
+                var prev = host.querySelector('table');
+                if (prev && jQuery.fn.dataTable.isDataTable(prev))
+                    jQuery(prev).DataTable().destroy();
+            }
             if (!data.length) {
                 this.empty(host);
                 return null;
@@ -84,8 +105,10 @@ window.PocTrace = window.PocTrace || {};
                     data: data,
                     columns: cols,
                     paging: true,
+                    pageLength: 25,
                     searching: true,
-                    info: false
+                    info: true,
+                    deferRender: true
                 });
             }
             return table;

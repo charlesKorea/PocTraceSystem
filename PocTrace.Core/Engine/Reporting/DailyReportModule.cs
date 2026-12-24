@@ -17,6 +17,8 @@ namespace PocTrace.Core.Engine.Reporting
         public bool Enabled { get; set; }
         public bool Implemented { get; set; }
         public bool AdminOnly { get; set; }
+        /// <summary>개발용 예제. 운영 메뉴와 Overview에는 올리지 않는다.</summary>
+        public bool DevOnly { get; set; }
         public string GroupKo { get; set; }
         public string GroupEn { get; set; }
         public string GroupZh { get; set; }
@@ -51,6 +53,7 @@ namespace PocTrace.Core.Engine.Reporting
             Renderer = "";
             Enabled = true;
             Implemented = true;
+            DevOnly = false;
         }
     }
 }

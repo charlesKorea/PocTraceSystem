@@ -47,7 +47,7 @@ window.PocTrace = window.PocTrace || {};
     }
 
     function lineFromPage(page) {
-        var match = String(page || '').toLowerCase().match(/^(?:report_(?:progress_)?|connectivity_)([a-z0-9_]+)\.html$/);
+        var match = String(page || '').toLowerCase().match(/^(?:report_(?:progress_)?|connectivity_|example_)([a-z0-9_]+)\.html$/);
         if (!match) return '';
         if (match[1] === 'progress') return '';
         return match[1];
@@ -72,7 +72,7 @@ window.PocTrace = window.PocTrace || {};
         },
         inspections: function () {
             return this.enabled().filter(function (mod) {
-                return String(mod.Kind || '') === 'inspection';
+                return String(mod.Kind || '') === 'inspection' && mod.DevOnly !== true;
             });
         },
         byId: function (id) {
@@ -100,6 +100,7 @@ window.PocTrace = window.PocTrace || {};
                 return 'overview';
             if (page === 'connectivity.html' || page.indexOf('connectivity_') === 0)
                 return 'connectivity';
+            if (page === 'example.html' || page.indexOf('example_') === 0) return 'example';
             if (page === 'rules.html') return 'rules';
             if (page === 'progress.html' || page.indexOf('report_progress_') === 0) return 'progress';
             if (page.indexOf('report_') === 0) return 'connectivity';
@@ -110,6 +111,8 @@ window.PocTrace = window.PocTrace || {};
                 return String(REPORT_META.dbName);
             if (typeof PROGRESS_META !== 'undefined' && PROGRESS_META && PROGRESS_META.dbName && PROGRESS_META.dbName !== 'ALL')
                 return String(PROGRESS_META.dbName);
+            if (typeof EXAMPLE_META !== 'undefined' && EXAMPLE_META && EXAMPLE_META.dbName && EXAMPLE_META.dbName !== 'ALL')
+                return String(EXAMPLE_META.dbName);
             return lineFromPage(pageName());
         },
         hasFeature: function (mod, name) {
@@ -138,6 +141,8 @@ window.PocTrace = window.PocTrace || {};
             }
             if (name === 'connectivity.html' || name.indexOf('connectivity_') === 0)
                 return this.byId('connectivity');
+            if (name === 'example.html' || name.indexOf('example_') === 0)
+                return this.byId('example');
             var list = this.all();
             for (var i = 0; i < list.length; i++) {
                 var mod = list[i];

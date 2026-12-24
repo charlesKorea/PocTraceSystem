@@ -1,10 +1,10 @@
 # Daily Report 확장 구조
 
-기준: 2026-12-24. 연결율을 독립 검수 모듈 `connectivity`로 두고, 첫 화면은 통합 Overview다. 연결율 판정, History 수식, H/U Number 주석 처리는 바꾸지 않는다. 화면 테마는 공통 Theme Engine이 맡고, 사용자 설정은 Settings Center가 맡는다.
+기준: 2026-12-24. 연결율을 독립 검수 모듈 `connectivity`로 두고, 첫 화면은 통합 Overview다. 연결율 판정, History 수식, H/U Number 주석 처리는 바꾸지 않는다. 화면 테마는 공통 Theme Engine이 맡고, 사용자 설정은 Settings Center가 맡는다. 새 검수 추가 절차는 `docs/DailyReport_Module_Development_KO.md`, 테마 규칙은 `docs/DailyReport_Theme_Guide_KO.md`다.
 
 ## 목적
 
-Daily Report를 연결율 한 장짜리 화면이 아니라, 앞으로 10~30개 이상의 **독립 검수 모듈**을 붙일 수 있는 정적 HTML 플랫폼으로 둔다. 지금 등록된 정합성 검수는 **연결율(`connectivity`)** 하나다. 이전 Id `connection`은 같은 모듈로 읽는다. 검수 규칙·설계 진척은 기존 Admin 보조 화면이며, 새 검수 항목으로 재정의하지 않는다.
+Daily Report를 연결율 한 장짜리 화면이 아니라, 앞으로 10~30개 이상의 **독립 검수 모듈**을 붙일 수 있는 정적 HTML 플랫폼으로 둔다. 지금 운영 메뉴에 나오는 정합성 검수는 **연결율(`connectivity`)** 하나다. 개발용 `example`은 `DevOnly`라서 메뉴와 Overview에 나오지 않는다. 이전 Id `connection`은 같은 모듈로 읽는다. 검수 규칙·설계 진척은 기존 Admin 보조 화면이며, 새 검수 항목으로 재정의하지 않는다.
 
 ## 구조
 
@@ -114,14 +114,13 @@ Header → Breadcrumb → Filter Toolbar → KPI → Chart → Detail Grid → F
 
 ## 신규 검수 추가 절차
 
-정의되지 않은 검수 이름·수식은 넣지 않는다. 업무가 정해진 뒤에만 아래를 한다.
+상세 순서, 예제 파일, History 보존, 로딩 규칙은 `docs/DailyReport_Module_Development_KO.md`를 따른다. 정의되지 않은 검수 이름·수식은 넣지 않는다.
 
-1. `DailyReportModuleRegistry`에 모듈 한 건을 추가한다. `Kind=inspection`, `Implemented=true`, 고유 `Id`, 다국어 이름, 그룹, 경로를 적는다. 구현 전이면 `Implemented=false`로 두고 운영 메뉴에 올리지 않는다.
-2. C#에서 그 모듈 전용 데이터와 History만 만든다. 연결율 `GenerateReport` / `GenerateSummary` 본문은 건드리지 않는다.
-3. `HtmlReportGenerator`에 `data/data_{id}.js`와 `{id}.html` 기록 메서드를 추가한다. Overview에 올릴 값은 그 모듈이 경량 Summary로 제공한다.
-4. `poc-{id}.js`에 렌더러를 두고 `layout.html`에 스크립트를 추가한다. 공통 표·차트는 `PocTrace.ui`를 쓴다. 필요 없는 KPI/Chart/Grid 영역은 비운다.
-5. `app.js`는 `ACTIVE_MODULE` 또는 기존 `IS_*` 플래그로 렌더러를 고른다. 공통 Shell 파일은 모듈이 늘어도 Registry만 읽으면 된다.
-6. Admin Full 또는 HTML Only로 DailyReport를 다시 만든다. 저장소의 `index.html`은 생성 산출물이다.
+1. `DailyReportModuleRegistry`에 모듈을 등록한다. 개발 전용은 `DevOnly=true`.
+2. 그 모듈 전용 DTO·데이터·History만 만든다. 연결율 생성 본문은 그대로 둔다.
+3. 그 모듈 HTML은 그 모듈 `data_*.js`만 읽는다. Overview는 경량 Summary만 읽는다.
+4. `poc-{id}.js`와 `app.js` 분기, `lang.js`, `VolatileJs`를 추가한다.
+5. Admin으로 DailyReport를 다시 만든다.
 
 ## 기존 기능 보존
 
@@ -165,3 +164,4 @@ Daily Report 전 페이지가 `layout.html`을 쓰므로 새 검수 모듈도 �
 - DailyTraceJob 연결율 계산 분리
 - SVDI `file://` 실화면 확인
 - Admin 재배포 후 공유 폴더 Settings Center 확인
+- Admin 재배포 후 공유 폴더 Example Module 확인

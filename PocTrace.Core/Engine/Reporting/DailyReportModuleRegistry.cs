@@ -14,6 +14,7 @@ namespace PocTrace.Core.Engine.Reporting
         public const string ConnectionId = "connection";
         public const string RulesId = "rules";
         public const string ProgressId = "progress";
+        public const string ExampleId = "example";
 
         private static readonly DailyReportModule[] BuiltIn = CreateBuiltIn();
 
@@ -74,6 +75,32 @@ namespace PocTrace.Core.Engine.Reporting
                     HistoryPath = "data/Stats_History_{db}.json",
                     Features = new[] { "kpi", "chart", "filter", "grid", "history", "empty", "line", "period" },
                     Renderer = "connectivity"
+                },
+                new DailyReportModule
+                {
+                    Id = ExampleId,
+                    NameKo = "예제 검수",
+                    NameEn = "Example inspection",
+                    NameZh = "示例检查",
+                    DescriptionKo = "개발용 합성 모듈. 운영 메뉴와 실제 검수 결과에는 나오지 않는다.",
+                    DescriptionEn = "Development sample module. Hidden from production menus and results.",
+                    DescriptionZh = "开发用合成模块。不出现在运营菜单和实际检查结果中。",
+                    Icon = "bi-puzzle",
+                    Order = 800,
+                    Enabled = true,
+                    Implemented = true,
+                    AdminOnly = false,
+                    DevOnly = true,
+                    Kind = "inspection",
+                    GroupKo = "예제",
+                    GroupEn = "Example",
+                    GroupZh = "示例",
+                    HtmlPath = "example.html",
+                    LineHtmlPattern = "example_{db}.html",
+                    DataPath = "data/data_example.js",
+                    HistoryPath = "data/Example_History.json",
+                    Features = new[] { "kpi", "chart", "filter", "grid", "history", "empty", "line", "period" },
+                    Renderer = "example"
                 },
                 new DailyReportModule
                 {
@@ -148,6 +175,7 @@ namespace PocTrace.Core.Engine.Reporting
                 Enabled = src.Enabled,
                 Implemented = src.Implemented,
                 AdminOnly = src.AdminOnly,
+                DevOnly = src.DevOnly,
                 Kind = src.Kind,
                 GroupKo = src.GroupKo,
                 GroupEn = src.GroupEn,

@@ -14,6 +14,8 @@
 | `SPARE_NOZZLE_KO.md` | Spare Hitmap / Nozzle Matching 확정 규칙 |
 | `CLEVEL_REPORT_UI_IDEAS_KO.md` | 일일 보고서 C레벨 배치 아이디어 10가지 (미구현) |
 | `DailyReport_Architecture_KO.md` | Daily Report Overview·연결율 모듈·Shell·Module Registry·신규 검수 추가 절차 |
+| `DailyReport_Module_Development_KO.md` | 신규 검수 모듈 추가 순서·Example Template·History 보존·로딩 규칙 |
+| `DailyReport_Theme_Guide_KO.md` | Daily Report 테마 토큰·새 모듈 색 규칙·테마 추가 절차 |
 | `UTILITY_WORKBENCH_KO.md` | Utility Intelligence Workbench (Matching 위 분석 레이어) |
 | `UTILITY_INTELLIGENCE_AUDIT.md` | Utility Intelligence Phase 0 기술 감사 (데이터·위험·단계 계획) |
 | `UTILITY_INTELLIGENCE_UX_SPEC.md` | Utility Intelligence Phase 1 UX 스펙 (IA·와이어·상태·mock 분리) |
