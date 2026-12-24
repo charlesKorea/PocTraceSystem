@@ -41,6 +41,9 @@ namespace PocTrace.Core.Utils
       "poc-action.js",
       "poc-rules.js",
       "poc-progress.js",
+      "poc-modules.js",
+      "poc-ui.js",
+      "poc-shell.js",
       "app.js",
       "lang.js",
       "echarts.min.js",
@@ -105,6 +108,26 @@ namespace PocTrace.Core.Utils
       return $"<script src=\"./data/{fileName}\"></script>";
     }
 
+    private static string DataScripts(string fileName)
+    {
+      return DataScriptTag("data_modules.js") + "\n    " + DataScriptTag(fileName);
+    }
+
+    /// <summary>모듈 Registry를 data/data_modules.js로 쓴다. 판정 결과는 넣지 않는다.</summary>
+    public void WriteModuleManifest()
+    {
+      var modules = PocTrace.Core.Engine.Reporting.DailyReportModuleRegistry.All();
+      string jsFilePath = Path.Combine(EnsureDataDir(), "data_modules.js");
+      using (var fs = new FileStream(jsFilePath, FileMode.Create, FileAccess.Write, FileShare.Read))
+      using (var sw = new StreamWriter(fs, Encoding.UTF8, bufferSize: 65536))
+      {
+        sw.Write("const MODULE_REGISTRY = ");
+        sw.Write(JsonConvert.SerializeObject(modules));
+        sw.WriteLine(";");
+        sw.WriteLine("const MODULE_SHELL = true;");
+      }
+    }
+
     /// <summary>
     /// Templates/assets → DailyReport/assets.
     /// 최초: 전체 복사. 이후: 휘발성 css/js만 갱신(운영 커스텀 유지 + UI 핫픽스 반영).
@@ -149,6 +172,8 @@ namespace PocTrace.Core.Utils
       string sourceLayout = Path.Combine(_sourceTemplatePath, "layout.html");
       if (File.Exists(sourceLayout))
         File.Copy(sourceLayout, destLayout, true);
+
+      WriteModuleManifest();
     }
 
     /// <summary>
@@ -253,8 +278,10 @@ namespace PocTrace.Core.Utils
         sw.Write("const HISTORY_DATA = ");
         sw.Write(JsonConvert.SerializeObject(historyData));
         sw.WriteLine(";");
+        sw.WriteLine("const ACTIVE_MODULE = \"connection\";");
       }
 
+      WriteModuleManifest();
       GenerateHtmlFile(dbName);
     }
 
@@ -263,7 +290,7 @@ namespace PocTrace.Core.Utils
       string layoutContent = GetLayoutContent();
       string activeKey = dbName.ToUpperInvariant().Replace('-', '_');
 
-      string html = layoutContent.Replace("{{DATA_SCRIPT}}", DataScriptTag($"data_{dbName}.js"));
+      string html = layoutContent.Replace("{{DATA_SCRIPT}}", DataScripts($"data_{dbName}.js"));
       html = html.Replace("{{TITLE}}", "M-Link : Report [" + LineNames.Display(dbName) + "]");
       html = html.Replace($"{{{{ACTIVE_{activeKey}}}}}", "active");
       html = CleanTokens(html);
@@ -309,10 +336,12 @@ namespace PocTrace.Core.Utils
         sw.Write(JsonConvert.SerializeObject(new { genDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") }));
         sw.WriteLine(";");
         sw.WriteLine("const IS_SUMMARY = true;");
+        sw.WriteLine("const ACTIVE_MODULE = \"connection\";");
       }
 
+      WriteModuleManifest();
       string layoutContent = GetLayoutContent();
-      string html = layoutContent.Replace("{{DATA_SCRIPT}}", DataScriptTag("data_summary.js"));
+      string html = layoutContent.Replace("{{DATA_SCRIPT}}", DataScripts("data_summary.js"));
       html = html.Replace("{{TITLE}}", "M-Link : Integrated Summary");
       html = html.Replace("{{ACTIVE_SUMMARY}}", "active");
       html = CleanTokens(html);
@@ -393,7 +422,8 @@ namespace PocTrace.Core.Utils
       }
 
       string layoutContent = GetLayoutContent();
-      string html = layoutContent.Replace("{{DATA_SCRIPT}}", DataScriptTag("data_rules.js"));
+      WriteModuleManifest();
+      string html = layoutContent.Replace("{{DATA_SCRIPT}}", DataScripts("data_rules.js"));
       html = html.Replace("{{TITLE}}", "M-Link : Check Rules");
       html = html.Replace("{{ACTIVE_RULES}}", "active");
       html = CleanTokens(html);
@@ -480,7 +510,8 @@ namespace PocTrace.Core.Utils
 
       string layoutContent = GetLayoutContent();
       string activeKey = dbName.ToUpperInvariant().Replace('-', '_');
-      string html = layoutContent.Replace("{{DATA_SCRIPT}}", DataScriptTag($"data_progress_{dbName}.js"));
+      WriteModuleManifest();
+      string html = layoutContent.Replace("{{DATA_SCRIPT}}", DataScripts($"data_progress_{dbName}.js"));
       html = html.Replace("{{TITLE}}", "M-Link : Design Progress [" + LineNames.Display(dbName) + "]");
       html = html.Replace("{{ACTIVE_PROGRESS}}", "active");
       html = html.Replace($"{{{{ACTIVE_{activeKey}}}}}", "");
@@ -567,7 +598,8 @@ namespace PocTrace.Core.Utils
       }
 
       string layoutContent = GetLayoutContent();
-      string html = layoutContent.Replace("{{DATA_SCRIPT}}", DataScriptTag("data_progress.js"));
+      WriteModuleManifest();
+      string html = layoutContent.Replace("{{DATA_SCRIPT}}", DataScripts("data_progress.js"));
       html = html.Replace("{{TITLE}}", "M-Link : Design Progress");
       html = html.Replace("{{ACTIVE_PROGRESS}}", "active");
       html = CleanTokens(html);

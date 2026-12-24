@@ -54,6 +54,7 @@ $(document).ready(function () {
     });
 
     const PT = window.PocTrace || {};
+    if (PT.shell && typeof PT.shell.mount === 'function') PT.shell.mount();
     const reportAdmin = document.documentElement.getAttribute('data-admin') === '1';
     if (!reportAdmin && (
         (typeof IS_RULES_PAGE !== 'undefined' && IS_RULES_PAGE === true) ||

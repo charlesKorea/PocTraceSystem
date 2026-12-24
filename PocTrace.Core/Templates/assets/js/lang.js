@@ -4,6 +4,7 @@
 const TRANSLATIONS = {
     'zh': {
         'nav_summary': '综合摘要',
+        'module_empty': '没有可显示的点检数据。',
         'kpi_total_eq': '验收设备总数量',
         'kpi_target': 'EQPID别',
         'kpi_eq_pass': '设备合格率',
@@ -179,6 +180,7 @@ const TRANSLATIONS = {
     },
     'en': {
         'nav_summary': 'Summary',
+        'module_empty': 'No inspection data to show.',
         'kpi_total_eq': 'TOTAL EQP ID',
         'kpi_target': 'Target Sets',
         'kpi_eq_pass': 'EQP PASS RATE',
@@ -354,6 +356,7 @@ const TRANSLATIONS = {
     },
     'ko': {
         'nav_summary': '종합 요약',
+        'module_empty': '표시할 검수 데이터가 없습니다.',
         'kpi_total_eq': '총 설비 수량',
         'kpi_target': '검수 대상 설비',
         'kpi_eq_pass': '설비合格率',

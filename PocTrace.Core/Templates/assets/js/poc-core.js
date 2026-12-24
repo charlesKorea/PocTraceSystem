@@ -99,6 +99,16 @@ PT.mountCommandBar = function() {
             list.push({ group: t('cmdk_pages'), label: t('nav_rules'), href: 'rules.html' });
             list.push({ group: t('cmdk_pages'), label: t('nav_progress'), href: 'progress.html' });
         }
+        if (PT.modules && typeof PT.modules.inspections === 'function') {
+            PT.modules.inspections().forEach(function (mod) {
+                if (!mod || mod.Id === 'connection') return;
+                list.push({
+                    group: t('cmdk_pages'),
+                    label: PT.modules.label(mod),
+                    href: mod.HtmlPath
+                });
+            });
+        }
         $('#line-nav a').each(function() {
             list.push({
                 group: t('cmdk_lines'),

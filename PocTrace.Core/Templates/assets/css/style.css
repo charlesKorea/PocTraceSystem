@@ -225,6 +225,20 @@ h1, h2, h3, h4, h5, h6, .card-title, .dt-custom-title {
     color: var(--primary-color);
     background: var(--info-bg);
 }
+.module-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+.module-empty {
+    padding: 24px 8px;
+    text-align: center;
+}
+.module-kpi-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
 
 .top-tools {
     margin-left: auto;
