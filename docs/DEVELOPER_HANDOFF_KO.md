@@ -156,7 +156,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 - SpatialCache 설계만 완료; S5D 캐시에 정확 AABB용 좌표 부족.
 - Pipe-owner POC 제거·dynprops dedup은 Trace/철거/노즐 **동등성 검증 전 적용 금지**.
 - DDW 전체 설비 일배치, Water/MainLine, Takeoff, 남은 SVDI 조회.
-- **Takeoff size ↔ Damper POC size (v19)**: S5D `TakeoffLog.diameter`(m)→mm, DDW `17301768` `diameter1`을 `takeoffs.bin` Size에 둔다. TOF에서 연결 Damper POC Size와 다르면 연결정보상이. Admin 캐시 재생성 필수. 구 캐시 Size=0은 건너뜀. v19 `takeoffs.bin` 끝에 Size가 붙으므로 Core.dll·UI·Web·철거·노즐을 같은 빌드로 올린다. **SVDI 재캐시·실연결 Damper POC 미검증.**
+- **Takeoff size ↔ Damper POC size (v19)**: S5D `TakeoffLog.diameter`(m)→mm. DDW Takeoff·Damper는 모두 `TB_POCINSTANCES.DIAMETER`(mm). TOF에서 연결 Damper POC Size와 다르면 연결정보상이. Admin 캐시 재생성 필수. 구 캐시 Size=0은 건너뜀. v19 `takeoffs.bin` 끝에 Size가 붙으므로 Core.dll·UI·Web·철거·노즐을 같은 빌드로 올린다. **SVDI 재캐시·실연결 Damper POC 미검증.**
 - 캐시 v16 문자열 사전·presence bit·3슬롯 압축 미구현.
 - **Spare / GraphCache v16**: 코드 반영. **SVDI에서 Admin DDW Cache(v16) 재생성·Hitmap/Matching 스모크 미검증**. 혁신 4·5·6 미완. `NozzleStartResolver` 금지.
 - **Admin S5D full sync 시간 초과**: POC 행마다 돌던 `W5D_NOZZLEDATA` 상관 서브쿼리를 `GetSelectNozzleBdi` 1회 조회로 바꿨다. S5D 조회 `CommandTimeout=0`, 실패 로그에 단계 이름. **SVDI에서 full sync·Cache Only 재실행과 Matching BDI 미검증.**
@@ -198,7 +198,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 | BIM Group sidecar | v3 `members.bin`. Excel `BIM Group` 시트가 추적 객체와 그룹 멤버를 대조한다. Admin 재저장 필요. |
 | DDW TOF Tag | Takeoff POC의 `TB_POCINSTANCES.tag` 열을 캐시 tags map에 보강. 속성만 보면 Damper[] 공백·연결정보누락. |
 | DDW TOF 판정 | PocId=damper/duct 쪽만. 훅업 배관 쪽 ByPoc 금지. 날배관→17301768 스텁은 반대쪽 일반 배관으로 통과. |
-| Takeoff Size v19 | S5D `TakeoffLog.diameter`(m)×1000 반올림 mm. DDW Takeoff 배관 `diameter1`. Damper POC Size와 다르면 연결정보상이. Admin 재캐시. |
+| Takeoff Size v19 | S5D `TakeoffLog.diameter`(m)×1000 반올림 mm. DDW Takeoff·Damper POC는 `TB_POCINSTANCES.DIAMETER`(mm). Size가 다르면 연결정보상이. Admin 재캐시. |
 | assets | three/leaflet 바이너리 Git 생략. `docs/ASSETS_OFFLINE_KO.md`. |
 | 미배치 0/0 | `EquipmentSummaryBuilder`에서 미배치·미설계는 설비/POC 수량 0. |
 | 미배치 원인 | `TraceEngine.LogPlacementMiss` → jHookLog. `model_type=50594049`+`sub1=environment`는 Fitting으로 잘못 분류되던 문제 → Classify 순서 수정. 이후 `IsRealEquipment`가 Sub1 `1-`~`7-`만 보게 바뀌어 environment 설비가 다시 미배치가 됐다. DDW는 `Type=Equipment`와 설비 ModelType을 다시 인정한다. |

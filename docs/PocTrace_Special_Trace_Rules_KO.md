@@ -103,8 +103,8 @@ GraphCache **v19**. Admin이 캐시를 다시 만들어야 Size가 들어간다.
 
 | 값 | S5D | DDW |
 |----|-----|-----|
-| Takeoff size | `TakeoffLog.diameter`는 **m**. 캐시 `TakeoffData.Size` = `ROUND(diameter*1000, 0)` mm. 예: `0.0149999999664`→15, `0.050000074585`→50 | `PIPE_TYPE=17301768`의 `diameter1`(mm)를 `TakeoffData.Size`에 둔다. 훅업 배관 `PipeSizeMm`는 쓰지 않는다 |
-| Damper POC size | `pocs.bin` `Size` mm | 모델 POC `Size` mm |
+| Takeoff size | `TakeoffLog.diameter`는 **m**. 캐시 `TakeoffData.Size` = `ROUND(diameter*1000, 0)` mm. 예: `0.0149999999664`→15, `0.050000074585`→50 | Takeoff POC의 `TB_POCINSTANCES.DIAMETER`(mm). 배관 `diameter1`·훅업 배관 `PipeSizeMm`는 쓰지 않는다 |
+| Damper POC size | `pocs.bin` `Size` mm | Damper POC의 `TB_POCINSTANCES.DIAMETER`(mm). `WIDTH`·템플릿 구경은 쓰지 않는다 |
 | 연결 Damper POC | Takeoff `PipeId` 배관 끝점이 Damper POC이면 그 POC. 아니면 Damper POC `Outlet`이 TakeoffId 또는 PipeId | Damper POC `Outlet`이 Takeoff 배관 id(`TakeoffId`) |
 
 양쪽 Size가 0보다 크고 mm 정수가 다르면 `연결정보상이`. Feedback 예: `[TOF] Damper size:15mm != Takeoff size:50mm`. Tag 상이와 같이 나면 Feedback을 이어 붙인다.

@@ -23,7 +23,7 @@ namespace PocTrace.Core.Models
         public Guid[] OrdinaryPipeIds { get; set; }
         /// <summary>
         /// Takeoff 구경 mm. S5D는 TakeoffLog.diameter(m)×1000을 반올림.
-        /// DDW는 PIPE_TYPE=17301768의 diameter1. 캐시 v19+. v18 이하는 0.
+        /// DDW는 Takeoff POC의 TB_POCINSTANCES.DIAMETER(mm). 캐시 v19+. v18 이하는 0.
         /// </summary>
         public double Size { get; set; }
 

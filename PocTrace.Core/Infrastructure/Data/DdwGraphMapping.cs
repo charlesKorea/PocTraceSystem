@@ -168,6 +168,7 @@ namespace PocTrace.Core.Infrastructure.Data
             }
 
             var endpointsByPipe = new Dictionary<Guid, List<PipeEndpoint>>();
+            var pipePocDiameterMm = new Dictionary<Guid, double>();
             if (pipePocs != null)
             {
                 foreach (var row in pipePocs)
@@ -187,6 +188,8 @@ namespace PocTrace.Core.Infrastructure.Data
                         endpointsByPipe[row.OwnerInstanceId] = list;
                     }
                     list.Add(ToEndpoint(row, pipeIds, diag));
+                    if (row.Diameter.HasValue && row.Diameter.Value > 0)
+                        pipePocDiameterMm[row.InstanceId] = row.Diameter.Value;
                     // WebDdw: TB_POCINSTANCES.[tag]/[connectionTag] 열. 속성 map에만 있으면
                     // takeoff Bind가 공백이 되어 Damper[]·연결정보누락이 난다. 열 값을 보강한다.
                     SeedMapIfEmpty(tags, row.InstanceId, row.Tag);
@@ -234,12 +237,10 @@ namespace PocTrace.Core.Infrastructure.Data
                     {
                         TakeoffId = row.InstanceId,
                         PipeId = ContinuationPipeId(holder.Endpoints, pipeIds),
-                        OrdinaryPipeIds = OrdinaryPipeTargets(holder.Endpoints, pipeIds, row.InstanceId),
-                        Size = row.PipeSizeMm.HasValue && row.PipeSizeMm.Value > 0
-                            ? Math.Round(row.PipeSizeMm.Value, 0, MidpointRounding.AwayFromZero)
-                            : 0
+                        OrdinaryPipeIds = OrdinaryPipeTargets(holder.Endpoints, pipeIds, row.InstanceId)
                     };
                     BindTakeoffPoc(takeoff, holder.Endpoints, pipes, tags, connectionTags);
+                    takeoff.Size = TakeoffPocDiameterMm(takeoff, pipePocDiameterMm);
                     takeoffs.Add(takeoff);
                 }
             }
@@ -253,6 +254,7 @@ namespace PocTrace.Core.Infrastructure.Data
             }
             Serilog.Log.Information("[DDW pipe number] takeoff={Takeoff} ductPipeId={Duct}", takeoffs.Count, ductIds);
 
+            var damperOwnerIds = CollectDamperOwnerIds(models);
             var pocDtos = new List<PocData>();
             if (modelPocs != null)
             {
@@ -285,7 +287,9 @@ namespace PocTrace.Core.Infrastructure.Data
                         PocName = row.PocTemplateName ?? "",
                         Information = DdwGcsEnd.Information(row.Memo),
                         ConnectionOrder = row.ConnectionOrder,
-                        Size = ResolveSize(row),
+                        Size = damperOwnerIds.Contains(row.OwnerInstanceId)
+                            ? DiameterMm(row.Diameter)
+                            : ResolveSize(row),
                         UtilityName = utility ?? "",
                         UtilityGroupName = group ?? "",
                         ModuleName = module ?? "",
@@ -768,6 +772,42 @@ namespace PocTrace.Core.Infrastructure.Data
             double? template = square ? row.TemplateWidth : row.TemplateDiameter;
             if (template.HasValue)
                 return template.Value;
+            return 0;
+        }
+
+        /// <summary>DDW Damper·Takeoff POC 구경. TB_POCINSTANCES.DIAMETER(mm)만 쓴다.</summary>
+        private static double DiameterMm(double? diameter)
+        {
+            if (diameter.HasValue && diameter.Value > 0)
+                return diameter.Value;
+            return 0;
+        }
+
+        private static HashSet<Guid> CollectDamperOwnerIds(IEnumerable<DdwModelRow> models)
+        {
+            var ids = new HashSet<Guid>();
+            if (models == null)
+                return ids;
+            foreach (var row in models)
+            {
+                if (row == null || row.InstanceId == Guid.Empty)
+                    continue;
+                string unresolved;
+                if (Classify(row, out unresolved) == NodeType.Damper)
+                    ids.Add(row.InstanceId);
+            }
+            return ids;
+        }
+
+        private static double TakeoffPocDiameterMm(
+            TakeoffData takeoff,
+            Dictionary<Guid, double> pipePocDiameterMm)
+        {
+            if (takeoff == null || pipePocDiameterMm == null || takeoff.PocId == Guid.Empty)
+                return 0;
+            double diameter;
+            if (pipePocDiameterMm.TryGetValue(takeoff.PocId, out diameter) && diameter > 0)
+                return diameter;
             return 0;
         }
 

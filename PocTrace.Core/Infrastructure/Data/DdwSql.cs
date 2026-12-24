@@ -149,6 +149,7 @@ SELECT
     " + GuidNull("p.CONNECTED_POC_ID") + @" AS ConnectedPocId,
     " + IntNull("p.OWNER_TYPE") + @" AS OwnerType,
     " + IntOf("p.CONNECTION_ORDER") + @" AS ConnectionOrder,
+    " + FloatNull("p.DIAMETER") + @" AS Diameter,
     " + Op + @",
     " + GuidNull("tgt.INSTANCE_ID") + @" AS TargetInstanceId,
     " + IntNull("tgt.OWNER_TYPE") + @" AS TargetOwnerType,

@@ -267,7 +267,7 @@ namespace PocTrace.Core.Infrastructure.Data
             string tofLevel = takeoffs.Count == 0 ? "정보" : (takeoffReady == takeoffs.Count ? "통과" : "주의");
             report.Fills.Add(Rate("Takeoff PipeId", takeoffReady, takeoffs.Count, tofLevel, "PIPE_TYPE=17301768 continuation"));
             string sizeLevel = takeoffs.Count == 0 ? "정보" : (takeoffSized == takeoffs.Count ? "통과" : "주의");
-            report.Fills.Add(Rate("Takeoff Size", takeoffSized, takeoffs.Count, sizeLevel, "v19 Size mm. S5D diameter(m), DDW 17301768 diameter1"));
+            report.Fills.Add(Rate("Takeoff Size", takeoffSized, takeoffs.Count, sizeLevel, "v19 Size mm. S5D TakeoffLog.diameter(m), DDW Takeoff POC DIAMETER"));
             report.Fills.Add(CountRow("dangling", dangling, dangling > 0 ? "간선은 생략하고 로드는 계속합니다." : "dangling 없음"));
             report.Fills[report.Fills.Count - 1].Level = dangling > 0 ? "주의" : "통과";
             int unknown = diag != null ? diag.UnknownVocabulary : 0;
