@@ -467,57 +467,68 @@ namespace PocTrace.UI.ViewModels
                     });
                 }).ConfigureAwait(true);
 
+                // 병렬 작업이 끝난 뒤 한 번만 스냅샷을 만든다. ConcurrentBag.ToList는 호출마다 새 복사본이다.
+                // SaveBatchSummaryReport는 목록 자체는 바꾸지 않고, BatchUploadBinder가 요약 객체 필드만 채운다.
+                var summarySnapshot = tempSummaries.ToList();
+                var resultSnapshot = tempAllResults.ToList();
+                var hookupSnapshot = tempHookupErrors.ToList();
+                var failedSnapshot = failedTags.ToList();
+
                 // Summary Excel: 설비 2대 이상일 때만. 1대는 개별 엑셀만.
-                var summaryOnlyList = tempSummaries.ToList();
-                int keepEquip = summaryOnlyList.Count(s =>
-                    s != null
-                    && !string.Equals(s.Placement, BatchPlacement.Undesigned, StringComparison.Ordinal)
-                    && !string.Equals(s.Placement, BatchPlacement.Unplaced, StringComparison.Ordinal));
+                int keepEquip = 0;
+                for (int i = 0; i < summarySnapshot.Count; i++)
+                {
+                    EquipmentTraceSummary s = summarySnapshot[i];
+                    if (s != null
+                        && !string.Equals(s.Placement, BatchPlacement.Undesigned, StringComparison.Ordinal)
+                        && !string.Equals(s.Placement, BatchPlacement.Unplaced, StringComparison.Ordinal))
+                        keepEquip++;
+                }
                 if (keepEquip > 1)
                 {
                     string summaryPath = Path.Combine(outputDir, "Summary.xlsx");
                     StatusMessage = "Saving Batch Summary Excel...";
                     bool html = WriteHtmlReport;
-                    var sketchRows = html ? tempAllResults.ToList() : null;
+                    var sketchRows = html ? resultSnapshot : null;
                     var upload = _batchUpload;
                     await Task.Run(() => _excelReport.SaveBatchSummaryReport(
-                        summaryPath, summaryOnlyList, SelectedDb, html, sketchRows, cache, upload));
+                        summaryPath, summarySnapshot, SelectedDb, html, sketchRows, cache, upload));
                 }
-                else if (WriteHtmlReport && keepEquip == 1 && tempAllResults.Count > 0)
+                else if (WriteHtmlReport && keepEquip == 1 && resultSnapshot.Count > 0)
                 {
                     string htmlPath = Path.Combine(outputDir, "Summary.html");
                     StatusMessage = "Saving HTML Drawing...";
-                    var ordered = summaryOnlyList
+                    var ordered = summarySnapshot
                         .Where(s => s == null || !string.Equals(s.Placement, BatchPlacement.Undesigned, StringComparison.Ordinal))
                         .OrderBy(x => x.EquipmentTag)
                         .ToList();
                     await Task.Run(() => TraceSketch.WriteHtml(
-                        htmlPath, ordered, SelectedDb, tempAllResults.ToList(), cache,
+                        htmlPath, ordered, SelectedDb, resultSnapshot, cache,
                         DdwLine.IsCacheKey(SelectedDb)));
                 }
 
                 string zipPath = ZipBatchExcels(outputDir, SelectedDb);
 
                 // UI 업데이트
-                var sortedList = tempSummaries.OrderBy(s => s.EquipmentTag).ToList();
+                var sortedList = summarySnapshot.OrderBy(s => s.EquipmentTag).ToList();
                 foreach (var item in sortedList)
                 {
                     TraceSummaries.Add(item);
                 }
 
-                _allTraceResults = tempAllResults.ToList();
-                _allHookupErrors = tempHookupErrors.ToList();
+                _allTraceResults = resultSnapshot;
+                _allHookupErrors = hookupSnapshot;
 
                 OnPropertyChanged(nameof(TraceSummaries));
 
                 string saved = string.IsNullOrEmpty(zipPath) ? outputDir : zipPath;
-                StatusMessage = failedTags.IsEmpty
+                StatusMessage = failedSnapshot.Count == 0
                     ? "Batch Complete. ZIP " + saved
-                    : "Batch finished with " + failedTags.Count + " failed tag(s). ZIP " + saved;
+                    : "Batch finished with " + failedSnapshot.Count + " failed tag(s). ZIP " + saved;
                 System.Diagnostics.Process.Start("explorer.exe", outputDir);
-                if (!failedTags.IsEmpty)
+                if (failedSnapshot.Count > 0)
                     throw new InvalidOperationException(
-                        "배치 중 실패한 태그: " + string.Join(", ", failedTags.Take(8)));
+                        "배치 중 실패한 태그: " + string.Join(", ", failedSnapshot.Take(8)));
             }
             catch (Exception ex)
             {
@@ -617,8 +628,10 @@ namespace PocTrace.UI.ViewModels
         {
             if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir))
                 return null;
-            string[] files = Directory.GetFiles(dir, "*.xlsx");
-            if (files.Length == 0)
+            var files = new List<string>();
+            foreach (string file in Directory.EnumerateFiles(dir, "*.xlsx"))
+                files.Add(file);
+            if (files.Count == 0)
                 return null;
             string name = string.IsNullOrWhiteSpace(db) ? "batch" : db.Trim();
             foreach (char c in Path.GetInvalidFileNameChars())

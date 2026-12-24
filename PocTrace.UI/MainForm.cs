@@ -27,6 +27,7 @@ namespace PocTrace.UI
         private readonly ILogger _logger;
 
         private BindingSource _traceBindingSource; // 바인딩 소스 추가
+        private bool _formBusy;
 
         // [UI Control] 스피너와 메인 컨테이너 참조 변수
         //private MetroProgressSpinner _spinner;
@@ -104,17 +105,16 @@ namespace PocTrace.UI
 
             // [신규] 폼 이벤트 연결 (설정 저장용)
             this.FormClosing += MainForm_FormClosing;
+            this.FormClosed += MainForm_FormClosed;
             this.Resize += MainForm_Resize;
             this.Move += MainForm_Move;
 
             // [신규] 사용자 설정 적용
             ApplyUserSettings();
 
-            // [Fix] cboPropList Controls.Find로 안전하게 찾기
-            var cboProp = this.Controls.Find("cboPropList", true).FirstOrDefault() as ComboBox;
-            if (cboProp != null && cboProp.Items.Count > 0)
+            if (cboPropList != null && cboPropList.Items.Count > 0)
             {
-                cboProp.SelectedIndex = 0;
+                cboPropList.SelectedIndex = 0;
             }
 
             // [초기화] 버튼 상태 설정
@@ -166,9 +166,17 @@ namespace PocTrace.UI
             }
         }
 
+        private bool CanTouchUi
+        {
+            get { return !IsDisposed && !Disposing && IsHandleCreated; }
+        }
+
         // [신규] 버튼 상태 관리 (우선순위 1)
         private void UpdateButtonStates(bool isBusy)
         {
+            if (!CanTouchUi)
+                return;
+
             // 작업 중이면 버튼 비활성화, 완료되면 활성화
             btnLoadData.Enabled = !isBusy;
             btnSearch.Enabled = !isBusy;
@@ -176,26 +184,11 @@ namespace PocTrace.UI
             btnBatchTrace.Enabled = !isBusy;
             btnBatchExcel.Enabled = !isBusy;
 
-            // [수정] Batch Trace 버튼 찾기 (BtnBatchTrace_Click 메서드 이름 확인)
-            var btnBatch = this.Controls.Find("BtnBatchTrace", true).FirstOrDefault() as Button;
-            if (btnBatch == null)
-            {
-                // 다른 이름으로도 찾아보기
-                btnBatch = this.Controls.Find("btnBatchTrace", true).FirstOrDefault() as Button;
-            }
-            if (btnBatch != null)
-            {
-                btnBatch.Enabled = !isBusy;
-            }
-
-            // 텍스트박스 활성화/비활성화
+            // 텍스트박스 활성화/비활성화. txtBatchInput은 RichTextBox이므로 TextBox로 캐스팅하지 않는다.
             txtSearch.Enabled = !isBusy;
-
-            var txtBatch = this.Controls.Find("txtBatchInput", true).FirstOrDefault() as TextBox;
-            if (txtBatch != null)
-            {
-                txtBatch.Enabled = !isBusy;
-            }
+            txtBatchInput.Enabled = !isBusy;
+            if (cboDbList != null)
+                cboDbList.Enabled = !isBusy;
 
             // 커서 변경
             this.Cursor = isBusy ? Cursors.WaitCursor : Cursors.Default;
@@ -208,52 +201,32 @@ namespace PocTrace.UI
 
         private void BindControls()
         {
-            // [New] DB 선택 콤보박스
-            // 디자이너에 cboDbList가 없으면 생성 필요
-            if (this.Controls.Find("cboDbList", true).Length > 0)
+            if (cboDbList != null)
             {
-                var cbo = this.Controls.Find("cboDbList", true)[0] as ComboBox; // 또는 MetroComboBox
-                if (cbo != null)
+                cboDbList.DataSource = _viewModel.DbList != null && _viewModel.DbList.Count > 0
+                    ? _viewModel.DbList.ToList()
+                    : new List<string> { "X1", "X2", "X2_2" };
+                cboDbList.DataBindings.Add("SelectedItem", _viewModel, "SelectedDb", true, DataSourceUpdateMode.OnPropertyChanged);
+
+                cboDbList.SelectedIndexChanged += (s, e) =>
                 {
-                    cbo.DataSource = _viewModel.DbList != null && _viewModel.DbList.Count > 0
-                        ? _viewModel.DbList.ToList()
-                        : new List<string> { "X1", "X2", "X2_2" };
-                    cbo.DataBindings.Add("SelectedItem", _viewModel, "SelectedDb", true, DataSourceUpdateMode.OnPropertyChanged);
-                    
-                    // [중요] SelectedIndexChanged 이벤트 추가
-                    // 사용자가 콤보박스를 변경할 때 ViewModel의 SelectedDb 속성이 업데이트되도록 함
-                    cbo.SelectedIndexChanged += (s, e) =>
+                    if (!CanTouchUi)
+                        return;
+                    if (cboDbList.SelectedItem != null)
                     {
-                        if (cbo.SelectedItem != null)
-                        {
-                            _viewModel.SelectedDb = cbo.SelectedItem.ToString();
-                            System.Diagnostics.Debug.WriteLine($"DB changed to: {_viewModel.SelectedDb}");
-                        }
-                    };
-                }
+                        _viewModel.SelectedDb = cboDbList.SelectedItem.ToString();
+                        System.Diagnostics.Debug.WriteLine($"DB changed to: {_viewModel.SelectedDb}");
+                    }
+                };
             }
 
-            // [New] 캐시 상태 라벨
-            if (this.Controls.Find("lblCacheStatus", true).Length > 0)
-            {
-                var lbl = this.Controls.Find("lblCacheStatus", true)[0] as Control;
-                lbl.DataBindings.Add("Text", _viewModel, "CacheStatus");
-            }
+            if (lblCacheStatus != null)
+                lblCacheStatus.DataBindings.Add("Text", _viewModel, "CacheStatus");
 
-            // [New] 배치 입력 텍스트박스
-            if (this.Controls.Find("txtBatchInput", true).Length > 0)
-            {
-                var txt = this.Controls.Find("txtBatchInput", true)[0] as Control;
-                txt.DataBindings.Add("Text", _viewModel, "BatchInputText", true, DataSourceUpdateMode.OnPropertyChanged);
-            }
+            txtBatchInput.DataBindings.Add("Text", _viewModel, "BatchInputText", true, DataSourceUpdateMode.OnPropertyChanged);
 
-            // 기존 컨트롤 바인딩
             txtSearch.DataBindings.Add("Text", _viewModel, "SearchText", true, DataSourceUpdateMode.OnPropertyChanged);
             lblStatus.DataBindings.Add("Text", _viewModel, "StatusMessage");
-
-            // IsBusy 바인딩 (ViewModel_PropertyChanged에서 처리하므로 생략 가능하나 명시적 바인딩도 좋음)
-
-
         }
 
         private void AttachEvents()
@@ -287,6 +260,8 @@ namespace PocTrace.UI
             {
                 // ViewModel에 요청
                 await _viewModel.ReTraceSpecificAsync(summary.EquipmentGuid, summary.EquipmentTag);
+                if (!CanTouchUi)
+                    return;
                 MessageBox.Show("상세 추적 완료!\n로그 파일(logs/log.txt)을 확인하세요.", "Trace Detail");
             }
         }
@@ -294,30 +269,29 @@ namespace PocTrace.UI
         // [핵심] IsBusy 상태에 따라 UI를 총괄 제어하는 메서드 (우선순위 1)
         private void ViewModel_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
-            // 폼이 닫히는 중이면 무시 (안전장치)
-            if (this.IsDisposed || this.Disposing) return;
+            if (!CanTouchUi) return;
             if (e.PropertyName == nameof(MainViewModel.IsBusy))
             {
-                // [안전장치 1] 다른 스레드에서 호출된 경우 UI 스레드로 넘김
                 if (this.InvokeRequired)
                 {
-                    this.Invoke(new Action(() => ViewModel_PropertyChanged(sender, e)));
+                    try
+                    {
+                        this.BeginInvoke(new Action(() => ViewModel_PropertyChanged(sender, e)));
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                    }
+                    catch (InvalidOperationException)
+                    {
+                    }
                     return;
                 }
 
-                bool isBusy = _viewModel.IsBusy;
+                if (!CanTouchUi) return;
 
-                // 버튼 상태 업데이트
+                bool isBusy = _viewModel.IsBusy || _formBusy;
                 UpdateButtonStates(isBusy);
-
-                // Spinner 제어 (있는 경우)
-                var spinners = this.Controls.Find("spinnerLoading", true);
-                if (spinners.Length > 0 && spinners[0] is MetroProgressSpinner spinner)
-                {
-                    spinner.Visible = isBusy;
-                    spinner.Spinning = isBusy;
-                    if (isBusy) spinner.BringToFront();
-                }
+                ShowLoading(isBusy);
             }
         }
 
@@ -509,32 +483,61 @@ namespace PocTrace.UI
             }
             finally
             {
-                ShowLoading(false);
+                if (CanTouchUi)
+                    ShowLoading(false);
             }
         }
 
         // [신규] 로딩 표시 관리 (우선순위 3)
         private void ShowLoading(bool show, string message = "")
         {
-            // Spinner 찾기
-            var spinners = this.Controls.Find("spinnerLoading", true);
-            if (spinners.Length > 0 && spinners[0] is MetroProgressSpinner spinner)
-            {
-                // MetroProgressSpinner는 투명 배경을 지원하지 않음
-                // 단순히 표시/숨기기만 수행
-                spinner.Visible = show;
-                spinner.Spinning = show;
-                if (show)
-                {
-                    spinner.BringToFront();
-                }
-            }
+            if (!CanTouchUi)
+                return;
 
-            // 상태 메시지 업데이트
+            spinnerLoading.Visible = show;
+            spinnerLoading.Spinning = show;
+            if (show)
+                spinnerLoading.BringToFront();
+
             if (!string.IsNullOrEmpty(message))
-            {
                 lblStatus.Text = message;
+        }
+
+        private void RestoreTraceGrid()
+        {
+            if (!CanTouchUi || _traceBindingSource == null)
+                return;
+            try
+            {
+                _traceBindingSource.DataSource = _viewModel.TraceSummaries;
+                gridResults.DataSource = _traceBindingSource;
+                _traceBindingSource.ResumeBinding();
+                _traceBindingSource.ResetBindings(false);
             }
+            catch
+            {
+            }
+        }
+
+        private bool TryBeginFormBusy(string message)
+        {
+            if (_formBusy || (_viewModel != null && _viewModel.IsBusy))
+                return false;
+            _formBusy = true;
+            UpdateButtonStates(true);
+            ShowLoading(true, message);
+            return true;
+        }
+
+        private void EndFormBusy()
+        {
+            _formBusy = false;
+            if (!CanTouchUi)
+                return;
+            bool busy = _viewModel != null && _viewModel.IsBusy;
+            UpdateButtonStates(busy);
+            if (!busy)
+                ShowLoading(false);
         }
 
         private async void btnSearch_Click(object sender, EventArgs e)
@@ -560,6 +563,8 @@ namespace PocTrace.UI
 
                 ApplyReportOptions();
                 await _viewModel.SearchAsync(searchText);
+                if (!CanTouchUi)
+                    return;
 
                 // [안전장치 3] 데이터 소스 재연결
                 _traceBindingSource.DataSource = _viewModel.TraceSummaries;
@@ -581,7 +586,8 @@ namespace PocTrace.UI
             }
             catch (Exception ex)
             {
-                // 예외 발생 시 복원 시도
+                if (!CanTouchUi)
+                    return;
                 MessageBox.Show($"Search Error: {ex.Message}\n\n상세 로그를 확인해주세요.", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
 
@@ -702,11 +708,13 @@ namespace PocTrace.UI
                         // ViewModel에게는 "경로"만 전달 (ViewModel이 팝업 띄우지 않도록 주의)
                         ApplyReportOptions();
                         await _viewModel.ExportToExcelAsync(sfd.FileName);
-                        MessageBox.Show("Export Complete!", "Success");
+                        if (CanTouchUi)
+                            MessageBox.Show("Export Complete!", "Success");
                     }
                     catch (Exception ex)
                     {
-                        MessageBox.Show($"Export Failed: {ex.Message}", "Error");
+                        if (CanTouchUi)
+                            MessageBox.Show($"Export Failed: {ex.Message}", "Error");
                     }
                     // ViewModel의 ExportToExcelAsync 호출
                     //await _viewModel.ExportToExcelAsync(sfd.FileName);
@@ -729,77 +737,104 @@ namespace PocTrace.UI
                 if (dialog.ShowDialog(this) != DialogResult.OK)
                     return;
 
-                EqCodeSheet.ReadResult read;
+                if (!TryBeginFormBusy("Excel 읽는 중..."))
+                    return;
+
                 try
                 {
-                    read = EqCodeSheet.Read(File.ReadAllBytes(dialog.FileName));
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show("Excel을 읽지 못했습니다. " + ex.Message, "Excel Upload");
-                    return;
-                }
+                    string path = dialog.FileName;
+                    EqCodeSheet.ReadResult read;
+                    try
+                    {
+                        read = await Task.Run(() => ReadEqCodeFile(path)).ConfigureAwait(true);
+                    }
+                    catch (Exception ex)
+                    {
+                        if (CanTouchUi)
+                            MessageBox.Show("Excel을 읽지 못했습니다. " + ex.Message, "Excel Upload");
+                        return;
+                    }
 
-                if (!read.HeaderFound)
-                {
-                    MessageBox.Show("첫 행에 eq code 헤더가 없습니다.", "Excel Upload");
-                    return;
-                }
-                if (read.Values.Count == 0)
-                {
-                    MessageBox.Show("eq code 열에 Tag가 없습니다.", "Excel Upload");
-                    return;
-                }
+                    if (!CanTouchUi)
+                        return;
 
-                txtBatchInput.Text = string.Join(Environment.NewLine, read.Values);
-                _viewModel.SetBatchUpload(read.Rows);
-                await BtnBatchTrace_ClickAsync();
+                    if (!read.HeaderFound)
+                    {
+                        MessageBox.Show("첫 행에 eq code 헤더가 없습니다.", "Excel Upload");
+                        return;
+                    }
+                    if (read.Values.Count == 0)
+                    {
+                        MessageBox.Show("eq code 열에 Tag가 없습니다.", "Excel Upload");
+                        return;
+                    }
+
+                    txtBatchInput.Text = string.Join(Environment.NewLine, read.Values);
+                    _viewModel.SetBatchUpload(read.Rows);
+                    await BtnBatchTrace_ClickAsync();
+                }
+                finally
+                {
+                    EndFormBusy();
+                }
+            }
+        }
+
+        private static EqCodeSheet.ReadResult ReadEqCodeFile(string path)
+        {
+            using (var stream = new FileStream(
+                path,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read,
+                64 * 1024,
+                FileOptions.SequentialScan))
+            {
+                return EqCodeSheet.Read(stream);
             }
         }
 
         private async void BtnBatchTrace_Click(object sender, EventArgs e)
         {
-            _viewModel.SetBatchUpload(null);
-            await BtnBatchTrace_ClickAsync();
+            if (!TryBeginFormBusy("Batch tracing..."))
+                return;
+            try
+            {
+                _viewModel.SetBatchUpload(null);
+                await BtnBatchTrace_ClickAsync();
+            }
+            finally
+            {
+                EndFormBusy();
+            }
         }
 
         private async Task BtnBatchTrace_ClickAsync()
         {
-            //await _viewModel.RunBatchTraceAsync(txtBatchInput.Text);
+            if (!CanTouchUi)
+                return;
 
-            // Grid 갱신 강제 (WinForms 특성상 안전장치)
-            //_traceBindingSource.ResetBindings(false);
-
+            bool gridDetached = false;
             try
             {
                 ApplyReportOptions();
                 string input = txtBatchInput.Text;
 
-                // 1. [중요] 작업 전 연결 끊기 (그리드가 변경사항을 못 보게 함)
                 _traceBindingSource.SuspendBinding();
-                gridResults.DataSource = null; // 아예 끊어버림 (가장 확실)
+                gridResults.DataSource = null;
+                gridDetached = true;
 
-                // 2. ViewModel 실행 (데이터 수집)
                 await _viewModel.RunBatchTraceAsync(input);
-
-                // 3. [중요] 작업 후 다시 연결
-                _traceBindingSource.DataSource = _viewModel.TraceSummaries;
-                gridResults.DataSource = _traceBindingSource;
-
-                // 4. 강제 갱신
-                _traceBindingSource.ResumeBinding();
-                _traceBindingSource.ResetBindings(false);
             }
             catch (Exception ex)
             {
-                try
-                {
-                    _traceBindingSource.DataSource = _viewModel.TraceSummaries;
-                    gridResults.DataSource = _traceBindingSource;
-                    _traceBindingSource.ResumeBinding();
-                }
-                catch { }
-                MessageBox.Show($"Error: {ex.Message}");
+                if (CanTouchUi)
+                    MessageBox.Show($"Error: {ex.Message}");
+            }
+            finally
+            {
+                if (gridDetached)
+                    RestoreTraceGrid();
             }
         }
 
@@ -831,28 +866,18 @@ namespace PocTrace.UI
         {
             try
             {
-                // DB 선택 콤보박스
-                if (this.Controls.Find("cboDbList", true).Length > 0)
+                if (cboDbList != null && !string.IsNullOrEmpty(_userSettings.SelectedDb))
                 {
-                    var cbo = this.Controls.Find("cboDbList", true)[0] as ComboBox;
-                    if (cbo != null && !string.IsNullOrEmpty(_userSettings.SelectedDb))
+                    int index = cboDbList.Items.IndexOf(_userSettings.SelectedDb);
+                    if (index >= 0)
                     {
-                        // 콤보박스에 해당 항목이 있는지 확인 후 선택
-                        int index = cbo.Items.IndexOf(_userSettings.SelectedDb);
-                        if (index >= 0)
-                        {
-                            cbo.SelectedIndex = index;
-                            
-                            // [중요] ViewModel의 SelectedDb 속성도 직접 설정
-                            // SelectedIndex를 설정해도 바인딩이 자동으로 동작하지 않을 수 있음
-                            _viewModel.SelectedDb = _userSettings.SelectedDb;
-                            
-                            System.Diagnostics.Debug.WriteLine($"Applied DB setting: {_userSettings.SelectedDb}");
-                        }
-                        else
-                        {
-                            System.Diagnostics.Debug.WriteLine($"DB '{_userSettings.SelectedDb}' not found in combo box");
-                        }
+                        cboDbList.SelectedIndex = index;
+                        _viewModel.SelectedDb = _userSettings.SelectedDb;
+                        System.Diagnostics.Debug.WriteLine($"Applied DB setting: {_userSettings.SelectedDb}");
+                    }
+                    else
+                    {
+                        System.Diagnostics.Debug.WriteLine($"DB '{_userSettings.SelectedDb}' not found in combo box");
                     }
                 }
 
@@ -862,23 +887,13 @@ namespace PocTrace.UI
                     txtSearch.Text = _userSettings.SearchText;
                 }
 
-                // 배치 입력 텍스트박스
-                if (this.Controls.Find("txtBatchInput", true).Length > 0)
-                {
-                    var txt = this.Controls.Find("txtBatchInput", true)[0] as TextBoxBase;
-                    if (txt != null && !string.IsNullOrEmpty(_userSettings.BatchInputText))
-                    {
-                        txt.Text = _userSettings.BatchInputText;
-                    }
-                }
+                if (!string.IsNullOrEmpty(_userSettings.BatchInputText))
+                    txtBatchInput.Text = _userSettings.BatchInputText;
 
-                // 속성 리스트 콤보박스 (Controls.Find로 안전하게 찾기)
-                var cboProp2 = this.Controls.Find("cboPropList", true).FirstOrDefault() as ComboBox;
-                if (cboProp2 != null && _userSettings.SelectedPropListIndex >= 0 &&
-                    _userSettings.SelectedPropListIndex < cboProp2.Items.Count)
+                if (cboPropList != null && _userSettings.SelectedPropListIndex >= 0 &&
+                    _userSettings.SelectedPropListIndex < cboPropList.Items.Count)
                 {
-                    cboProp2.SelectedIndex = _userSettings.SelectedPropListIndex;
-                    cboProp2.SelectedIndex = _userSettings.SelectedPropListIndex;
+                    cboPropList.SelectedIndex = _userSettings.SelectedPropListIndex;
                 }
                 if (chkDetailLog != null)
                     chkDetailLog.Checked = _userSettings.WriteDetailLog ?? GlobalConfig.EnableDetailedDebug;
@@ -930,35 +945,14 @@ namespace PocTrace.UI
         {
             try
             {
-                // DB 선택 콤보박스
-                if (this.Controls.Find("cboDbList", true).Length > 0)
-                {
-                    var cbo = this.Controls.Find("cboDbList", true)[0] as ComboBox;
-                    if (cbo != null && cbo.SelectedItem != null)
-                    {
-                        _userSettings.SelectedDb = cbo.SelectedItem.ToString();
-                    }
-                }
+                if (cboDbList != null && cboDbList.SelectedItem != null)
+                    _userSettings.SelectedDb = cboDbList.SelectedItem.ToString();
 
-                // 검색 텍스트박스
                 _userSettings.SearchText = txtSearch.Text ?? "";
+                _userSettings.BatchInputText = txtBatchInput.Text ?? "";
 
-                // 배치 입력 텍스트박스
-                if (this.Controls.Find("txtBatchInput", true).Length > 0)
-                {
-                    var txt = this.Controls.Find("txtBatchInput", true)[0] as TextBoxBase;
-                    if (txt != null)
-                    {
-                        _userSettings.BatchInputText = txt.Text ?? "";
-                    }
-                }
-
-                // 속성 리스트 콤보박스 (Controls.Find로 안전하게 찾기)
-                var cboProp3 = this.Controls.Find("cboPropList", true).FirstOrDefault() as ComboBox;
-                if (cboProp3 != null)
-                {
-                    _userSettings.SelectedPropListIndex = cboProp3.SelectedIndex;
-                }
+                if (cboPropList != null)
+                    _userSettings.SelectedPropListIndex = cboPropList.SelectedIndex;
                 // 최근 검색어 목록
                 _userSettings.RecentSearches = new List<string>(_recentSearches);
                 if (chkDetailLog != null)
@@ -999,6 +993,12 @@ namespace PocTrace.UI
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
         {
             SaveUserSettings();
+        }
+
+        private void MainForm_FormClosed(object sender, FormClosedEventArgs e)
+        {
+            if (_viewModel != null)
+                _viewModel.PropertyChanged -= ViewModel_PropertyChanged;
         }
 
         /// <summary>
