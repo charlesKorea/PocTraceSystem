@@ -48,12 +48,26 @@ namespace PocTrace.Core.Engine.Reporting
 
         public static ReadResult Read(byte[] bytes)
         {
-            var result = new ReadResult();
             if (bytes == null || bytes.Length == 0)
+                return new ReadResult();
+
+            using (var stream = new MemoryStream(bytes, 0, bytes.Length, false, true))
+                return Read(stream);
+        }
+
+        /// <summary>
+        /// 파일 스트림을 그대로 읽는다. 호출 쪽이 스트림을 닫는다.
+        /// EPPlus가 내부에서 스트림을 소비하므로 위치는 읽기 시작 위치여야 한다.
+        /// </summary>
+        public static ReadResult Read(Stream stream)
+        {
+            var result = new ReadResult();
+            if (stream == null)
+                return result;
+            if (stream.CanSeek && stream.Length - stream.Position <= 0)
                 return result;
 
             ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
-            using (var stream = new MemoryStream(bytes))
             using (var package = new ExcelPackage(stream))
             {
                 ExcelWorksheet sheet = null;

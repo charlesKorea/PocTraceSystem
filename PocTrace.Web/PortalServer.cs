@@ -1105,14 +1105,42 @@ namespace PocTrace.Web
                 return;
             }
 
-            byte[] bytes = File.ReadAllBytes(path);
-            context.Response.StatusCode = 200;
-            context.Response.ContentType = contentType;
-            context.Response.ContentLength64 = bytes.Length;
-            if (!string.IsNullOrEmpty(downloadName))
-                context.Response.AddHeader("Content-Disposition", ContentDisposition(downloadName));
-            context.Response.OutputStream.Write(bytes, 0, bytes.Length);
-            context.Response.OutputStream.Close();
+            const int bufferSize = 64 * 1024;
+            bool headersSent = false;
+            FileStream file = null;
+            try
+            {
+                file = new FileStream(
+                    path,
+                    FileMode.Open,
+                    FileAccess.Read,
+                    FileShare.Read,
+                    bufferSize,
+                    FileOptions.SequentialScan);
+                context.Response.StatusCode = 200;
+                context.Response.ContentType = contentType;
+                context.Response.ContentLength64 = file.Length;
+                if (!string.IsNullOrEmpty(downloadName))
+                    context.Response.AddHeader("Content-Disposition", ContentDisposition(downloadName));
+                headersSent = true;
+                file.CopyTo(context.Response.OutputStream, bufferSize);
+                context.Response.OutputStream.Close();
+            }
+            catch (Exception)
+            {
+                if (headersSent)
+                {
+                    // 본문을 일부라도 보낸 뒤에는 JSON 오류를 이어 붙이지 않는다.
+                    try { context.Response.Abort(); } catch { }
+                    return;
+                }
+                throw;
+            }
+            finally
+            {
+                if (file != null)
+                    file.Dispose();
+            }
         }
     }
 }
