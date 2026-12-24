@@ -67,7 +67,7 @@ SSMS로 같은 문장을 보려면 `DdwSql.ReviewScript`의 14번 배치가 그�
 
 JSearchMK의 `LIKE '%그룹명%'`은 캐시 SQL에 넣지 않았다. 캐시는 라인 전체의 그룹 트리다. 멤버는 그래프 노드에 붙이지 않고 sidecar `members.bin`에만 둔다. 행이 많으면 파일과 메모리가 커질 수 있다.
 
-설비 검수 Excel `BIM Group` 시트는 Tag와 같은 그룹 이름, 없으면 시작 설비 InstanceId가 속한 그룹을 찾는다. 추적에 나온 시작·도착·스텝 객체가 그 그룹에 없으면 누락, 그룹 멤버 중 GraphCache에 있는데 추적에 없으면 추가로 적는다. 캐시에 없는 멤버는 추가 목록에 넣지 않는다. DDW `instance_group_nm`이 Tag와 다르면 이름 불일치도 적는다. S5D 멤버 SQL은 `ConfigurationGroupLog.InstanceID`를 가정하며 현장 스키마는 미확인이다. 멤버 조회가 실패하면 그룹만 v2로 저장한다.
+설비 검수 Excel `Group` 시트는 Tag와 같은 그룹 이름, 없으면 시작 설비 InstanceId가 속한 그룹을 찾는다. 추적에 나온 시작·도착·스텝 객체가 그 그룹에 없으면 누락, 그룹 멤버 중 GraphCache에 있는데 추적에 없으면 추가로 적는다. 캐시에 없는 멤버는 추가 목록에 넣지 않는다. DDW `instance_group_nm`이 Tag와 다르면 이름 불일치도 적는다. S5D 멤버 SQL은 `ConfigurationGroupLog.InstanceID`를 가정하며 현장 스키마는 미확인이다. 멤버 조회가 실패하면 그룹만 v2로 저장한다.
 
 속성으로 BIMID를 만드는 규칙, 노즐 템플릿 필터, 이력 200건 분할도 JSearchMK에 남긴다. 그래프 캐시의 속성 이름은 기존 `DdwSql.SelectAttributes` 목록을 유지한다.
 

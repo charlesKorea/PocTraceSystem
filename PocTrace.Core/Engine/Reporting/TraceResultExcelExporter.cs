@@ -63,7 +63,7 @@ namespace PocTrace.Core.Engine.Reporting
             "T: Connector GUID", "T: Connector Name", "T: Connector Information", "T: Connection Tag", "T: Connector Tag",
             "T: Module Name", "T: PocNo",
             "T: Division", "T: Subdivision1", "T: Subdivision2",
-            "S: Utility Group", "S: Utility", "S: Connected UT", "T: Connected UT", "T: Utility", "S: Size"
+            "S: Utility Group", "S: Utility", "S: Connected UT", "T: Connected UT", "T: Utility", "S: Size", "T: Size"
         };
 
         private static readonly int[] ColumnWidths =
@@ -80,7 +80,7 @@ namespace PocTrace.Core.Engine.Reporting
             38, 24, 30, 18, 20,
             18, 10,
             16, 20, 20,
-            18, 14, 16, 16, 14, 12
+            18, 14, 16, 16, 14, 12, 12
         };
 
         public static ExcelExportMetrics Export(
@@ -202,9 +202,9 @@ namespace PocTrace.Core.Engine.Reporting
                 foreach (var header in DetailHeaders)
                     writer.Write(header);
 
-                foreach (var result in data)
+                var largeRows = BuildDetailRows(data);
+                foreach (var values in largeRows)
                 {
-                    var values = ToDetailRow(result);
                     writer.BeginRow().SetDefaultStyle(dataStyle);
                     foreach (var value in values)
                         WriteLargeXlsxCell(writer, value);
@@ -339,7 +339,7 @@ namespace PocTrace.Core.Engine.Reporting
 
             if (data.Count > 0)
             {
-                var rows = data.Select(ToDetailRow);
+                var rows = BuildDetailRows(data);
                 ws.Cells[2, 1].LoadFromArrays(rows);
                 BandByStartGuid(ws, data);
             }
@@ -364,6 +364,8 @@ namespace PocTrace.Core.Engine.Reporting
             ApplyColumnWidths(ws);
             ApplyNumberFormats(ws, lastRow);
             ApplyIssueWrap(ws, lastRow);
+            ApplyDataCenter(ws, lastRow);
+            AutoFitIssueColumns(ws);
             ws.View.FreezePanes(2, 1);
         }
 
@@ -437,8 +439,50 @@ namespace PocTrace.Core.Engine.Reporting
                 r.StartPocConnectedUtility ?? string.Empty,
                 r.TargetPocConnectedUtility ?? string.Empty,
                 r.TargetPocUtilityName ?? string.Empty,
-                r.StartPocSize ?? string.Empty
+                r.StartPocSize ?? string.Empty,
+                r.TargetPocSize ?? string.Empty
             };
+        }
+
+        /// <summary>설계사 Issue Owner는 설비 Summary와 같은 worker(company)로 바꾼다.</summary>
+        private static List<object[]> BuildDetailRows(IList<TraceResult> data)
+        {
+            var rows = new List<object[]>();
+            if (data == null)
+                return rows;
+            var byEquip = new Dictionary<Guid, List<TraceResult>>();
+            for (int i = 0; i < data.Count; i++)
+            {
+                var result = data[i];
+                if (result == null)
+                    continue;
+                List<TraceResult> group;
+                if (!byEquip.TryGetValue(result.StartNodeGUID, out group))
+                {
+                    group = new List<TraceResult>();
+                    byEquip[result.StartNodeGUID] = group;
+                }
+                group.Add(result);
+            }
+            for (int i = 0; i < data.Count; i++)
+            {
+                var result = data[i];
+                object[] row = ToDetailRow(result);
+                if (result != null && IsDesignerOwner(result.IssueBelongTo))
+                {
+                    List<TraceResult> group;
+                    if (!byEquip.TryGetValue(result.StartNodeGUID, out group))
+                        group = new List<TraceResult>();
+                    row[4] = EquipmentSummaryBuilder.DesignerOwnerLabel(group);
+                }
+                rows.Add(row);
+            }
+            return rows;
+        }
+
+        private static bool IsDesignerOwner(string owner)
+        {
+            return !string.IsNullOrEmpty(owner) && owner.IndexOf("설계사", StringComparison.Ordinal) >= 0;
         }
 
         private static void WriteLegacyBenchmark(string path, IList<TraceResult> data)
@@ -452,9 +496,9 @@ namespace PocTrace.Core.Engine.Reporting
                     ws.Cells[1, col + 1].Value = DetailHeaders[col];
 
                 int row = 2;
-                foreach (var r in data)
+                var legacyRows = BuildDetailRows(data);
+                foreach (var values in legacyRows)
                 {
-                    var values = ToDetailRow(r);
                     for (int c = 0; c < values.Length; c++)
                         ws.Cells[row, c + 1].Value = values[c];
                     row++;
@@ -538,8 +582,50 @@ namespace PocTrace.Core.Engine.Reporting
             using (var issueCells = ws.Cells[2, 3, lastRow, 4])
             {
                 issueCells.Style.WrapText = true;
-                issueCells.Style.VerticalAlignment = ExcelVerticalAlignment.Top;
+                issueCells.Style.VerticalAlignment = ExcelVerticalAlignment.Center;
             }
+        }
+
+        private static void ApplyDataCenter(ExcelWorksheet ws, int lastRow)
+        {
+            if (ws == null || lastRow < 2)
+                return;
+            using (var dataCells = ws.Cells[2, 1, lastRow, DetailHeaders.Length])
+            {
+                dataCells.Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                dataCells.Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+            }
+        }
+
+        /// <summary>C·D열은 가장 긴 줄 너비보다 좁으면 넓힌다. 줄바꿈 셀은 AutoFit이 줄어들 수 있어 직접 잰다.</summary>
+        private static void AutoFitIssueColumns(ExcelWorksheet ws)
+        {
+            if (ws == null)
+                return;
+            ExpandColumnToText(ws, 3);
+            ExpandColumnToText(ws, 4);
+        }
+
+        private static void ExpandColumnToText(ExcelWorksheet ws, int col)
+        {
+            int lastRow = ws.Dimension == null ? 1 : ws.Dimension.End.Row;
+            double need = 8;
+            for (int row = 1; row <= lastRow; row++)
+            {
+                string text = Convert.ToString(ws.Cells[row, col].Value) ?? "";
+                string[] lines = text.Replace("\r\n", "\n").Split('\n');
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    double width = 0;
+                    string line = lines[i] ?? "";
+                    for (int c = 0; c < line.Length; c++)
+                        width += line[c] > 255 ? 2.0 : 1.1;
+                    if (width + 2 > need)
+                        need = width + 2;
+                }
+            }
+            if (need > ws.Column(col).Width)
+                ws.Column(col).Width = need;
         }
 
         private static void ApplyNumberFormats(ExcelWorksheet ws, int lastRow)

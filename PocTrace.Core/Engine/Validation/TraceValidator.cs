@@ -528,6 +528,7 @@ namespace PocTrace.Core.Engine.Validation
                 //r.TargetPocConnectedUtility = $"TOF ({r.StartPocUtilityName})";
                 //r.TargetPocConnectedUtility = $"{r.TargetPocConnectedUtility}";
                 r.TargetPocUtilityName = r.StartPocUtilityName;
+                r.TargetPocSize = FormatTargetSize(ResolveTakeoffSize(cache, r));
 
                 return; // 종료
             }
@@ -586,6 +587,7 @@ namespace PocTrace.Core.Engine.Validation
                 r.TargetPocName = ePoc.PocName; //26.07.08
 
                 r.TargetPocTag = ePoc.Tag; //260717
+                r.TargetPocSize = FormatTargetSize(ePoc.Size);
 
                 //if (r.STATUS == "NOZ")
                 //    _logger.Information($"ePoc.UtilityName {ePoc.UtilityName} InstanceId:{ePoc.InstanceId} OwnerId:{ePoc.OwnerId}");
@@ -824,6 +826,41 @@ namespace PocTrace.Core.Engine.Validation
 
 
             return false;
+        }
+
+        /// <summary>S: Size와 같은 `N mm`. 구경이 없으면 공백.</summary>
+        private static string FormatTargetSize(double size)
+        {
+            if (size <= 0)
+                return "";
+            return ((int)size).ToString() + " mm";
+        }
+
+        private static double ResolveTakeoffSize(IGraphCache cache, TraceResult result)
+        {
+            if (cache == null || result == null)
+                return 0;
+            TakeoffData takeoff = null;
+            Guid endId = result.EndPocId ?? Guid.Empty;
+            if (endId != Guid.Empty)
+            {
+                if (!cache.TryGetTakeoff(endId, out takeoff) || takeoff == null)
+                    cache.TryGetTakeoffByPoc(endId, out takeoff);
+            }
+            if ((takeoff == null || takeoff.Size <= 0) && result.Steps != null)
+            {
+                for (int i = result.Steps.Count - 1; i >= 0; i--)
+                {
+                    var step = result.Steps[i];
+                    if (step == null || string.IsNullOrEmpty(step.NodeType))
+                        continue;
+                    if (!string.Equals(step.NodeType, "Takeoff", StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    if (cache.TryGetTakeoff(step.NodeId, out takeoff) && takeoff != null)
+                        break;
+                }
+            }
+            return takeoff == null ? 0 : takeoff.Size;
         }
 
     }

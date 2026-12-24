@@ -145,6 +145,8 @@ namespace PocTrace.Core.Models
         public string StartPocUtilityGroup { get; set; }  // S: Utility Group
         // [Modified] S: Size (double -> string) "25mm" 형태
         public string StartPocSize { get; set; }
+        /// <summary>T: Size. 종점 POC 또는 Takeoff 구경을 S: Size와 같은 `N mm`로 둔다. 없으면 공백.</summary>
+        public string TargetPocSize { get; set; }
         // S: Division 등은 StartNodeInfo에서 가져옴 (아래 Initialize 메서드 참고)
 
         public string StartPocInformation { get; set; } //S :Connector Information

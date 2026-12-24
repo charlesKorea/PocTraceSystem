@@ -14,7 +14,7 @@ namespace PocTrace.Core.Engine.Reporting
     /// </summary>
     public static class BimGroupConsistency
     {
-        public const string SheetName = "BIM Group";
+        public const string SheetName = "Group";
 
         public static readonly string[] Headers =
         {
@@ -65,6 +65,42 @@ namespace PocTrace.Core.Engine.Reporting
                 AppendEquipment(rows, tag, byTag[tag], cache, loaded);
             }
             return rows;
+        }
+
+        /// <summary>설비 Tag의 Group 오류 수량. 상세 오류 행을 세고, 상세가 없으면 요약이 일치가 아닐 때 1.</summary>
+        public static int ErrorCount(string tag, IList<object[]> rows)
+        {
+            if (rows == null || string.IsNullOrWhiteSpace(tag))
+                return 0;
+            int detailErrors = 0;
+            bool summaryBad = false;
+            bool sawSummary = false;
+            for (int i = 0; i < rows.Count; i++)
+            {
+                object[] cells = rows[i];
+                if (cells == null || cells.Length < 5)
+                    continue;
+                if (!string.Equals(Convert.ToString(cells[0]), tag, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                string result = Convert.ToString(cells[3]) ?? "";
+                string kind = Convert.ToString(cells[4]) ?? "";
+                bool bad = !string.Equals(result, "일치", StringComparison.Ordinal);
+                if (string.Equals(kind, "요약", StringComparison.Ordinal))
+                {
+                    sawSummary = true;
+                    if (bad)
+                        summaryBad = true;
+                }
+                else if (bad)
+                {
+                    detailErrors++;
+                }
+            }
+            if (detailErrors > 0)
+                return detailErrors;
+            if (sawSummary && summaryBad)
+                return 1;
+            return 0;
         }
 
         public static List<BimGroupCheckRow> Evaluate(

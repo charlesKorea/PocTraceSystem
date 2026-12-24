@@ -64,7 +64,7 @@ namespace PocTrace.Core.Engine.Reporting
                 var wsSum = package.Workbook.Worksheets.Add("Summary");
                 wsSum.Cells["V1"].Value = TraceAppVersion.Display();
 
-                int row = WriteSummaryTable(wsSum, summaries, lineName, 1);
+                int row = WriteSummaryTable(wsSum, summaries, lineName, 1, details, cache);
                 WriteNameParts(wsSum, summaries, row + 4);
 
                 // Hookup 통계, 검증 시트, 치유 효과는 필요할 때 아래 참조 블록의 주석을 푼다.
@@ -417,6 +417,7 @@ namespace PocTrace.Core.Engine.Reporting
                 }
             }
             ExcelLook.Table(wsTrace, 1, 1, traceRows.Count + 1, headerCount);
+            MarkPipeHookupIssues(wsTrace, cache, details, traceRows.Count);
             wsTrace.View.FreezePanes(2, 1);
             wsTrace.Cells.AutoFitColumns();
         }
@@ -436,7 +437,14 @@ namespace PocTrace.Core.Engine.Reporting
                 return;
             string[] headers = BimGroupConsistency.Headers;
             for (int i = 0; i < headers.Length; i++)
-                ws.Cells[1, i + 1].Value = headers[i];
+            {
+                var cell = ws.Cells[1, i + 1];
+                cell.Value = headers[i];
+                cell.Style.Font.Bold = true;
+                cell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                cell.Style.Fill.BackgroundColor.SetColor(Color.LightGray);
+                cell.Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+            }
             List<object[]> rows = BimGroupConsistency.BuildRows(details, cache);
             for (int r = 0; r < rows.Count; r++)
             {
@@ -490,7 +498,7 @@ namespace PocTrace.Core.Engine.Reporting
                         .OrderBy(x => x.EquipmentTag)
                         .ToList();
                 // Summary는 상단 집계 표만. Name/Division 아래 표(WriteNameParts)는 넣지 않는다.
-                WriteSummaryTable(ws, ordered, line, 1);
+                WriteSummaryTable(ws, ordered, line, 1, details, cache);
                 ws.Cells.AutoFitColumns();
                 if (details != null && cache != null)
                     WriteBimGroupSheet(package.Workbook.Worksheets.Add(BimGroupConsistency.SheetName), details, cache);
@@ -533,7 +541,13 @@ namespace PocTrace.Core.Engine.Reporting
             "Poc Count", "Error Poc Count", "Length(m)"
         };
 
-        private static int WriteSummaryTable(ExcelWorksheet ws, List<EquipmentTraceSummary> summaries, string line, int startRow)
+        private static int WriteSummaryTable(
+            ExcelWorksheet ws,
+            List<EquipmentTraceSummary> summaries,
+            string line,
+            int startRow,
+            IList<TraceResult> details,
+            IGraphCache cache)
         {
             bool ddw = false;
             if (summaries != null)
@@ -614,7 +628,182 @@ namespace PocTrace.Core.Engine.Reporting
                 row++;
             }
             ExcelLook.Table(ws, startRow, 1, row - 1, headers.Length);
+            WriteGroupErrorColumn(ws, summaries, startRow, row - 1, headers.Length, details, cache);
             return row;
+        }
+
+        /// <summary>
+        /// 기본 Summary는 L까지라 M1에 Group을 쓴다.
+        /// DDW 업로드 열은 S까지라 표 바로 오른쪽 열에 둔다.
+        /// </summary>
+        private static void WriteGroupErrorColumn(
+            ExcelWorksheet ws,
+            List<EquipmentTraceSummary> summaries,
+            int startRow,
+            int lastRow,
+            int headerCount,
+            IList<TraceResult> details,
+            IGraphCache cache)
+        {
+            int groupCol = headerCount < 13 ? 13 : headerCount + 1;
+            var header = ws.Cells[startRow, groupCol];
+            header.Value = "Group";
+            header.Style.Font.Bold = true;
+            header.Style.Fill.PatternType = ExcelFillStyle.Solid;
+            header.Style.Fill.BackgroundColor.SetColor(Color.LightGray);
+            header.Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+
+            List<object[]> groupRows = BimGroupConsistency.BuildRows(details, cache);
+            int dataRow = startRow + 1;
+            if (summaries != null)
+            {
+                for (int i = 0; i < summaries.Count && dataRow <= lastRow; i++)
+                {
+                    var summary = summaries[i];
+                    int errors = summary == null
+                        ? 0
+                        : BimGroupConsistency.ErrorCount(summary.EquipmentTag, groupRows);
+                    ws.Cells[dataRow, groupCol].Value = errors;
+                    ws.Cells[dataRow, groupCol].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                    if (errors > 0)
+                        ws.Cells[dataRow, groupCol].Style.Font.Color.SetColor(Color.Red);
+                    dataRow++;
+                }
+            }
+            ExcelLook.Table(ws, startRow, groupCol, Math.Max(startRow, lastRow), groupCol);
+        }
+
+        private static readonly Color LightHookupRed = Color.FromArgb(0xFF, 0xC7, 0xCE);
+
+        /// <summary>Pipe K열 Hookup Number가 공백이거나 검수 오류면 옅은 붉은 배경.</summary>
+        private static void MarkPipeHookupIssues(
+            ExcelWorksheet ws,
+            IGraphCache cache,
+            List<TraceResult> details,
+            int rowCount)
+        {
+            if (ws == null || details == null || rowCount <= 0)
+                return;
+            int hookupCol = Array.IndexOf(DdwTraceSheet.Headers, "P: Hookup Number") + 1;
+            if (hookupCol <= 0)
+                return;
+
+            int excelRow = 2;
+            for (int r = 0; r < details.Count; r++)
+            {
+                var result = details[r];
+                if (result == null || result.Steps == null)
+                    continue;
+                int first = excelRow;
+                var values = new List<string>();
+                for (int i = 1; i < result.Steps.Count; i++)
+                {
+                    if (result.Steps[i] == null)
+                        continue;
+                    if (excelRow > rowCount + 1)
+                        break;
+                    string hookup = Convert.ToString(ws.Cells[excelRow, hookupCol].Value) ?? "";
+                    values.Add(hookup);
+                    excelRow++;
+                }
+                bool pathDiff = DistinctHookupCount(values) > 1;
+                for (int i = 0; i < values.Count; i++)
+                {
+                    if (!PipeHookupIsBlankOrError(cache, result, values[i], pathDiff))
+                        continue;
+                    var cell = ws.Cells[first + i, hookupCol];
+                    cell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    cell.Style.Fill.BackgroundColor.SetColor(LightHookupRed);
+                }
+            }
+        }
+
+        private static int DistinctHookupCount(List<string> values)
+        {
+            var seen = new List<string>();
+            if (values == null)
+                return 0;
+            for (int i = 0; i < values.Count; i++)
+            {
+                string value = (values[i] ?? "").Trim();
+                if (value.Length == 0)
+                    continue;
+                bool found = false;
+                for (int s = 0; s < seen.Count; s++)
+                {
+                    if (string.Equals(seen[s], value, StringComparison.OrdinalIgnoreCase))
+                    {
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found)
+                    seen.Add(value);
+            }
+            return seen.Count;
+        }
+
+        private static bool PipeHookupIsBlankOrError(IGraphCache cache, TraceResult result, string hookup, bool pathDiff)
+        {
+            if (string.IsNullOrWhiteSpace(hookup))
+                return true;
+            if (pathDiff)
+                return true;
+            if (result == null)
+                return false;
+            string utGroup = result.StartPocUtilityGroup ?? "";
+            bool vac = utGroup.IndexOf("vac", StringComparison.OrdinalIgnoreCase) >= 0;
+            bool exhaust = utGroup.IndexOf("exhaust", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (!vac && !exhaust)
+                return false;
+            string sub1 = result.StartNodeSubDivision1 ?? "";
+            bool ddw = cache != null && (DdwLine.IsCacheKey(cache.DbName) || DdwLine.IsCacheKey(result.Line));
+            if (!exhaust && sub1.IndexOf("MAIN", StringComparison.OrdinalIgnoreCase) < 0
+                && sub1.IndexOf("SUB", StringComparison.OrdinalIgnoreCase) < 0)
+                return false;
+            if (ddw)
+            {
+                string prefix;
+                if (!TraceValidator.TryBuildDdwHookupPrefix(result, vac, out prefix))
+                    return false;
+                return !TraceValidator.DdwHookupMatchesPrefix(hookup, prefix);
+            }
+            string expected = BuildS5dHookupExpected(result, vac);
+            if (string.IsNullOrEmpty(expected))
+                return false;
+            return !hookup.Equals(expected, StringComparison.OrdinalIgnoreCase)
+                && !hookup.StartsWith(expected, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string BuildS5dHookupExpected(TraceResult result, bool vac)
+        {
+            if (result == null || string.IsNullOrWhiteSpace(result.StartEquipmentTag))
+                return "";
+            string moduleName = result.StartPocModuleName ?? "";
+            if (string.IsNullOrWhiteSpace(moduleName))
+                moduleName = "MAIN";
+            string pocNo = ProcessedPocNo(result.StartPocNo);
+            if (string.IsNullOrWhiteSpace(pocNo))
+                return "";
+            if (vac)
+                return result.StartEquipmentTag + "_FORE LINE_" + moduleName + "(" + pocNo + ")";
+            if (string.IsNullOrWhiteSpace(result.StartPocUtilityName))
+                return "";
+            return result.StartEquipmentTag + "_EXHAUST_" + result.StartPocUtilityName + "_"
+                + (result.StartNodeSubDivision1 ?? "") + "_" + moduleName + "(" + pocNo + ")";
+        }
+
+        private static string ProcessedPocNo(string pocNo)
+        {
+            if (string.IsNullOrWhiteSpace(pocNo))
+                return "";
+            int underscoreIndex = pocNo.LastIndexOf('_');
+            if (underscoreIndex >= 0 && underscoreIndex < pocNo.Length - 1)
+            {
+                string after = pocNo.Substring(underscoreIndex + 1);
+                return after.Length >= 2 ? after.Substring(0, 2) : after.PadLeft(2, '0');
+            }
+            return pocNo.Trim();
         }
 
         private static int WriteNameParts(ExcelWorksheet ws, List<EquipmentTraceSummary> summaries, int startRow)

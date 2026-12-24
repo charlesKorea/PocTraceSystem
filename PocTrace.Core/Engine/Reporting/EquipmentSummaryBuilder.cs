@@ -154,6 +154,15 @@ namespace PocTrace.Core.Engine.Reporting
             return null;
         }
 
+        /// <summary>Summary Worker·Company와 같은 대표 작업자를 `worker(company)`로 쓴다. 회사가 비면 `worker(-)`.</summary>
+        public static string DesignerOwnerLabel(IEnumerable<TraceResult> group)
+        {
+            var worker = ExtractWorkerInfo(group ?? new TraceResult[0]);
+            string name = worker.UserName ?? "";
+            string company = string.IsNullOrWhiteSpace(worker.CompanyName) ? "-" : worker.CompanyName.Trim();
+            return name + "(" + company + ")";
+        }
+
         /// <summary>
         /// 그룹 내 모든 Steps에서 배관(Pipe) 작업자 정보를 모아, 가장 많이 작업한 사람 기준으로 대표값을 추출한다.
         /// </summary>

@@ -114,7 +114,7 @@ GraphLoaderRepository → GraphCacheManager
 - **HTML 3D 길이**: 선은 삽입점 직선, 선 옆 숫자는 GraphCache `pipe.Length`(화면 거리 아님). 길이는 Pipe 스텝에만 붙임(앞뒤 Pipe 길이 빌려붙이기 금지). POC STATUS에 경로 배관 길이 합(`Length(m)`) 표시. SVDI HTML 재생성 미검증.
 - **Web 대화 1차 (2026-12-21)**: `#chatDock` + `POST /api/chat`. 의도만 키워드·FuzzySharp 2.0.2, 숫자는 GraphCache·Job·검수 기록. `EnsureCacheReady`를 타지 않는다. FuzzySharp는 Costura. 2차 모델 계획은 `docs/WEB_CHAT_ASSIST_PLAN_KO.md`. **SVDI 미검증.**
 - **Web 대화 답 보강 (2026-12-22)**: 답에 Sub·BIM·ERR·길이·Feedback. 세션 Tag·목록으로 “그 설비/첫 번째”. 진행·미배치·수량·48시간. ONNX 반입·실행은 `docs/WEB_CHAT_ONNX_EMBED_KO.md`. Cloud VM에서 MiniLM INT8 CPU 실행은 확인했으나 짧은 한국어 의도 점수가 불안정해 코드는 아직 규칙형. **SVDI 미검증.**
-- **HTML 3D 형상·BIM Group 시트 (2026-12-20)**: 설비는 모서리가 둥근 파란 정육면체이고 앞면에 Sub1 글자 `MAIN=M`, `SUB=S`, `GCS=G`, `environment=E`, `PCS=P`를 쓴다. 설비 이름은 `#1B3A5A`, 옆 Division은 `#8A6232`. 배관 사이 컴포넌트는 주황 원(`#E3924A`). TOF Tag·NOZ ConnectionTag가 설비 Tag와 `EquipmentTagMatcher`로 다르면 호박색. Pipe 검수 완료의 이슈 설비 수량은 `--warn` 노랑. Excel에 `BIM Group` 시트를 추가한다. 설비 Tag로 그룹을 찾고, 추적 객체가 그룹에 없으면 누락, 그룹에만 있는 캐시 객체는 추가로 적는다. 멤버는 GraphCache가 아니라 sidecar **v3** `members.bin`이다. Admin이 DDW `TB_INSTANCEGROUPMEMBERS`를 다시 저장해야 한다. 멤버 조회가 실패하면 v2만 남기고 시트는 `멤버캐시없음`이다. 멤버 테이블 live 열과 S5D `ConfigurationGroupLog.InstanceID`는 현장 미확인. GraphCache 버전은 올리지 않는다. **SVDI·실DB 미검증.**
+- **HTML 3D 형상·BIM Group 시트 (2026-12-20)**: 설비는 모서리가 둥근 파란 정육면체이고 앞면에 Sub1 글자 `MAIN=M`, `SUB=S`, `GCS=G`, `environment=E`, `PCS=P`를 쓴다. 설비 이름은 `#1B3A5A`, 옆 Division은 `#8A6232`. 배관 사이 컴포넌트는 주황 원(`#E3924A`). TOF Tag·NOZ ConnectionTag가 설비 Tag와 `EquipmentTagMatcher`로 다르면 호박색. Pipe 검수 완료의 이슈 설비 수량은 `--warn` 노랑. Excel에 `Group` 시트를 추가한다. 설비 Tag로 그룹을 찾고, 추적 객체가 그룹에 없으면 누락, 그룹에만 있는 캐시 객체는 추가로 적는다. 멤버는 GraphCache가 아니라 sidecar **v3** `members.bin`이다. Admin이 DDW `TB_INSTANCEGROUPMEMBERS`를 다시 저장해야 한다. 멤버 조회가 실패하면 v2만 남기고 시트는 `멤버캐시없음`이다. 멤버 테이블 live 열과 S5D `ConfigurationGroupLog.InstanceID`는 현장 미확인. GraphCache 버전은 올리지 않는다. **SVDI·실DB 미검증.**
 - **Twin UI 1·2단계**: `docs/SCS_POC_TRACE_UI_DESIGN_KO.md`. `#panel-twin` navy/cyan·KPI·속성·하단 Replay·트리 필터·Isolate/Connections. 근사 형상·API 불변. SVDI WebGL **미검증**.
 
 ### DDW SQL / 캐시 연구
@@ -195,7 +195,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 | Excel 저장 | 설비 1대면 Summary.xlsx 생략(개별만). Pipe 날배관 `S: Model Name`=`pipe`. |
 | DDW Hookup | `HookNumber`가 훅업·pipe number. `S5_LATERAL_NUMBER`는 1차 BIM lateral. exhaust는 Sub1 무관, vac는 Main·Sub. module·poc no는 대조하지 않는다. 공백은 `훅업넘버 미입력`, 접두 불일치는 `훅업넘버 불일치`. 같은 배관 번호가 다르면 `동일배관 훅업넘버상이`. 같은 설비의 다른 POC가 poc no 포함 같은 번호를 쓰면 `훅업넘버 중복`. Poc 엑셀 C·D열은 이슈 2개 이상이면 쉼표 뒤 줄바꿈. Admin 재캐시. |
 | HTML 3D 층선 | Z=`300/5400/12950/23450` → 1F~4F. 기본 Front. POC Status에 Issues(적/녹). 배관 길이 라벨 없음. 설비는 둥근 파란 육면체와 Sub1 글자, 피팅은 주황 원. |
-| BIM Group sidecar | v3 `members.bin`. Excel `BIM Group` 시트가 추적 객체와 그룹 멤버를 대조한다. Admin 재저장 필요. |
+| BIM Group sidecar | v3 `members.bin`. Excel `Group` 시트가 추적 객체와 그룹 멤버를 대조한다. Summary에 Group 오류 수량을 적는다. Admin 재저장 필요. |
 | DDW TOF Tag | Takeoff POC의 `TB_POCINSTANCES.tag` 열을 캐시 tags map에 보강. 속성만 보면 Damper[] 공백·연결정보누락. |
 | DDW TOF 판정 | PocId=damper/duct 쪽만. 훅업 배관 쪽 ByPoc 금지. 날배관→17301768 스텁은 반대쪽 일반 배관으로 통과. |
 | Takeoff Size v19 | S5D `TakeoffLog.diameter`(m)×1000 반올림 mm. DDW Takeoff·Damper POC는 `TB_POCINSTANCES.DIAMETER`(mm). Size가 다르면 연결정보상이. Admin 재캐시. |
