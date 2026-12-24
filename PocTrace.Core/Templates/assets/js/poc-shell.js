@@ -366,24 +366,14 @@ window.PocTrace = window.PocTrace || {};
             items[i].focus();
         },
         mountSettings: function () {
-            var self = this;
-            var btn = document.getElementById('settings-open');
-            var panel = document.getElementById('settings-panel');
-            if (!btn || !panel) return;
-            btn.addEventListener('click', function (ev) {
-                ev.stopPropagation();
-                var open = panel.hidden;
-                panel.hidden = !open;
-                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-                if (open) self.toggleMenu(false);
-            });
-            var clearRecent = document.getElementById('settings-clear-recent');
-            var clearFav = document.getElementById('settings-clear-fav');
-            if (clearRecent) clearRecent.addEventListener('click', function () { writeList(RECENT_KEY, []); });
-            if (clearFav) clearFav.addEventListener('click', function () { writeList(FAV_KEY, []); });
             if (PT.theme && typeof PT.theme.mount === 'function') PT.theme.mount();
+            if (PT.settings && typeof PT.settings.mount === 'function') PT.settings.mount();
         },
         closeSettings: function () {
+            if (PT.settings && typeof PT.settings.cancel === 'function' && PT.settings.isOpen()) {
+                PT.settings.cancel();
+                return;
+            }
             var panel = document.getElementById('settings-panel');
             var btn = document.getElementById('settings-open');
             if (panel) panel.hidden = true;
@@ -411,7 +401,7 @@ window.PocTrace = window.PocTrace || {};
                 var navBtn = document.getElementById('nav-toggle');
                 if (menu && !menu.hidden && !menu.contains(ev.target) && ev.target !== inspect && !(inspect && inspect.contains(ev.target)))
                     self.toggleMenu(false);
-                if (panel && !panel.hidden && !panel.contains(ev.target) && ev.target !== settings && !(settings && settings.contains(ev.target)))
+                if (panel && !panel.hidden && !(PT.settings && PT.settings.isOpen && PT.settings.isOpen()) && !panel.contains(ev.target) && ev.target !== settings && !(settings && settings.contains(ev.target)))
                     self.closeSettings();
                 if (nav && nav.classList.contains('is-open') && !nav.contains(ev.target) && ev.target !== navBtn && !(navBtn && navBtn.contains(ev.target))) {
                     nav.classList.remove('is-open');
@@ -420,6 +410,8 @@ window.PocTrace = window.PocTrace || {};
             });
             document.addEventListener('keydown', function (ev) {
                 if (ev.key !== 'Escape') return;
+                var preview = document.getElementById('theme-preview-layer');
+                if (preview && !preview.hidden) return;
                 self.toggleMenu(false);
                 self.closeSettings();
                 var nav = document.getElementById('main-nav');

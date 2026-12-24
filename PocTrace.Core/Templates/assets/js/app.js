@@ -32,6 +32,10 @@ $(document).ready(function () {
     const themeDark = document.documentElement.getAttribute('data-theme') === 'dark';
     $('#theme-toggle').attr('aria-pressed', themeDark ? 'true' : 'false');
     $('#theme-toggle').on('click', function () {
+        if (window.PocTrace && PocTrace.settings && typeof PocTrace.settings.applyHeaderTheme === 'function') {
+            PocTrace.settings.applyHeaderTheme();
+            return;
+        }
         if (window.PocTrace && PocTrace.theme && typeof PocTrace.theme.toggleResolved === 'function') {
             PocTrace.theme.toggleResolved();
             return;
@@ -43,18 +47,22 @@ $(document).ready(function () {
             return;
         }
         try { localStorage.setItem('poc_theme', next); } catch (e) {}
-        location.reload();
     });
 
     $('#lang-selector').on('change', function() {
         const next = $(this).val();
+        if (window.PocTrace && PocTrace.settings && typeof PocTrace.settings.applyHeaderLang === 'function') {
+            PocTrace.settings.applyHeaderLang(next);
+            return;
+        }
         if (window.PocTracePrefs) {
             PocTracePrefs.setLang(next);
             PocTracePrefs.commit();
+            if (typeof window.applyLanguage === 'function') window.applyLanguage();
             return;
         }
         try { localStorage.setItem('poc_lang', next); } catch (e) {}
-        location.reload();
+        if (typeof window.applyLanguage === 'function') window.applyLanguage();
     });
 
     const PT = window.PocTrace || {};
@@ -91,7 +99,7 @@ $(document).ready(function () {
     }
 
     if (typeof PT.rebuildLineNav === 'function') PT.rebuildLineNav();
-    if (window.PocTracePrefs && !PocTracePrefs.storageOk && typeof PocTracePrefs.href === 'function') {
+    if (window.PocTracePrefs && typeof PocTracePrefs.href === 'function') {
         $('a[href]').each(function () {
             const href = $(this).attr('href');
             const next = PocTracePrefs.href(href);

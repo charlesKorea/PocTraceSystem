@@ -11,8 +11,17 @@
             var themeMode = 'light';
             var skin = 'poc-classic';
             var SKINS = { 'poc-classic': 1, 'arctic-blue': 1, graphite: 1, 'ocean-teal': 1, midnight: 1 };
+            var DENSITY = { comfortable: 1, 'default': 1, compact: 1 };
+            var FONTS = { sm: 1, md: 1, lg: 1 };
+            var MOTION = { full: 1, reduce: 1 };
             var lang = 'ko';
+            var density = 'default';
+            var fontSize = 'md';
+            var motion = 'full';
+            var startPage = 'overview';
             var storageOk = false;
+            var filePage = false;
+            try { filePage = location.protocol === 'file:'; } catch (e) { filePage = false; }
             function systemDark() {
                 try { return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches; }
                 catch (e) { return false; }
@@ -50,21 +59,30 @@
                 themeMode = readStore('poc_theme_mode');
             else if (readStore('poc_theme') === 'dark') themeMode = 'dark';
             theme = resolveTheme(themeMode);
+            if (DENSITY[query.den]) density = query.den;
+            else if (DENSITY[readStore('poc_density')]) density = readStore('poc_density');
+            if (FONTS[query.font]) fontSize = query.font;
+            else if (FONTS[readStore('poc_font')]) fontSize = readStore('poc_font');
+            if (MOTION[query.motion]) motion = query.motion;
+            else if (MOTION[readStore('poc_motion')]) motion = readStore('poc_motion');
+            if (query.start) startPage = query.start;
+            else if (readStore('poc_start')) startPage = readStore('poc_start');
             var admin = false;
             if (query.admin === '0') writeStore('poc_admin', '0');
             else if (query.admin === '1') { writeStore('poc_admin', '1'); admin = true; }
             else admin = readStore('poc_admin') === '1';
-            storageOk = writeStore('poc_lang', lang) && writeStore('poc_theme', theme) && writeStore('poc_theme_id', skin) && writeStore('poc_theme_mode', themeMode);
+            storageOk = writeStore('poc_lang', lang) && writeStore('poc_theme', theme) && writeStore('poc_theme_id', skin) && writeStore('poc_theme_mode', themeMode)
+                && writeStore('poc_density', density) && writeStore('poc_font', fontSize) && writeStore('poc_motion', motion) && writeStore('poc_start', startPage);
             if (storageOk) {
                 try {
-                    if (localStorage.getItem('poc_lang') !== lang || localStorage.getItem('poc_theme') !== theme) storageOk = false;
+                    if (localStorage.getItem('poc_lang') !== lang || localStorage.getItem('poc_theme') !== theme || localStorage.getItem('poc_theme_id') !== skin) storageOk = false;
                 } catch (e) { storageOk = false; }
             }
-            if (storageOk && (query.lang || query.theme || query.skin)) {
+            if (storageOk && !filePage && (query.lang || query.theme || query.skin || query.den || query.font || query.motion || query.start)) {
                 try {
                     var keep = [];
                     Object.keys(query).forEach(function (key) {
-                        if (!key || key === 'lang' || key === 'theme' || key === 'skin') return;
+                        if (!key || key === 'lang' || key === 'theme' || key === 'skin' || key === 'den' || key === 'font' || key === 'motion' || key === 'start') return;
                         keep.push(encodeURIComponent(key) + '=' + encodeURIComponent(query[key] || ''));
                     });
                     var next = location.pathname + (keep.length ? ('?' + keep.join('&')) : '') + (location.hash || '');
@@ -77,14 +95,25 @@
             document.documentElement.setAttribute('data-bs-theme', theme);
             document.documentElement.setAttribute('data-theme-id', skin);
             document.documentElement.setAttribute('data-theme-mode', themeMode);
+            document.documentElement.setAttribute('data-density', density);
+            document.documentElement.setAttribute('data-font', fontSize);
+            document.documentElement.setAttribute('data-motion', motion);
             document.documentElement.style.colorScheme = theme;
             if (admin) document.documentElement.setAttribute('data-admin', '1');
+            function needsHrefFallback() {
+                return !storageOk || filePage;
+            }
             window.PocTracePrefs = {
                 storageOk: storageOk,
+                filePage: filePage,
                 getLang: function () { return lang; },
                 getTheme: function () { return theme; },
                 getSkin: function () { return skin; },
                 getMode: function () { return themeMode; },
+                getDensity: function () { return density; },
+                getFont: function () { return fontSize; },
+                getMotion: function () { return motion; },
+                getStart: function () { return startPage; },
                 setLang: function (next) { if (LANGS[next]) lang = next; },
                 setTheme: function (next) { theme = next === 'dark' ? 'dark' : 'light'; },
                 setSkin: function (next) { if (SKINS[next]) skin = next; },
@@ -92,8 +121,14 @@
                     if (next === 'dark' || next === 'light' || next === 'system') themeMode = next;
                     theme = resolveTheme(themeMode);
                 },
+                setDisplay: function (nextDensity, nextFont, nextMotion, nextStart) {
+                    if (DENSITY[nextDensity]) density = nextDensity;
+                    if (FONTS[nextFont]) fontSize = nextFont;
+                    if (MOTION[nextMotion]) motion = nextMotion;
+                    if (nextStart) startPage = nextStart;
+                },
                 href: function (url) {
-                    if (storageOk || !url) return url;
+                    if (!needsHrefFallback() || !url) return url;
                     if (/^(https?:|mailto:|data:|blob:|javascript:)/i.test(url)) return url;
                     if (/\.(xlsx|xls|csv|json|js)(\?|#|$)/i.test(url)) return url;
                     var hash = '';
@@ -105,23 +140,32 @@
                     var params = [];
                     if (queryAt >= 0) {
                         base.slice(queryAt + 1).split('&').forEach(function (pair) {
-                            if (!pair || pair.indexOf('lang=') === 0 || pair.indexOf('theme=') === 0 || pair.indexOf('skin=') === 0) return;
+                            if (!pair) return;
+                            if (/^(lang|theme|skin|den|font|motion|start)=/.test(pair)) return;
                             params.push(pair);
                         });
                     }
                     params.push('lang=' + encodeURIComponent(lang));
                     params.push('theme=' + encodeURIComponent(themeMode));
                     params.push('skin=' + encodeURIComponent(skin));
+                    params.push('den=' + encodeURIComponent(density));
+                    params.push('font=' + encodeURIComponent(fontSize));
+                    params.push('motion=' + encodeURIComponent(motion));
+                    if (startPage) params.push('start=' + encodeURIComponent(startPage));
                     if (admin) params.push('admin=1');
                     return path + '?' + params.join('&') + hash;
                 },
-                commit: function () {
-                    storageOk = writeStore('poc_lang', lang) && writeStore('poc_theme', theme) && writeStore('poc_theme_id', skin) && writeStore('poc_theme_mode', themeMode);
+                commitSoft: function () {
+                    storageOk = writeStore('poc_lang', lang) && writeStore('poc_theme', theme) && writeStore('poc_theme_id', skin) && writeStore('poc_theme_mode', themeMode)
+                        && writeStore('poc_density', density) && writeStore('poc_font', fontSize) && writeStore('poc_motion', motion) && writeStore('poc_start', startPage);
                     window.PocTracePrefs.storageOk = storageOk;
-                    if (storageOk) { location.reload(); return; }
+                    return storageOk;
+                },
+                commit: function () {
+                    if (window.PocTracePrefs.commitSoft()) return;
                     var path = location.pathname || '';
                     if (!path) path = String(location.href || '').split('#')[0].split('?')[0];
-                    location.href = path + '?lang=' + encodeURIComponent(lang) + '&theme=' + encodeURIComponent(themeMode) + '&skin=' + encodeURIComponent(skin) + (location.hash || '');
+                    location.href = window.PocTracePrefs.href(path + (location.hash || ''));
                 }
             };
         })();
@@ -134,6 +178,7 @@
     <link href="./assets/css/buttons.dataTables.min.css" rel="stylesheet">
     <link href="./assets/css/bootstrap-icons.min.css" rel="stylesheet">
     <link href="./assets/css/style.css" rel="stylesheet">
+    <link href="./assets/css/theme-preview.css" rel="stylesheet">
     <link href="./assets/css/themes/poc-classic.css" rel="stylesheet">
     <link href="./assets/css/themes/arctic-blue.css" rel="stylesheet">
     <link href="./assets/css/themes/graphite.css" rel="stylesheet">
@@ -192,7 +237,7 @@
                     <span class="when-light sr-only" data-i18n="theme_dark">다크</span>
                     <span class="when-dark sr-only" data-i18n="theme_light">라이트</span>
                 </button>
-                <button type="button" id="settings-open" class="icon-btn" aria-haspopup="true" aria-expanded="false" aria-controls="settings-panel" aria-label="settings">
+                <button type="button" id="settings-open" class="icon-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-panel" aria-label="settings">
                     <i class="bi bi-gear" aria-hidden="true"></i>
                 </button>
                 <span class="meta-date" id="meta-date"></span>
@@ -225,12 +270,29 @@
         </footer>
     </div>
 
-    <div id="settings-panel" class="settings-panel" hidden role="dialog" aria-label="settings">
-        <div class="settings-title" data-i18n="settings_title">설정</div>
-        <p class="settings-hint" data-i18n="settings_hint">언어·테마·즐겨찾기는 이 브라우저에만 저장됩니다.</p>
-        <div id="theme-engine" class="theme-engine"></div>
-        <button type="button" id="settings-clear-recent" class="settings-action" data-i18n="settings_clear_recent">최근 사용 지우기</button>
-        <button type="button" id="settings-clear-fav" class="settings-action" data-i18n="settings_clear_fav">즐겨찾기 지우기</button>
+    <div id="settings-panel" class="settings-drawer" hidden>
+        <div class="settings-backdrop" data-settings-cancel></div>
+        <aside class="settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+            <header class="settings-head">
+                <div>
+                    <div class="settings-title" id="settings-title" data-i18n="settings_title">설정</div>
+                    <p class="settings-hint" data-i18n="settings_hint">언어·테마·표시 설정은 이 브라우저에만 저장됩니다.</p>
+                </div>
+                <button type="button" id="settings-close" class="icon-btn" aria-label="close">×</button>
+            </header>
+            <div class="settings-tabs" id="settings-tabs" role="tablist"></div>
+            <div class="settings-body" id="settings-body"></div>
+            <footer class="settings-foot">
+                <button type="button" id="settings-cancel" class="settings-btn" data-i18n="settings_cancel">취소</button>
+                <button type="button" id="settings-apply" class="settings-btn is-primary" data-i18n="settings_apply">적용</button>
+            </footer>
+        </aside>
+    </div>
+    <div id="theme-preview-layer" class="theme-preview-layer" hidden>
+        <div class="theme-preview-dialog" role="dialog" aria-modal="true" aria-label="preview">
+            <button type="button" id="theme-preview-close" class="icon-btn" aria-label="close">×</button>
+            <div id="theme-preview-stage"></div>
+        </div>
     </div>
 
     <div class="cmdk" id="cmdk" hidden>
@@ -266,6 +328,7 @@
 
     <script src="./assets/js/lang.js"></script>
     <script src="./assets/js/poc-theme.js"></script>
+    <script src="./assets/js/poc-settings.js"></script>
     <script src="./assets/js/poc-core.js"></script>
     <script src="./assets/js/poc-charts.js"></script>
     <script src="./assets/js/poc-grid.js"></script>

@@ -18,7 +18,8 @@ window.PocTrace = window.PocTrace || {};
             },
             modes: ['light', 'dark'],
             swatch: { a: '#5b8def', b: '#fff6ec' },
-            colors: { primary: '#5b8def', background: '#fff6ec' }
+            colors: { primary: '#5b8def', background: '#fff6ec' },
+            swatches: { light: ['#5b8def', '#fff6ec', '#7a6ff0', '#ffffff'], dark: ['#5eead4', '#0c0e12', '#9ecbff', '#1c1c1e'] }
         },
         {
             id: 'arctic-blue',
@@ -30,7 +31,8 @@ window.PocTrace = window.PocTrace || {};
             },
             modes: ['light', 'dark'],
             swatch: { a: '#2563EB', b: '#F4F7FB' },
-            colors: { primary: '#2563EB', background: '#F4F7FB' }
+            colors: { primary: '#2563EB', background: '#F4F7FB' },
+            swatches: { light: ['#2563EB', '#F4F7FB', '#0EA5E9', '#ffffff'], dark: ['#60A5FA', '#0B1220', '#38BDF8', '#111827'] }
         },
         {
             id: 'graphite',
@@ -42,7 +44,8 @@ window.PocTrace = window.PocTrace || {};
             },
             modes: ['light', 'dark'],
             swatch: { a: '#334155', b: '#F1F5F9' },
-            colors: { primary: '#334155', background: '#F1F5F9' }
+            colors: { primary: '#334155', background: '#F1F5F9' },
+            swatches: { light: ['#334155', '#F1F5F9', '#64748B', '#ffffff'], dark: ['#CBD5E1', '#0F172A', '#94A3B8', '#1E293B'] }
         },
         {
             id: 'ocean-teal',
@@ -54,7 +57,8 @@ window.PocTrace = window.PocTrace || {};
             },
             modes: ['light', 'dark'],
             swatch: { a: '#0D9488', b: '#F0FDFA' },
-            colors: { primary: '#0D9488', background: '#F0FDFA' }
+            colors: { primary: '#0D9488', background: '#F0FDFA' },
+            swatches: { light: ['#0D9488', '#F0FDFA', '#0891B2', '#ffffff'], dark: ['#2DD4BF', '#042F2E', '#22D3EE', '#134E4A'] }
         },
         {
             id: 'midnight',
@@ -66,7 +70,8 @@ window.PocTrace = window.PocTrace || {};
             },
             modes: ['light', 'dark'],
             swatch: { a: '#818CF8', b: '#0B0B12' },
-            colors: { primary: '#818CF8', background: '#0B0B12' }
+            colors: { primary: '#818CF8', background: '#0B0B12' },
+            swatches: { light: ['#4F46E5', '#F5F3FF', '#818CF8', '#ffffff'], dark: ['#818CF8', '#0B0B12', '#C7D2FE', '#16161F'] }
         }
     ];
 
@@ -189,6 +194,12 @@ window.PocTrace = window.PocTrace || {};
         getSkin: currentSkin,
         getMode: currentMode,
         getResolved: function () { return resolveMode(currentMode()); },
+        preview: function (id, mode) {
+            var skin = SKINS[id] ? id : currentSkin();
+            var next = MODES[mode] ? mode : currentMode();
+            applyDom(skin, next);
+            afterApply();
+        },
         setSkin: function (id) {
             var skin = SKINS[id] ? id : DEFAULT_SKIN;
             var mode = currentMode();
@@ -202,6 +213,9 @@ window.PocTrace = window.PocTrace || {};
             applyDom(skin, next);
             persist(skin, next);
             afterApply();
+        },
+        persistCurrent: function () {
+            persist(currentSkin(), currentMode());
         },
         toggleResolved: function () {
             var resolved = resolveMode(currentMode());
@@ -225,7 +239,8 @@ window.PocTrace = window.PocTrace || {};
             var onChange = function () {
                 if (currentMode() === 'system') {
                     applyDom(currentSkin(), 'system');
-                    persist(currentSkin(), 'system');
+                    if (!(PT.settings && PT.settings.isOpen && PT.settings.isOpen()))
+                        persist(currentSkin(), 'system');
                     afterApply();
                 }
             };

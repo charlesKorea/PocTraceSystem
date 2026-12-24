@@ -26,6 +26,7 @@ namespace PocTrace.Core.Utils
     {
       "tokens.css",
       "style.css",
+      "theme-preview.css",
       "bootstrap.min.css",
       "dataTables.bootstrap5.min.css",
       "buttons.dataTables.min.css",
@@ -36,6 +37,7 @@ namespace PocTrace.Core.Utils
     private static readonly string[] VolatileJs =
     {
       "poc-theme.js",
+      "poc-settings.js",
       "poc-core.js",
       "poc-charts.js",
       "poc-grid.js",
@@ -156,6 +158,7 @@ namespace PocTrace.Core.Utils
       {
         SyncVolatileFiles(Path.Combine(sourceAssets, "css"), Path.Combine(destAssets, "css"), VolatileCss);
         SyncThemeCss(Path.Combine(sourceAssets, "css", "themes"), Path.Combine(destAssets, "css", "themes"));
+        SyncThemeThumbs(Path.Combine(sourceAssets, "img", "themes"), Path.Combine(destAssets, "img", "themes"));
         SyncVolatileFiles(Path.Combine(sourceAssets, "js"), Path.Combine(destAssets, "js"), VolatileJs);
         // fonts (bootstrap-icons)
         string srcFonts = Path.Combine(sourceAssets, "fonts");
@@ -252,6 +255,17 @@ namespace PocTrace.Core.Utils
       Directory.CreateDirectory(dstDir);
       foreach (var src in Directory.GetFiles(srcDir, "*.css"))
         File.Copy(src, Path.Combine(dstDir, Path.GetFileName(src)), true);
+    }
+
+    /// <summary>테마 미리보기 이미지는 이후 배포에서도 덮어쓴다. 폴더가 없으면 만든다.</summary>
+    private static void SyncThemeThumbs(string srcDir, string dstDir)
+    {
+      if (!Directory.Exists(srcDir)) return;
+      Directory.CreateDirectory(dstDir);
+      foreach (var pngFile in Directory.GetFiles(srcDir, "*.png"))
+        File.Copy(pngFile, Path.Combine(dstDir, Path.GetFileName(pngFile)), true);
+      foreach (var webpFile in Directory.GetFiles(srcDir, "*.webp"))
+        File.Copy(webpFile, Path.Combine(dstDir, Path.GetFileName(webpFile)), true);
     }
 
     public void GenerateReport(string dbName, object results, object historyData, int checkRulesCount = 0)

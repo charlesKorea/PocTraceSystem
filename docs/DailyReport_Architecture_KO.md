@@ -1,6 +1,6 @@
 # Daily Report 확장 구조
 
-기준: 2026-12-24. 연결율을 독립 검수 모듈 `connectivity`로 두고, 첫 화면은 통합 Overview다. 연결율 판정, History 수식, H/U Number 주석 처리는 바꾸지 않는다. 화면 테마는 공통 Theme Engine이 맡는다.
+기준: 2026-12-24. 연결율을 독립 검수 모듈 `connectivity`로 두고, 첫 화면은 통합 Overview다. 연결율 판정, History 수식, H/U Number 주석 처리는 바꾸지 않는다. 화면 테마는 공통 Theme Engine이 맡고, 사용자 설정은 Settings Center가 맡는다.
 
 ## 목적
 
@@ -137,13 +137,26 @@ Header → Breadcrumb → Filter Toolbar → KPI → Chart → Detail Grid → F
 Daily Report 전 페이지가 `layout.html`을 쓰므로 새 검수 모듈도 같은 테마를 받는다.
 
 - 기본 테마는 `poc-classic`이다. 현재 라이트·다크 색과 화면을 보존한다.
-- 추가 테마: `arctic-blue`, `graphite`, `ocean-teal`, `midnight`. 설정 패널에서 고른다.
+- 추가 테마: `arctic-blue`, `graphite`, `ocean-teal`, `midnight`. Settings Center에서 고른다.
 - `data-theme`는 해석된 `light`/`dark`다. `data-theme-id`는 테마, `data-theme-mode`는 `light`/`dark`/`system`이다. 예전 `poc_theme=dark`는 다크 모드로 읽는다.
 - 토큰은 `assets/css/tokens.css`, 구조는 `style.css`, 테마별 값은 `assets/css/themes/`다. 외부 폰트·CDN은 쓰지 않는다.
 - 테마를 바꿔도 페이지를 새로고침하지 않는다. 필터, 표 검색, 선택 상태를 유지하고 차트 축·범례·Tooltip·시리즈 색만 다시 맞춘다.
 - 상태 색의 의미(성공·경고·실패)는 테마와 무관하다. Classic이 아닌 테마의 시리즈 색은 토큰 팔레트를 쓴다.
 - 인쇄는 흰 바탕·검은 글자의 기존 Print 시트를 유지한다.
-- Admin 재배포 때 `tokens.css`, `themes/*.css`, `poc-theme.js`를 덮어쓴다.
+- Admin 재배포 때 `tokens.css`, `themes/*.css`, `theme-preview.css`, `poc-theme.js`, `poc-settings.js`를 덮어쓴다.
+
+## Settings Center
+
+모든 Daily Report 화면은 `layout.html`의 설정 아이콘으로 같은 Drawer를 연다. 현재 검수 데이터, 필터, 표 검색은 그대로 둔다.
+
+- 구성: 화면 디자인, 테마, 표시 설정, 언어, 기본 설정 복원.
+- 테마 카드는 같은 합성 Dashboard 미리보기를 쓴다. 미리보기는 테마 CSS 토큰을 `theme-preview.css`로 옮긴 HTML이며, 가능하면 `assets/img/themes/`의 PNG를 쓴다. 샘플에는 운영 데이터와 고객 정보를 넣지 않는다.
+- 카드 클릭은 현재 화면에 임시 적용한다. 적용은 저장하고, 취소·ESC·배경 클릭은 Drawer를 열기 전 설정으로 되돌린다.
+- 사용자 설정: Light/Dark/System, 밀도 Comfortable/Default/Compact, 글자 크기, 기본 시작 화면, 즐겨찾기 검수, 언어, 모션 최소화.
+- 저장은 브라우저 `localStorage`만 쓴다. 공유 폴더에 공용 설정 파일을 두지 않는다.
+- 이 환경의 Edge `file://`에서는 HTML 파일끼리 `localStorage`가 공유됐다. 그래도 `file://` 이동 링크에는 `lang`, `theme`, `skin`, `den`, `font`, `motion`, `start`만 붙인다. 설비 Tag나 검수 결과는 URL에 넣지 않는다. 저장이 막혀도 화면은 기본값으로 연다.
+- 테마·밀도·글자·언어 변경은 보고서 데이터를 다시 읽거나 DataTable을 다시 만들지 않는다. 차트 색만 다시 맞춘다.
+- 테마 카드는 넓은 화면 3열, 중간 2열, 좁은 화면 1열이다. 카드는 키보드로 고를 수 있다.
 
 ## 이번 단계에서 하지 않은 것
 
@@ -151,3 +164,4 @@ Daily Report 전 페이지가 `layout.html`을 쓰므로 새 검수 모듈도 �
 - 새 검수 항목·통계 수식 추가
 - DailyTraceJob 연결율 계산 분리
 - SVDI `file://` 실화면 확인
+- Admin 재배포 후 공유 폴더 Settings Center 확인
