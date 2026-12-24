@@ -1,4 +1,5 @@
 ﻿using PocTrace.Core.Engine.Cache;
+using PocTrace.Core.Infrastructure.Data;
 using PocTrace.Core.Models;
 using PocTrace.Core.Utils;
 using Serilog;
@@ -79,6 +80,7 @@ namespace PocTrace.Core.Engine.Validation
                 string pocNo = result.StartPocNo ?? "";
                 string utilityName = result.StartPocUtilityName ?? "";
                 string subDivision1 = result.StartNodeSubDivision1 ?? "";
+                bool ddw = cache != null && (DdwLine.IsCacheKey(cache.DbName) || DdwLine.IsCacheKey(result.Line));
 
                 // vac는 Main/Sub만 검사한다. exhaust는 시작 설비 Sub1과 관계없이 검사한다.
                 bool exhaustGroup = utGroup.IndexOf("exhaust", StringComparison.OrdinalIgnoreCase) >= 0;
@@ -116,16 +118,28 @@ namespace PocTrace.Core.Engine.Validation
 
                 // 1. 표준 규칙으로 expectedHookup 계산
                 bool isValidExpectedHookup = false;
+                bool vacGroup = utGroup.IndexOf("vac", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (ddw)
+                {
+                    // DDW는 module과 poc no를 대조하지 않는다. 접두만 본다.
+                    if (TraceValidator.TryBuildDdwHookupPrefix(result, vacGroup, out expectedHookup))
+                        isValidExpectedHookup = true;
+                    else
+                    {
+                        expectedHookup = "N/A(No ConnectorTag)";
+                        isValidExpectedHookup = false;
+                    }
+                }
                 //X1
-                if (!string.IsNullOrWhiteSpace(moduleName) && 
-                    (utGroup.IndexOf("vac", StringComparison.OrdinalIgnoreCase) >= 0) &&
+                else if (!string.IsNullOrWhiteSpace(moduleName) && 
+                    vacGroup &&
                          !string.IsNullOrWhiteSpace(processedPocNo))
                 {
                     // [vac 규칙] EQPID_FORE LINE_ModuleName
                     expectedHookup = $"{result.StartEquipmentTag}_FORE LINE_{moduleName}({processedPocNo})";
                     isValidExpectedHookup = true;
                 }
-                else if (utGroup.IndexOf("exhaust", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                else if (exhaustGroup &&
                          !string.IsNullOrWhiteSpace(utilityName) &&
                          !string.IsNullOrWhiteSpace(moduleName) &&
                          !string.IsNullOrWhiteSpace(processedPocNo))
@@ -143,11 +157,13 @@ namespace PocTrace.Core.Engine.Validation
                 }
 
                 // 2. 수동으로 입력된 Connector Tag(startPoc.Tag)가 표준 규칙과 일치하는지 확인
-                if (!string.IsNullOrWhiteSpace(manualTag))
+                if (!string.IsNullOrWhiteSpace(manualTag) && isValidExpectedHookup)
                 {
                     // 표준 규칙과 비교 (대소문자 무시, 시작 부분만 비교)
-                    bool isMatch = manualTag.Equals(expectedHookup, StringComparison.OrdinalIgnoreCase) ||
-                                   manualTag.StartsWith(expectedHookup, StringComparison.OrdinalIgnoreCase);
+                    bool isMatch = ddw
+                        ? TraceValidator.DdwHookupMatchesPrefix(manualTag, expectedHookup)
+                        : (manualTag.Equals(expectedHookup, StringComparison.OrdinalIgnoreCase) ||
+                           manualTag.StartsWith(expectedHookup, StringComparison.OrdinalIgnoreCase));
 
                     if (!isMatch)
                     {
@@ -155,7 +171,7 @@ namespace PocTrace.Core.Engine.Validation
                         hasConnectorTagError = true;
                         // 표준 규칙을 우선 사용하므로 expectedHookup은 표준 규칙 유지
                     }
-                    else
+                    else if (!ddw)
                     {
                         // 일치하면 수동 태그 사용 (표준 규칙이므로)
                         expectedHookup = manualTag;
@@ -225,8 +241,11 @@ namespace PocTrace.Core.Engine.Validation
                         }
                         else
                         {
-                            if (!currentHookup.Equals(expectedHookup, StringComparison.OrdinalIgnoreCase) &&
-                                !currentHookup.StartsWith(expectedHookup, StringComparison.OrdinalIgnoreCase))
+                            bool hookupMatch = ddw
+                                ? TraceValidator.DdwHookupMatchesPrefix(currentHookup, expectedHookup)
+                                : (currentHookup.Equals(expectedHookup, StringComparison.OrdinalIgnoreCase) ||
+                                   currentHookup.StartsWith(expectedHookup, StringComparison.OrdinalIgnoreCase));
+                            if (!hookupMatch)
                             {
                                 status = "MISMATCH";
                             }

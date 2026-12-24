@@ -106,57 +106,41 @@ namespace PocTrace.Core.Engine.Validation
         }
 
         /// <summary>
-        /// DDW만. 진공·배기 UT Group의 표준 Hookup 양식을 Feedback에 넣고,
-        /// 미입력이면 Issue Type = 훅업넘버 미입력.
+        /// DDW만. module과 poc no는 설계사가 임의 기입하므로 접두만 대조한다.
+        /// 공백은 훅업넘버 미입력, 접두가 다르면 훅업넘버 불일치,
+        /// 한 배관 안의 번호가 다르면 동일배관 훅업넘버상이.
         /// </summary>
-        private void ApplyDdwHookupIssue(IGraphCache cache, TraceResult result, PocData startPoc)
+        public void ApplyDdwHookupIssue(IGraphCache cache, TraceResult result, PocData startPoc)
         {
             if (result == null || cache == null)
                 return;
-            if (!DdwLine.IsCacheKey(cache.DbName) && !DdwLine.IsCacheKey(result.Line))
+            if (!IsDdwHookupInspectTarget(cache, result, startPoc))
                 return;
-            string utGroup = result.StartPocUtilityGroup
-                ?? (startPoc == null ? "" : startPoc.UtilityGroupName)
-                ?? "";
+
+            string utGroup = HookupUtilityGroup(result, startPoc);
             bool vac = utGroup.IndexOf("vac", StringComparison.OrdinalIgnoreCase) >= 0;
-            bool exhaust = utGroup.IndexOf("exhaust", StringComparison.OrdinalIgnoreCase) >= 0;
-            if (!vac && !exhaust)
-                return;
-
-            // exhaust는 시작 설비 Sub1과 관계없이 검사한다. vac만 Main/Sub로 제한한다.
-            string sub1 = result.StartNodeSubDivision1 ?? "";
-            if (!exhaust && !util.IsStringContains(sub1, "MAIN") && !util.IsStringContains(sub1, "SUB"))
-                return;
-
-            string expected;
-            if (!TryBuildHookupExpected(result, vac, out expected) || string.IsNullOrWhiteSpace(expected))
+            string prefix;
+            if (!TryBuildDdwHookupPrefix(result, vac, out prefix) || string.IsNullOrWhiteSpace(prefix))
                 return;
 
             bool sawTarget = false;
             bool anyMissing = false;
-            bool anyMismatch = false;
+            var filled = new List<string>();
             if (result.Steps != null)
             {
                 for (int i = 0; i < result.Steps.Count; i++)
                 {
                     var step = result.Steps[i];
-                    if (step == null || string.IsNullOrEmpty(step.NodeType))
-                        continue;
-                    bool isPipe = step.NodeType.IndexOf("Pipe", StringComparison.OrdinalIgnoreCase) >= 0;
-                    bool isFit = step.NodeType.Equals("Fitting", StringComparison.OrdinalIgnoreCase)
-                        || step.NodeType.Equals("Damper", StringComparison.OrdinalIgnoreCase);
-                    if (!isPipe && !isFit)
+                    if (!IsHookupStep(step))
                         continue;
                     sawTarget = true;
-                    string cur = step.HookupNumber ?? "";
+                    string cur = (step.HookupNumber ?? "").Trim();
                     if (string.IsNullOrWhiteSpace(cur))
                     {
                         anyMissing = true;
                         continue;
                     }
-                    if (!cur.Equals(expected, StringComparison.OrdinalIgnoreCase)
-                        && !cur.StartsWith(expected, StringComparison.OrdinalIgnoreCase))
-                        anyMismatch = true;
+                    AddDistinctHookup(filled, cur);
                 }
             }
 
@@ -169,62 +153,200 @@ namespace PocTrace.Core.Engine.Validation
                     var dp = cache.GetDynamicProperties(startPoc.InstanceId)
                         ?? cache.GetDynamicProperties(startPoc.PointID);
                     if (dp != null)
-                        startHu = dp.HookupNumber ?? "";
+                        startHu = (dp.HookupNumber ?? "").Trim();
                 }
                 if (string.IsNullOrWhiteSpace(startHu))
-                    SetInvalidPOC(result, "훅업넘버 미입력", expected);
+                    SetInvalidPOC(result, "훅업넘버 미입력", prefix);
+                else if (!DdwHookupMatchesPrefix(startHu, prefix))
+                    SetInvalidPOC(result, "훅업넘버 불일치", prefix);
                 return;
             }
 
             if (anyMissing)
-                SetInvalidPOC(result, "훅업넘버 미입력", expected);
-            else if (anyMismatch)
-                SetInvalidPOC(result, "훅업넘버 불일치", expected);
+                SetInvalidPOC(result, "훅업넘버 미입력", prefix);
+
+            if (filled.Count > 1)
+            {
+                SetInvalidPOC(result, "동일배관 훅업넘버상이", string.Join(" , ", filled.ToArray()));
+                return;
+            }
+
+            if (filled.Count == 1 && !DdwHookupMatchesPrefix(filled[0], prefix))
+                SetInvalidPOC(result, "훅업넘버 불일치", prefix);
         }
 
-        private static bool TryBuildHookupExpected(TraceResult result, bool vac, out string expected)
+        /// <summary>
+        /// 같은 설비 id의 여러 POC에서 나간 훅업배관이, poc no를 포함한 같은 훅업넘버를 쓰면
+        /// Issue Type = 훅업넘버 중복.
+        /// </summary>
+        public void ApplyDdwHookupDuplicates(IGraphCache cache, IList<TraceResult> results)
         {
-            expected = "";
-            if (result == null)
-                return false;
-            string moduleName = result.StartPocModuleName ?? "";
-            if (string.IsNullOrWhiteSpace(moduleName))
-                moduleName = "MAIN";
-            string pocNo = result.StartPocNo ?? "";
-            string processedPocNo = "";
-            if (!string.IsNullOrWhiteSpace(pocNo))
+            if (cache == null || results == null || results.Count == 0)
+                return;
+            if (!DdwLine.IsCacheKey(cache.DbName))
+                return;
+
+            var byEquip = new Dictionary<Guid, List<TraceResult>>();
+            for (int i = 0; i < results.Count; i++)
             {
-                int underscoreIndex = pocNo.LastIndexOf('_');
-                if (underscoreIndex >= 0 && underscoreIndex < pocNo.Length - 1)
+                var result = results[i];
+                if (result == null || !result.IsValidationTarget)
+                    continue;
+                if (!IsDdwHookupInspectTarget(cache, result, null))
+                    continue;
+                List<TraceResult> group;
+                if (!byEquip.TryGetValue(result.StartNodeGUID, out group))
                 {
-                    string after = pocNo.Substring(underscoreIndex + 1);
-                    processedPocNo = after.Length >= 2 ? after.Substring(0, 2) : after.PadLeft(2, '0');
+                    group = new List<TraceResult>();
+                    byEquip[result.StartNodeGUID] = group;
                 }
-                else
+                group.Add(result);
+            }
+
+            foreach (var pair in byEquip)
+            {
+                var group = pair.Value;
+                var pocsByHookup = new Dictionary<string, HashSet<Guid>>(StringComparer.OrdinalIgnoreCase);
+                var hookupsByResult = new Dictionary<TraceResult, List<string>>();
+                for (int i = 0; i < group.Count; i++)
                 {
-                    // DDW ConnectionOrder 등 숫자만 있는 경우 2자리로.
-                    string digits = pocNo.Trim();
-                    processedPocNo = digits.Length >= 2
-                        ? digits.Substring(digits.Length - 2, 2)
-                        : digits.PadLeft(2, '0');
+                    var result = group[i];
+                    var hooks = CollectPathHookups(result);
+                    hookupsByResult[result] = hooks;
+                    for (int h = 0; h < hooks.Count; h++)
+                    {
+                        HashSet<Guid> pocs;
+                        if (!pocsByHookup.TryGetValue(hooks[h], out pocs))
+                        {
+                            pocs = new HashSet<Guid>();
+                            pocsByHookup[hooks[h]] = pocs;
+                        }
+                        pocs.Add(result.StartPocId);
+                    }
+                }
+
+                for (int i = 0; i < group.Count; i++)
+                {
+                    var result = group[i];
+                    var hooks = hookupsByResult[result];
+                    var dups = new List<string>();
+                    for (int h = 0; h < hooks.Count; h++)
+                    {
+                        HashSet<Guid> pocs;
+                        if (pocsByHookup.TryGetValue(hooks[h], out pocs) && pocs.Count > 1)
+                            AddDistinctHookup(dups, hooks[h]);
+                    }
+                    if (dups.Count == 0)
+                        continue;
+                    SetInvalidPOC(result, "훅업넘버 중복", string.Join(" , ", dups.ToArray()));
+                    result.FailCount = result.IssueList == null ? 0 : result.IssueList.Count;
                 }
             }
-            if (string.IsNullOrWhiteSpace(processedPocNo))
+        }
+
+        private bool IsDdwHookupInspectTarget(IGraphCache cache, TraceResult result, PocData startPoc)
+        {
+            if (result == null || cache == null)
+                return false;
+            if (!DdwLine.IsCacheKey(cache.DbName) && !DdwLine.IsCacheKey(result.Line))
+                return false;
+            string utGroup = HookupUtilityGroup(result, startPoc);
+            bool vac = utGroup.IndexOf("vac", StringComparison.OrdinalIgnoreCase) >= 0;
+            bool exhaust = utGroup.IndexOf("exhaust", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (!vac && !exhaust)
+                return false;
+            // exhaust는 시작 설비 Sub1과 관계없이 검사한다. vac만 Main/Sub로 제한한다.
+            string sub1 = result.StartNodeSubDivision1 ?? "";
+            if (!exhaust && !util.IsStringContains(sub1, "MAIN") && !util.IsStringContains(sub1, "SUB"))
+                return false;
+            return true;
+        }
+
+        private static string HookupUtilityGroup(TraceResult result, PocData startPoc)
+        {
+            if (result != null && !string.IsNullOrWhiteSpace(result.StartPocUtilityGroup))
+                return result.StartPocUtilityGroup;
+            if (startPoc != null)
+                return startPoc.UtilityGroupName ?? "";
+            return "";
+        }
+
+        /// <summary>
+        /// DDW 훅업 접두. module(빈 값이면 MAIN)과 poc no는 넣지 않는다.
+        /// vac: tag_FORE LINE. exhaust: tag_EXHAUST_utility_sub1.
+        /// </summary>
+        public static bool TryBuildDdwHookupPrefix(TraceResult result, bool vac, out string prefix)
+        {
+            prefix = "";
+            if (result == null)
                 return false;
             string tag = result.StartEquipmentTag ?? "";
             if (string.IsNullOrWhiteSpace(tag))
                 return false;
             if (vac)
             {
-                expected = tag + "_FORE LINE_" + moduleName + "(" + processedPocNo + ")";
+                prefix = tag + "_FORE LINE";
                 return true;
             }
             string utilityName = result.StartPocUtilityName ?? "";
-            string subDivision1 = result.StartNodeSubDivision1 ?? "";
             if (string.IsNullOrWhiteSpace(utilityName))
                 return false;
-            expected = tag + "_EXHAUST_" + utilityName + "_" + subDivision1 + "_" + moduleName + "(" + processedPocNo + ")";
+            string subDivision1 = result.StartNodeSubDivision1 ?? "";
+            prefix = tag + "_EXHAUST_" + utilityName + "_" + subDivision1;
             return true;
+        }
+
+        public static bool DdwHookupMatchesPrefix(string current, string prefix)
+        {
+            if (string.IsNullOrWhiteSpace(current) || string.IsNullOrWhiteSpace(prefix))
+                return false;
+            string cur = current.Trim();
+            string head = prefix.Trim();
+            if (cur.Equals(head, StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (!cur.StartsWith(head, StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (cur.Length == head.Length)
+                return true;
+            char next = cur[head.Length];
+            return next == '_' || next == '(';
+        }
+
+        private static bool IsHookupStep(TraceStep step)
+        {
+            if (step == null || string.IsNullOrEmpty(step.NodeType))
+                return false;
+            bool isPipe = step.NodeType.IndexOf("Pipe", StringComparison.OrdinalIgnoreCase) >= 0;
+            bool isFit = step.NodeType.Equals("Fitting", StringComparison.OrdinalIgnoreCase)
+                || step.NodeType.Equals("Damper", StringComparison.OrdinalIgnoreCase);
+            return isPipe || isFit;
+        }
+
+        private static void AddDistinctHookup(List<string> list, string hookup)
+        {
+            if (list == null || string.IsNullOrWhiteSpace(hookup))
+                return;
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (string.Equals(list[i], hookup, StringComparison.OrdinalIgnoreCase))
+                    return;
+            }
+            list.Add(hookup);
+        }
+
+        private static List<string> CollectPathHookups(TraceResult result)
+        {
+            var hooks = new List<string>();
+            if (result == null || result.Steps == null)
+                return hooks;
+            for (int i = 0; i < result.Steps.Count; i++)
+            {
+                var step = result.Steps[i];
+                if (!IsHookupStep(step))
+                    continue;
+                AddDistinctHookup(hooks, (step.HookupNumber ?? "").Trim());
+            }
+            return hooks;
         }
 
 

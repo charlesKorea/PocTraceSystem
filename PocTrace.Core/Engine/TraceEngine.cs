@@ -157,6 +157,9 @@ namespace PocTrace.Core.Engine
           }
         }
 
+        // 같은 설비의 POC를 모두 추적한 뒤, poc no를 포함한 훅업넘버 중복을 본다.
+        _validator.ApplyDdwHookupDuplicates(_cache, allResults);
+
         return allResults;
     }
 

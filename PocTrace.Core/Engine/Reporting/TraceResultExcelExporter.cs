@@ -11,6 +11,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Text;
 
 namespace PocTrace.Core.Engine.Reporting
 {
@@ -362,6 +363,7 @@ namespace PocTrace.Core.Engine.Reporting
 
             ApplyColumnWidths(ws);
             ApplyNumberFormats(ws, lastRow);
+            ApplyIssueWrap(ws, lastRow);
             ws.View.FreezePanes(2, 1);
         }
 
@@ -395,8 +397,8 @@ namespace PocTrace.Core.Engine.Reporting
             {
                 r.CheckResult ?? string.Empty,
                 r.FailCount,
-                r.IssueType ?? string.Empty,
-                r.feedback ?? string.Empty,
+                FormatIssueTypeForExcel(r),
+                FormatFeedbackForExcel(r),
                 r.IssueBelongTo ?? string.Empty,
                 r.StartNodeName ?? string.Empty,
                 r.StartNodeSubDivision1 ?? string.Empty,
@@ -487,6 +489,57 @@ namespace PocTrace.Core.Engine.Reporting
         {
             for (int i = 0; i < ColumnWidths.Length && i < DetailHeaders.Length; i++)
                 ws.Column(i + 1).Width = ColumnWidths[i];
+        }
+
+        /// <summary>
+        /// Poc 시트 C·D. 이슈가 2개 이상이면 쉼표 뒤에서 줄을 바꾼다.
+        /// 예: a, b → a, 다음 줄 b. 화면·IssueType 속성은 기존 한 줄 연결을 유지한다.
+        /// </summary>
+        public static string FormatIssueTypeForExcel(TraceResult r)
+        {
+            if (r == null || r.IssueList == null || r.IssueList.Count == 0)
+                return string.Empty;
+            return JoinExcelIssueLines(r.IssueList);
+        }
+
+        public static string FormatFeedbackForExcel(TraceResult r)
+        {
+            if (r == null)
+                return string.Empty;
+            string feedback = r.feedback ?? string.Empty;
+            if (r.IssueList == null || r.IssueList.Count < 2 || string.IsNullOrEmpty(feedback))
+                return feedback;
+            string[] parts = feedback.Split(new[] { " , " }, StringSplitOptions.None);
+            if (parts.Length < 2)
+                return feedback;
+            return JoinExcelIssueLines(parts);
+        }
+
+        private static string JoinExcelIssueLines(IList<string> parts)
+        {
+            if (parts == null || parts.Count == 0)
+                return string.Empty;
+            if (parts.Count == 1)
+                return parts[0] ?? string.Empty;
+            var sb = new StringBuilder();
+            for (int i = 0; i < parts.Count; i++)
+            {
+                if (i > 0)
+                    sb.Append(",\n");
+                sb.Append(parts[i] ?? string.Empty);
+            }
+            return sb.ToString();
+        }
+
+        private static void ApplyIssueWrap(ExcelWorksheet ws, int lastRow)
+        {
+            if (ws == null || lastRow < 2)
+                return;
+            using (var issueCells = ws.Cells[2, 3, lastRow, 4])
+            {
+                issueCells.Style.WrapText = true;
+                issueCells.Style.VerticalAlignment = ExcelVerticalAlignment.Top;
+            }
         }
 
         private static void ApplyNumberFormats(ExcelWorksheet ws, int lastRow)
