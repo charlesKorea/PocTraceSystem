@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using PocTrace.Core.Engine.Validation;
 using PocTrace.Core.Models;
 using PocTrace.Core.Utils;
 
@@ -35,29 +36,63 @@ namespace PocTrace.Core.Engine.Validation.Rules
 
       if (MainLineTraceHelper.IsMainLineTofChaseResult(r, startPoc))
       {
-        if (!_util.IsEmptyValue(r.StartEquipmentTag) && !_util.IsEmptyValue(r.TargetNodeTag) &&
-            EquipmentTagMatcher.AreMismatched(r.StartEquipmentTag, r.TargetNodeTag))
+        string mainLineSizeFeedback;
+        bool mainLineSizeMismatch = TakeoffDamperSizeCheck.TryMismatch(context.Cache, r, out mainLineSizeFeedback);
+        bool mainLineTagMismatch = !_util.IsEmptyValue(r.StartEquipmentTag) && !_util.IsEmptyValue(r.TargetNodeTag) &&
+            EquipmentTagMatcher.AreMismatched(r.StartEquipmentTag, r.TargetNodeTag);
+        if (mainLineTagMismatch || mainLineSizeMismatch)
         {
           issueTitle = " 연결정보 상이 ";
-          feedback = $" [EQP/MainLine] T.Tag:{r.TargetNodeTag} != S.Tag:{r.StartEquipmentTag} (S.UT:{startPoc?.UtilityName}) ";
+          if (mainLineTagMismatch && mainLineSizeMismatch)
+            feedback = $" [EQP/MainLine] T.Tag:{r.TargetNodeTag} != S.Tag:{r.StartEquipmentTag} (S.UT:{startPoc?.UtilityName}) ," + mainLineSizeFeedback;
+          else if (mainLineTagMismatch)
+            feedback = $" [EQP/MainLine] T.Tag:{r.TargetNodeTag} != S.Tag:{r.StartEquipmentTag} (S.UT:{startPoc?.UtilityName}) ";
+          else
+            feedback = mainLineSizeFeedback;
           return true;
         }
       }
 
       if (string.Equals(r.STATUS, "TOF"))
       {
-        if (ConnectionMissingRule.IsBlankDamperTag(r.TargetNodeTag))
+        string sizeFeedback;
+        bool sizeMismatch = TakeoffDamperSizeCheck.TryMismatch(context.Cache, r, out sizeFeedback);
+        bool tagBlank = ConnectionMissingRule.IsBlankDamperTag(r.TargetNodeTag);
+        bool tagMismatch = !tagBlank
+            && !_util.IsEmptyValue(r.StartEquipmentTag) && !_util.IsEmptyValue(r.TargetNodeTag)
+            && EquipmentTagMatcher.AreMismatched(r.StartEquipmentTag, r.TargetNodeTag);
+
+        if (!tagMismatch && !sizeMismatch)
           return false;
-        if (!_util.IsEmptyValue(r.StartEquipmentTag) && !_util.IsEmptyValue(r.TargetNodeTag) &&
-            EquipmentTagMatcher.AreMismatched(r.StartEquipmentTag, r.TargetNodeTag))
+
+        issueTitle = " 연결정보 상이 ";
+        if (tagMismatch && sizeMismatch)
         {
-          issueTitle = " 연결정보 상이 ";
+          string tagPart = _util.IsStringContains(startPoc?.UtilityGroupName, "WATER")
+              ? $" [{r.STATUS}] {startPoc.UtilityGroupName} Takeoff"
+              : $" [{r.STATUS}] T.Tag:{r.TargetNodeTag} != S.Tag:{r.StartEquipmentTag} ";
+          feedback = tagPart + " ," + sizeFeedback;
+        }
+        else if (tagMismatch)
+        {
           feedback = _util.IsStringContains(startPoc?.UtilityGroupName, "WATER")
               ? $" [{r.STATUS}] {startPoc.UtilityGroupName} Takeoff"
               : $" [{r.STATUS}] T.Tag:{r.TargetNodeTag} != S.Tag:{r.StartEquipmentTag} ";
-          return true;
         }
-        return false;
+        else
+        {
+          feedback = sizeFeedback;
+        }
+        return true;
+      }
+
+      string chaseSizeFeedback;
+      if (TakeoffDamperSizeCheck.TryMismatch(context.Cache, r, out chaseSizeFeedback)
+          && ResultHasTakeoffStep(r))
+      {
+        issueTitle = " 연결정보 상이 ";
+        feedback = chaseSizeFeedback;
+        return true;
       }
 
       if (string.Equals(r.STATUS, "NOZ"))
@@ -166,6 +201,19 @@ namespace PocTrace.Core.Engine.Validation.Rules
         return true;
       }
 
+      return false;
+    }
+
+    private static bool ResultHasTakeoffStep(TraceResult r)
+    {
+      if (r == null || r.Steps == null)
+        return false;
+      for (int i = 0; i < r.Steps.Count; i++)
+      {
+        var step = r.Steps[i];
+        if (step != null && string.Equals(step.NodeType, "Takeoff", StringComparison.OrdinalIgnoreCase))
+          return true;
+      }
       return false;
     }
 

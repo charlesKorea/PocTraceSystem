@@ -21,6 +21,11 @@ namespace PocTrace.Core.Models
         /// DDW에서 날배관 쪽 진입 시 스텁 TOF로 끝내지 않고 이어서 걸을 때 쓴다.
         /// </summary>
         public Guid[] OrdinaryPipeIds { get; set; }
+        /// <summary>
+        /// Takeoff 구경 mm. S5D는 TakeoffLog.diameter(m)×1000을 반올림.
+        /// DDW는 PIPE_TYPE=17301768의 diameter1. 캐시 v19+. v18 이하는 0.
+        /// </summary>
+        public double Size { get; set; }
 
         public TakeoffData() { }
     }

@@ -721,6 +721,8 @@ namespace PocTrace.Core.Infrastructure.Repositories
                     item.PocId = new Guid(r.ReadBytes(16));
                     item.DuctPipeId = new Guid(r.ReadBytes(16));
                 }
+                if (cacheVersion >= 19)
+                    item.Size = r.ReadDouble();
                 list.Add(item);
             }
             return list;
@@ -822,6 +824,7 @@ namespace PocTrace.Core.Infrastructure.Repositories
                 w.Write(item.ConnectionTag ?? "");
                 w.Write(item.PocId.ToByteArray());
                 w.Write(item.DuctPipeId.ToByteArray());
+                w.Write(item.Size);
             }
         }
 

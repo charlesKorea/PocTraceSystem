@@ -223,11 +223,14 @@ namespace PocTrace.Core.Infrastructure.Data
             }
 
             int takeoffReady = 0;
+            int takeoffSized = 0;
             for (int i = 0; i < takeoffs.Count; i++)
             {
                 var takeoff = takeoffs[i];
                 if (takeoff == null)
                     continue;
+                if (takeoff.Size > 0)
+                    takeoffSized++;
                 if (takeoff.PipeId != Guid.Empty)
                     takeoffReady++;
                 else if (gapListed < GapCap)
@@ -263,6 +266,8 @@ namespace PocTrace.Core.Infrastructure.Data
             report.Fills.Add(Rate("배관 연결끝점", pipesWithEdge, pipes.Count, pipeLevel, pipes.Count == 0 ? "배관 행이 없습니다." : "유효 끝점이 1개 이상인 배관"));
             string tofLevel = takeoffs.Count == 0 ? "정보" : (takeoffReady == takeoffs.Count ? "통과" : "주의");
             report.Fills.Add(Rate("Takeoff PipeId", takeoffReady, takeoffs.Count, tofLevel, "PIPE_TYPE=17301768 continuation"));
+            string sizeLevel = takeoffs.Count == 0 ? "정보" : (takeoffSized == takeoffs.Count ? "통과" : "주의");
+            report.Fills.Add(Rate("Takeoff Size", takeoffSized, takeoffs.Count, sizeLevel, "v19 Size mm. S5D diameter(m), DDW 17301768 diameter1"));
             report.Fills.Add(CountRow("dangling", dangling, dangling > 0 ? "간선은 생략하고 로드는 계속합니다." : "dangling 없음"));
             report.Fills[report.Fills.Count - 1].Level = dangling > 0 ? "주의" : "통과";
             int unknown = diag != null ? diag.UnknownVocabulary : 0;

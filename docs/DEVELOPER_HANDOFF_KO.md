@@ -29,11 +29,12 @@ S5D SQL ─ S5dGraphQueryProvider ─┐
 DDW SQL ─ DdwGraphQueryProvider ─┼─ Admin ─ BinaryCacheRepository
                                   ▼
 GraphCache_{db}/current.txt → generation/
-  manifest.bin (PTCH, v18)
+  manifest.bin (PTCH, v19)
   nodes.bin | pocs.bin | pipes.bin | takeoffs.bin | dynprops.bin
   BimGroupCache / TemplateEqpCache sidecar
   GraphCache v16: spaces.bin (TB_SPACE)
   GraphCache v18: utcompat.bin (TB_UTILITY_COMPATIBLE)
+  GraphCache v19: takeoffs.Size mm
                                   │ 읽기 전용
                                   ▼
 GraphLoaderRepository → GraphCacheManager
@@ -47,7 +48,7 @@ GraphLoaderRepository → GraphCacheManager
 - `SchemaKind`는 S5d/TbStar/WebDdw 중 하나이며 실패 시 **자동 전환하지 않는다**.
 - DDW 캐시 키는 `x2_m`이며 S5D 캐시 폴더와 섞지 않는다.
 - Admin만 공유 GraphCache를 쓰고 나머지 프로그램은 읽기만 한다.
-- 현재 캐시 CurrentVersion은 **18**이다 (v17 + `utcompat.bin` UT 호환 쌍).
+- 현재 캐시 CurrentVersion은 **19**이다 (v18 + takeoff `Size` mm).
 - DDW/Spare 요약: `docs/DDW_OVERVIEW_KO.md`, `docs/SPARE_NOZZLE_KO.md`.
 - Pipe Trace Web: EQPID↔건설코드 조회 선택. 콤비는 부속 POC를 부모에 합쳐 Trace.
 - `TB_UTILITY_COMPATIBLE` (`Utility_id_a`↔`b`) → 이름 쌍 캐시 → Matching·Pipe UT 상이 동의어.
@@ -61,7 +62,7 @@ GraphLoaderRepository → GraphCacheManager
 | Node | ObjectInstanceLog, ObjectLog, SubdivisionLog | InstanceID → NodeInfo.InstanceId |
 | POC | ConnectionPointInstanceLog, ConnectionPointLog, UtilityLog | InstanceID, OwnerID, Outlet; PocID → PointID |
 | Pipe | PipeLog | PipeID; Outlet1~3 → PipeEndpoint 3개 슬롯 |
-| Takeoff | TakeoffLog | TakeoffID, PipeID |
+| Takeoff | TakeoffLog | TakeoffID, PipeID, diameter(m)→Size mm (v19) |
 | Dynamic Property | W5D_DYNAMICPROPERTIESINSTANCELOG_{db} | OWNERID → PointID; HookupNumber/PocNo/ConnectorUse |
 
 ### DDW / TbStar
@@ -155,7 +156,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 - SpatialCache 설계만 완료; S5D 캐시에 정확 AABB용 좌표 부족.
 - Pipe-owner POC 제거·dynprops dedup은 Trace/철거/노즐 **동등성 검증 전 적용 금지**.
 - DDW 전체 설비 일배치, Water/MainLine, Takeoff, 남은 SVDI 조회.
-- **Takeoff size ↔ Damper POC size**: 현재 캐시에 Takeoff size가 없어 연결정보상이로 넣지 않음. Damper POC `Size`는 `pocs.bin`에 있다. S5D Takeoff는 Tag/PipeId만, DDW `17301768` `diameter1`은 `pipes.bin`에서 빠진다. 상세 `docs/PocTrace_Special_Trace_Rules_KO.md` §7. 캐시 재생성·버전 상향 후에만 검수 가능.
+- **Takeoff size ↔ Damper POC size (v19)**: S5D `TakeoffLog.diameter`(m)→mm, DDW `17301768` `diameter1`을 `takeoffs.bin` Size에 둔다. TOF에서 연결 Damper POC Size와 다르면 연결정보상이. Admin 캐시 재생성 필수. 구 캐시 Size=0은 건너뜀. v19 `takeoffs.bin` 끝에 Size가 붙으므로 Core.dll·UI·Web·철거·노즐을 같은 빌드로 올린다. **SVDI 재캐시·실연결 Damper POC 미검증.**
 - 캐시 v16 문자열 사전·presence bit·3슬롯 압축 미구현.
 - **Spare / GraphCache v16**: 코드 반영. **SVDI에서 Admin DDW Cache(v16) 재생성·Hitmap/Matching 스모크 미검증**. 혁신 4·5·6 미완. `NozzleStartResolver` 금지.
 - **Admin S5D full sync 시간 초과**: POC 행마다 돌던 `W5D_NOZZLEDATA` 상관 서브쿼리를 `GetSelectNozzleBdi` 1회 조회로 바꿨다. S5D 조회 `CommandTimeout=0`, 실패 로그에 단계 이름. **SVDI에서 full sync·Cache Only 재실행과 Matching BDI 미검증.**
@@ -197,6 +198,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 | BIM Group sidecar | v3 `members.bin`. Excel `BIM Group` 시트가 추적 객체와 그룹 멤버를 대조한다. Admin 재저장 필요. |
 | DDW TOF Tag | Takeoff POC의 `TB_POCINSTANCES.tag` 열을 캐시 tags map에 보강. 속성만 보면 Damper[] 공백·연결정보누락. |
 | DDW TOF 판정 | PocId=damper/duct 쪽만. 훅업 배관 쪽 ByPoc 금지. 날배관→17301768 스텁은 반대쪽 일반 배관으로 통과. |
+| Takeoff Size v19 | S5D `TakeoffLog.diameter`(m)×1000 반올림 mm. DDW Takeoff 배관 `diameter1`. Damper POC Size와 다르면 연결정보상이. Admin 재캐시. |
 | assets | three/leaflet 바이너리 Git 생략. `docs/ASSETS_OFFLINE_KO.md`. |
 | 미배치 0/0 | `EquipmentSummaryBuilder`에서 미배치·미설계는 설비/POC 수량 0. |
 | 미배치 원인 | `TraceEngine.LogPlacementMiss` → jHookLog. `model_type=50594049`+`sub1=environment`는 Fitting으로 잘못 분류되던 문제 → Classify 순서 수정. 이후 `IsRealEquipment`가 Sub1 `1-`~`7-`만 보게 바뀌어 environment 설비가 다시 미배치가 됐다. DDW는 `Type=Equipment`와 설비 ModelType을 다시 인정한다. |

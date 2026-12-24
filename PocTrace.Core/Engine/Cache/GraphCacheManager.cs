@@ -28,6 +28,8 @@ namespace PocTrace.Core.Engine.Cache
         private Dictionary<Guid, PipeData> _pipes;
         private Dictionary<Guid, TakeoffData> _takeoffs;
         private Dictionary<Guid, TakeoffData> _takeoffsByPoc;
+        private Dictionary<Guid, PocData> _damperPocById;
+        private Dictionary<Guid, List<PocData>> _damperPocsByOutlet;
         private Dictionary<Guid, Guid> _outletToPipeId;
         private Dictionary<Guid, DynamicPropertiesData> _dynamicProperties;
         private List<SpaceZone> _spaces = new List<SpaceZone>();
@@ -209,6 +211,7 @@ namespace PocTrace.Core.Engine.Cache
                 }
 
                 Log.Information("   -> POCs Loaded: {Count:N0}. PocGroups(Owners): {Groups:N0}", _pocs.Count, _pocsByOwner.Count);
+                BuildDamperPocIndex(pocList);
             }
             catch (Exception ex)
             {
@@ -318,6 +321,8 @@ namespace PocTrace.Core.Engine.Cache
             _pipes = null;
             _takeoffs = null;
             _takeoffsByPoc = null;
+            _damperPocById = null;
+            _damperPocsByOutlet = null;
             _outletToPipeId = null;
             _dynamicProperties = null;
             _spaces = new List<SpaceZone>();
@@ -479,6 +484,86 @@ namespace PocTrace.Core.Engine.Cache
 
             pipeId = Guid.Empty;
             return false;
+        }
+
+        public bool TryGetConnectedDamperPoc(TakeoffData takeoff, out PocData damperPoc)
+        {
+            damperPoc = null;
+            if (takeoff == null)
+                return false;
+
+            if (takeoff.PipeId != Guid.Empty && TryDamperPocOnPipe(takeoff.PipeId, out damperPoc))
+                return true;
+
+            Guid pipeFromTakeoff;
+            if (TryFindPipeIdByOutlet(takeoff.TakeoffId, out pipeFromTakeoff)
+                && pipeFromTakeoff != takeoff.PipeId
+                && TryDamperPocOnPipe(pipeFromTakeoff, out damperPoc))
+                return true;
+
+            if (TryFirstDamperPocByOutlet(takeoff.TakeoffId, out damperPoc))
+                return true;
+            if (takeoff.PipeId != Guid.Empty && TryFirstDamperPocByOutlet(takeoff.PipeId, out damperPoc))
+                return true;
+            return false;
+        }
+
+        private void BuildDamperPocIndex(IList<PocData> pocs)
+        {
+            _damperPocById = new Dictionary<Guid, PocData>();
+            _damperPocsByOutlet = new Dictionary<Guid, List<PocData>>();
+            if (pocs == null || _nodes == null)
+                return;
+
+            for (int i = 0; i < pocs.Count; i++)
+            {
+                var poc = pocs[i];
+                if (poc == null || poc.OwnerId == Guid.Empty)
+                    continue;
+                NodeInfo owner;
+                if (!_nodes.TryGetValue(poc.OwnerId, out owner) || owner == null || owner.Type != NodeType.Damper)
+                    continue;
+                _damperPocById[poc.InstanceId] = poc;
+                if (!poc.Outlet.HasValue || poc.Outlet.Value == Guid.Empty)
+                    continue;
+                List<PocData> list;
+                if (!_damperPocsByOutlet.TryGetValue(poc.Outlet.Value, out list))
+                {
+                    list = new List<PocData>();
+                    _damperPocsByOutlet[poc.Outlet.Value] = list;
+                }
+                list.Add(poc);
+            }
+        }
+
+        private bool TryDamperPocOnPipe(Guid pipeId, out PocData damperPoc)
+        {
+            damperPoc = null;
+            PipeData pipe;
+            if (_pipes == null || !_pipes.TryGetValue(pipeId, out pipe) || pipe == null)
+                return false;
+            foreach (var target in PipeEndpointTraversal.ConnectedTargets(pipe))
+            {
+                PocData poc;
+                if (_damperPocById != null && _damperPocById.TryGetValue(target, out poc) && poc != null)
+                {
+                    damperPoc = poc;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private bool TryFirstDamperPocByOutlet(Guid outletId, out PocData damperPoc)
+        {
+            damperPoc = null;
+            if (outletId == Guid.Empty || _damperPocsByOutlet == null)
+                return false;
+            List<PocData> list;
+            if (!_damperPocsByOutlet.TryGetValue(outletId, out list) || list == null || list.Count == 0)
+                return false;
+            damperPoc = list[0];
+            return damperPoc != null;
         }
 
         private static Dictionary<Guid, Guid> BuildOutletToPipeIndex(IList<PipeData> pipes, out int collisions)

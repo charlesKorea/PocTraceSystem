@@ -18,13 +18,14 @@ namespace PocTrace.Core.Infrastructure
     /// v16: pocs에 BimDesignInfo(BIM_DESIGN_INFO). spaces.bin(tb_space 구역).
     /// v17: nodes에 CompositeYn·ParentInstanceId (콤비 설비 POC 집계).
     /// v18: utcompat.bin (TB_UTILITY_COMPATIBLE Utility_id_a↔b 이름 쌍). Trace·Matching UT 동의어.
+    /// v19: takeoffs에 Size(mm). S5D TakeoffLog.diameter(m)×1000, DDW 17301768 diameter1. v18 이하는 0.
     /// Folder layout (independent of record version): GraphCache_{db}/current.txt
     /// points at g{utc}_{id}/ containing all section bins + manifest. Legacy flat
     /// GraphCache_{db}/*.bin is still readable. Manifest may append per-section versions.
     /// </summary>
     public static class CacheConstants
     {
-        public const int CurrentVersion = 18;
+        public const int CurrentVersion = 19;
         /// <summary>v5+ split still loadable (newer fields defaulted). Prefer Admin re-save to CurrentVersion.</summary>
         public const int MinimumSupportedVersion = 5;
 

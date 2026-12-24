@@ -105,6 +105,7 @@
     <Compile Include="Engine\TraceAlgorithm.Helpers.cs" />
     <Compile Include="Engine\Logic\DdwCapRule.cs" />
     <Compile Include="Engine\Validation\EquipmentTagMatcher.cs" />
+    <Compile Include="Engine\Validation\TakeoffDamperSizeCheck.cs" />
     <Compile Include="Engine\Validation\MainLineTraceHelper.cs" />
     <Compile Include="Engine\Validation\Rules\IValidationRule.cs" />
     <Compile Include="Engine\Validation\Rules\ValidationContext.cs" />

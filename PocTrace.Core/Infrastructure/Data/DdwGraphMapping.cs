@@ -234,7 +234,10 @@ namespace PocTrace.Core.Infrastructure.Data
                     {
                         TakeoffId = row.InstanceId,
                         PipeId = ContinuationPipeId(holder.Endpoints, pipeIds),
-                        OrdinaryPipeIds = OrdinaryPipeTargets(holder.Endpoints, pipeIds, row.InstanceId)
+                        OrdinaryPipeIds = OrdinaryPipeTargets(holder.Endpoints, pipeIds, row.InstanceId),
+                        Size = row.PipeSizeMm.HasValue && row.PipeSizeMm.Value > 0
+                            ? Math.Round(row.PipeSizeMm.Value, 0, MidpointRounding.AwayFromZero)
+                            : 0
                     };
                     BindTakeoffPoc(takeoff, holder.Endpoints, pipes, tags, connectionTags);
                     takeoffs.Add(takeoff);

@@ -208,7 +208,9 @@ namespace PocTrace.Core.Infrastructure.Data
 
         public static string GetSelectTakeoffs(string dbName)
         {
-            return $@"SELECT TakeoffID AS TakeoffId, Tag, PipeID AS PipeId
+            return $@"SELECT TakeoffID AS TakeoffId, Tag, PipeID AS PipeId,
+                             CASE WHEN diameter IS NULL OR diameter <= 0 THEN 0
+                                  ELSE ROUND(diameter * 1000, 0) END AS Size
                       FROM {dbName}.dbo.TakeoffLog WITH(NOLOCK)
                       WHERE operationType < 2";
         }

@@ -27,6 +27,8 @@ namespace PocTrace.Core.Engine.Cache
         /// <summary>DDW takeoff POC id. S5D TakeoffId와 겹쳐도 이쪽은 PocId만 본다.</summary>
         bool TryGetTakeoffByPoc(Guid pocId, out TakeoffData takeoff);
         bool TryFindPipeIdByOutlet(Guid outletId, out Guid pipeId);
+        /// <summary>Takeoff에 연결된 Damper POC. S5D는 배관 끝점·Damper POC Outlet, DDW는 Damper POC Outlet=TakeoffId.</summary>
+        bool TryGetConnectedDamperPoc(TakeoffData takeoff, out PocData damperPoc);
 
         // [신규 추가] 태그로 시작점(POC) 찾기
         // includePartialMatch=true(Viewer 대화형): 설비 Tag를 ','로 분리한 토큰 중 하나가 equipTag와
