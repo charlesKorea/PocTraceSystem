@@ -136,16 +136,25 @@ GraphLoaderRepository → GraphCacheManager
 | `PocTrace.Core/Engine/Reporting/DdwTraceSheet.cs` | Very First Start POC, Hookup, Pipe 행 |
 | `PocTrace.Core/Engine/Cache/GraphCacheManager.cs` | Dynamic Property/Hookup 조회 보조 |
 | `PocTrace.Core/Infrastructure/Data/S5dGraphQueryProvider.cs` | Hookup OWNERID 매칭 감사 로그 |
-| `PocTrace.Web/InspectionHistory.cs` | ConstructionCodes 역호환, NFC, 건설코드 검색 |
+| `PocTrace.Web/InspectionHistory.cs` | ConstructionCodes 역호환, NFC, 건설코드 검색, 조회 조기 필터 |
 | `PocTrace.Web/PortalService.cs` | 건설코드 수집, Admin 기록 차단 |
-| `PocTrace.Web/PortalServer.cs` | user64 디코딩, `POST /api/chat` |
+| `PocTrace.Web/PortalServer.cs` | user64 디코딩, `POST /api/chat`, 파일 스트리밍 전송 |
+| `PocTrace.UI/MainForm.cs` | 배치 Excel 백그라운드 읽기, RichTextBox 비활성, Binding 복구 |
+| `PocTrace.Core/Engine/Reporting/EqCodeSheet.cs` | `Read(Stream)` 추가, 기존 `Read(byte[])` 유지 |
 | `PocTrace.Web/ChatAssist.cs` | 대화 의도(키워드+FuzzySharp)와 Cache/Job 답변 |
 | `PocTrace.Web/wwwroot/history.html`, `WebExcel.cs` | 건설코드 열·필터 |
 | `PocTrace.Core/Templates/assets/js/poc-charts.js` | 최근 1개월 오류 추이, k 약어 |
 
+### UI·Web 메모리/I/O (2026-12-23)
+
+- Viewer `MainForm`: 배치 Excel은 `FileStream`+`EqCodeSheet.Read(Stream)`을 `Task.Run`으로 읽고, `_formBusy`·`IsBusy`·`spinnerLoading`으로 중복 실행을 막는다. `txtBatchInput`은 RichTextBox라 TextBox 캐스팅을 쓰지 않는다. 배치 성공·실패 모두 `finally`에서 BindingSource를 복구한다. 폼 종료 뒤에는 UI를 만지지 않는다.
+- Web `PortalServer.WriteFile`: 파일 전체를 `byte[]`로 올리지 않고 64KB `CopyTo`로 보낸다. 헤더를 보낸 뒤 연결이 끊기면 Abort만 하고 JSON을 이어 붙이지 않는다.
+- Viewer 배치 Trace: `ConcurrentBag.ToList()`를 병렬 종료 후 한 번만 만들어 Summary/HTML/그리드에 재사용한다. 병렬도는 기존 `MaxParallelTrace`를 유지한다.
+- 검수 이력: `EnumerateFiles`, 월 파일 선필터 유지, 조회 조건은 행을 만들 때 적용한다. 사용자·Method·Line 목록은 필터 전 집합과 같다. **SVDI 공유 드라이브 실측 미검증.**
+
 ## 해결된 문제 (요약)
 
-Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건설코드·사용자 필터·Admin 제외, 오류 추이 기간·가독성, Foreline SQL Division/decimal 비교, S5D/DDW 캐시 용량 차이 원인(포맷 버전이 아닌 행 집합).
+Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건설코드·사용자 필터·Admin 제외, 오류 추이 기간·가독성, Foreline SQL Division/decimal 비교, S5D/DDW 캐시 용량 차이 원인(포맷 버전이 아닌 행 집합). Viewer 배치 Excel UI 멈춤, Web 대용량 파일 전체 적재, 배치 결과 중복 `ToList`.
 
 ## 미해결·현장 검증 필요
 
@@ -165,6 +174,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 - **Web 포털**: 밝은 화면은 크림 바탕과 파스텔 하늘·민트·복숭아다. `#panel-twin` 색은 그대로다. 보기 전환은 헤더의 요약/작업이며 사이드바 탭이 아니다. 요약은 Pipe 옵션 패널을 접는다. Cache 로드 중 단계 알약, 오류는 한 줄과 다시 실행 버튼. 커맨드 팔레트와 `index.html`·`PortalService.cs` 분리는 아직 없다. **SVDI 미검증.**
 - **C레벨 보고서**: 연결율 기준은 같다. 상위 2개 오류 카드가 스크롤 영역 높이 100%로 늘어나 그래프 아래가 비어 있었다. 카드는 내용 높이, 그래프는 168px다. 색은 파스텔 하늘·복숭아·버터·라일락이다. **생성 HTML·SVDI 미검증.**
 - **Daily Report VOC (2026-12-20)**: index·라인 추세 기본은 최근 1주. 1달은 주 평균, 1년은 월 평균이며 %를 붙인다. 연결율 추세는 전폭, 그 아래 검수 설비 모수 순서는 EQPID, 9대공정, GCS, Infra, 총 설비, 총 POC. 각 수량에 전일 대비 증감과 %를 붙인다. 9대공정은 Sub1 `6-` GCS를 넣지 않는다. 파이 라벨은 `58%(35k)`. 라인 보고서 공정 차트 아래: 설비 배관 마지막 수정 연도(2020년부터, 0건 연도 생략)별 상위 2개 오류 점유율(그해 건수/현재 그 오류 전체). 수량은 표시하지 않는다. 배관 날짜는 Trace Step의 Pipe `OpTime` 최대값이다. GraphCache 버전은 올리지 않는다. 다크모드 차트 글자색을 배경과 분리. Admin **HTML Only**는 공유 GraphCache를 읽고 Trace·HTML만 다시 만든다. DB 그래프 조회, 캐시 저장, Excel은 하지 않는다. Daily Report `index.html`은 저장소 파일이 아니라 Admin이 `DailyReportPath`에 만든다. **Admin Full·HTML Only·생성 HTML·SVDI 미검증.**
+- **UI·Web 메모리/I/O (2026-12-23)**: Viewer 배치 Excel 백그라운드 읽기, Web `WriteFile` 스트리밍, 배치 `ToList` 1회, 이력 `EnumerateFiles`·조기 필터. Trace/SQL/GraphCache/결과서 형식은 그대로다. `PortalService.cs` 전면 분리는 하지 않았다. 기존 `GC.Collect`는 유지했다. **SVDI 대용량 Excel·ZIP·공유 이력 실측과 Viewer UI 실기동은 미검증.**
 
 ## 다음 작업 우선순위
 
