@@ -86,7 +86,7 @@ namespace PocTrace.Web
         {
             lock (Gate)
             {
-                return LoadHistory();
+                return new List<HistoryEntry>(LoadHistory());
             }
         }
 

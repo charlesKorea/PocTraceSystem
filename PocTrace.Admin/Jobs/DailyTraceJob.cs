@@ -94,13 +94,14 @@ namespace PocTrace.Admin.Jobs
                 {
                     try
                     {
-                        var logFiles = Directory.GetFiles(logDirectory, "*.log");
-                        foreach (var file in logFiles)
+                        int logCount = 0;
+                        foreach (string file in Directory.EnumerateFiles(logDirectory, "*.log"))
                         {
+                            logCount++;
                             try { File.Delete(file); }
                             catch { /* 파일이 사용 중이면 무시 */ }
                         }
-                        Log.Information($"[Log Cleanup] Deleted {logFiles.Length} old log files.");
+                        Log.Information($"[Log Cleanup] Deleted {logCount} old log files.");
                     }
                     catch (Exception ex)
                     {

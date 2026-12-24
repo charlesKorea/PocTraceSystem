@@ -178,7 +178,7 @@ namespace PocTrace.Web
             if (!IsAvailable(out error) || !Directory.Exists(FolderPath))
                 return list;
 
-            foreach (string file in Directory.GetFiles(FolderPath, "*.jsonl"))
+            foreach (string file in Directory.EnumerateFiles(FolderPath, "*.jsonl"))
             {
                 if (!MonthMayMatch(file, query))
                     continue;
@@ -603,66 +603,81 @@ namespace PocTrace.Web
                 deleted = SharedHistoryStore.ReadTombstones();
             }
 
-            var all = new List<HistoryRow>();
+            var matched = new List<HistoryRow>();
+            var users = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var methods = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var lines = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var dedupe = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            string wantedUser = string.IsNullOrWhiteSpace(query.User) ? "" : NormalizeUser(query.User);
+            string wantedMethod = (query.Method ?? "").Trim();
+            string wantedLine = (query.Line ?? "").Trim();
+            string needle = (query.Text ?? "").Trim();
+
             foreach (HistoryEntry entry in entries)
             {
+                if (entry == null)
+                    continue;
                 DateTime at = SharedHistoryStore.ParseUtc(entry.At);
                 if (at == DateTime.MinValue)
                     continue;
                 string user = NormalizeUser(string.IsNullOrWhiteSpace(entry.UserName) ? currentUser : entry.UserName);
+                string method = entry.Method ?? "";
+                string line = entry.Line ?? "";
                 var targets = entry.Targets == null || entry.Targets.Count == 0
                     ? new List<string> { "" }
                     : entry.Targets;
 
-                string key = entry.At + "|" + user + "|" + entry.Method + "|" + entry.Line + "|" + string.Join(",", targets);
+                string key = entry.At + "|" + user + "|" + method + "|" + line + "|" + string.Join(",", targets);
                 if (!dedupe.Add(key))
                     continue;
+
+                bool inRange = at >= query.FromUtc && at <= query.ToUtc;
+                bool userOk = wantedUser.Length == 0 || string.Equals(user, wantedUser, StringComparison.OrdinalIgnoreCase);
+                bool methodOk = wantedMethod.Length == 0 || string.Equals(method, wantedMethod, StringComparison.OrdinalIgnoreCase);
+                bool lineOk = wantedLine.Length == 0 || string.Equals(line, wantedLine, StringComparison.OrdinalIgnoreCase);
+                bool keepRows = inRange && userOk && methodOk && lineOk;
 
                 foreach (string target in targets)
                 {
                     if (deleted != null && deleted.Count > 0 &&
-                        deleted.Contains(SharedHistoryStore.KeyOf(entry.At, user, entry.Method, entry.Line, target)))
+                        deleted.Contains(SharedHistoryStore.KeyOf(entry.At, user, method, line, target)))
                         continue;
-                    all.Add(new HistoryRow
+
+                    if (user.Length > 0)
+                        users.Add(user);
+                    if (method.Length > 0)
+                        methods.Add(method);
+                    if (line.Length > 0)
+                        lines.Add(line);
+
+                    if (!keepRows)
+                        continue;
+
+                    string code = FindCode(entry.ConstructionCodes, target);
+                    string targetText = target ?? "";
+                    if (needle.Length > 0 &&
+                        targetText.IndexOf(needle, StringComparison.OrdinalIgnoreCase) < 0 &&
+                        code.IndexOf(needle, StringComparison.OrdinalIgnoreCase) < 0)
+                        continue;
+
+                    matched.Add(new HistoryRow
                     {
                         At = entry.At,
                         AtUtc = at,
                         UserName = user,
-                        Method = entry.Method ?? "",
-                        Line = entry.Line ?? "",
-                        Target = target ?? "",
-                        ConstructionCode = FindCode(entry.ConstructionCodes, target)
+                        Method = method,
+                        Line = line,
+                        Target = targetText,
+                        ConstructionCode = code
                     });
                 }
             }
 
-            result.Users = all.Select(r => r.UserName).Where(s => s.Length > 0)
-                .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(s => s, StringComparer.OrdinalIgnoreCase).ToList();
-            result.Methods = all.Select(r => r.Method).Where(s => s.Length > 0)
-                .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(s => s, StringComparer.OrdinalIgnoreCase).ToList();
-            result.Lines = all.Select(r => r.Line).Where(s => s.Length > 0)
-                .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(s => s, StringComparer.OrdinalIgnoreCase).ToList();
+            result.Users = users.OrderBy(s => s, StringComparer.OrdinalIgnoreCase).ToList();
+            result.Methods = methods.OrderBy(s => s, StringComparer.OrdinalIgnoreCase).ToList();
+            result.Lines = lines.OrderBy(s => s, StringComparer.OrdinalIgnoreCase).ToList();
 
-            IEnumerable<HistoryRow> filtered = all.Where(r => r.AtUtc >= query.FromUtc && r.AtUtc <= query.ToUtc);
-            if (!string.IsNullOrWhiteSpace(query.User))
-            {
-                string wantedUser = NormalizeUser(query.User);
-                filtered = filtered.Where(r => string.Equals(r.UserName, wantedUser, StringComparison.OrdinalIgnoreCase));
-            }
-            if (!string.IsNullOrWhiteSpace(query.Method))
-                filtered = filtered.Where(r => string.Equals(r.Method, query.Method, StringComparison.OrdinalIgnoreCase));
-            if (!string.IsNullOrWhiteSpace(query.Line))
-                filtered = filtered.Where(r => string.Equals(r.Line, query.Line, StringComparison.OrdinalIgnoreCase));
-            if (!string.IsNullOrWhiteSpace(query.Text))
-            {
-                string needle = query.Text.Trim();
-                filtered = filtered.Where(r =>
-                    r.Target.IndexOf(needle, StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    r.ConstructionCode.IndexOf(needle, StringComparison.OrdinalIgnoreCase) >= 0);
-            }
-
-            List<HistoryRow> ordered = filtered.OrderByDescending(r => r.AtUtc).ToList();
+            List<HistoryRow> ordered = matched.OrderByDescending(r => r.AtUtc).ToList();
             if (ordered.Count > SharedHistoryStore.MaxRows)
             {
                 result.Truncated = true;

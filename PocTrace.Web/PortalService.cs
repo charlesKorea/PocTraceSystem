@@ -2131,7 +2131,7 @@ namespace PocTrace.Web
             if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir) || row == null)
                 return null;
             string safe = SafeFilePart(row.EquipmentTag, 24);
-            foreach (string file in Directory.GetFiles(dir, "*.xlsx"))
+            foreach (string file in Directory.EnumerateFiles(dir, "*.xlsx"))
             {
                 string name = Path.GetFileName(file);
                 if (IsSummaryExcelPath(file))
@@ -2827,8 +2827,10 @@ namespace PocTrace.Web
 
         private static string ZipOutputFolder(string dir, string db)
         {
-            string[] files = Directory.GetFiles(dir, "*.xlsx");
-            if (files.Length == 0)
+            var files = new List<string>();
+            foreach (string file in Directory.EnumerateFiles(dir, "*.xlsx"))
+                files.Add(file);
+            if (files.Count == 0)
                 return null;
             string zipPath = Path.Combine(dir, SafeFile(db + "_batch_" + DateTime.Now.ToString("yyyyMMdd_HHmmss")) + ".zip");
             using (var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create))
