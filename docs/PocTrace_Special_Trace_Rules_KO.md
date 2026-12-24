@@ -94,3 +94,23 @@ POC → Pipe → … → Takeoff?
 | `…/Validation/MainLineTraceHelper.cs` | 검수용 MainLine(TOF경유 EQP) 판별 |
 | `…/Validation/EquipmentTagMatcher.cs` | Scrubber·Damper Tag |
 | `…/Validation/Rules/*.cs` | VOC/예외 검수 |
+
+---
+
+## 7. Takeoff size ↔ 연결 Damper POC size (2026-12-23)
+
+**현재 GraphCache만으로는 S5D·DDW 모두 대조할 수 없다.** 연결정보상이 규칙을 넣지 않았다. 훅업 배관 `PipeSizeMm`를 Takeoff size로 바꾸어 쓰지 않는다.
+
+| 값 | S5D 현재 캐시 | DDW 현재 캐시 |
+|----|---------------|---------------|
+| Damper POC size | `pocs.bin` `Size` = `FLOOR(ExtentOne*1000)` mm. Damper 노드 POC로 조회 가능 | `pocs.bin` `Size` = 모델 POC diameter/width. Damper POC `Outlet`이 Takeoff 배관 id이면 연결 POC를 찾을 수 있음 |
+| Takeoff size | `takeoffs.bin`에 Size 없음. `TakeoffLog` 조회는 `TakeoffId, Tag, PipeId`만. S5D `PipeLog` 조회에 구경이 없어 `PipeSizeMm`는 0 | Takeoff는 `PIPE_TYPE=17301768` 배관의 `diameter1`. 이 배관은 `pipes.bin`에 넣지 않고, `TakeoffData`에도 Size가 없음. 배관 POC SQL도 diameter를 읽지 않음 |
+
+넣으려면 Admin이 캐시를 다시 만들어야 한다.
+
+- Takeoff size를 `takeoffs.bin`에 둔다. 포맷이 바뀌므로 GraphCache 버전 상향이 필요하다.
+- S5D는 Takeoff size 원천 열을 현장에서 확인한 뒤 SQL에 넣는다. 저장소에는 `TakeoffLog` size 열이 확인되어 있지 않다.
+- DDW는 `17301768`의 `diameter1`을 Takeoff에 남긴다.
+- 양쪽 Size가 0보다 크고 mm로 다를 때만 `연결정보상이`, Feedback에 Damper size와 Takeoff size를 적는다.
+
+구 캐시(Takeoff size 없음)에서는 이 검사를 건너뛴다.

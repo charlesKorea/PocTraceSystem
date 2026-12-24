@@ -155,6 +155,7 @@ Excel 서식·BOM 옵션, Pipe 끝점 행 강조, Hookup PointID 조회, Web 건
 - SpatialCache 설계만 완료; S5D 캐시에 정확 AABB용 좌표 부족.
 - Pipe-owner POC 제거·dynprops dedup은 Trace/철거/노즐 **동등성 검증 전 적용 금지**.
 - DDW 전체 설비 일배치, Water/MainLine, Takeoff, 남은 SVDI 조회.
+- **Takeoff size ↔ Damper POC size**: 현재 캐시에 Takeoff size가 없어 연결정보상이로 넣지 않음. Damper POC `Size`는 `pocs.bin`에 있다. S5D Takeoff는 Tag/PipeId만, DDW `17301768` `diameter1`은 `pipes.bin`에서 빠진다. 상세 `docs/PocTrace_Special_Trace_Rules_KO.md` §7. 캐시 재생성·버전 상향 후에만 검수 가능.
 - 캐시 v16 문자열 사전·presence bit·3슬롯 압축 미구현.
 - **Spare / GraphCache v16**: 코드 반영. **SVDI에서 Admin DDW Cache(v16) 재생성·Hitmap/Matching 스모크 미검증**. 혁신 4·5·6 미완. `NozzleStartResolver` 금지.
 - **Admin S5D full sync 시간 초과**: POC 행마다 돌던 `W5D_NOZZLEDATA` 상관 서브쿼리를 `GetSelectNozzleBdi` 1회 조회로 바꿨다. S5D 조회 `CommandTimeout=0`, 실패 로그에 단계 이름. **SVDI에서 full sync·Cache Only 재실행과 Matching BDI 미검증.**
